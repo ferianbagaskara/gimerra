@@ -81,7 +81,7 @@ export function App() {
     reloadLocalWorkingCopy,
     downloadBackup,
     closeFile,
-    replaceData,
+    applyAiSync,
     clearStorageError,
     retrySave,
     resolveConflictKeepMine,
@@ -753,8 +753,8 @@ export function App() {
         data={data}
         lang={language}
         onClose={() => setAiSyncOpen(false)}
-        onApplyData={(nextData) => {
-          replaceData(nextData);
+        onApplyData={async (source, pending, report, experiences, categories) => {
+          await applyAiSync(source, pending, report, experiences, categories);
           showToast(t.aiSyncAppliedToast);
         }}
       />

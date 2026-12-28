@@ -377,6 +377,7 @@ async function runSuite() {
     await page.getByRole('button', { name: 'Sync JSON' }).click();
     const aiDialog = page.getByRole('dialog', { name: 'AI Sync (Prompt & Merge)' });
     await aiDialog.waitFor();
+    await aiDialog.locator('pre').waitFor();
     const promptText = await aiDialog.locator('pre').textContent();
     const datasetMatch = promptText?.match(/datasetId: "([^"]+)"/);
     const revMatch = promptText?.match(/baseRevision: (\d+)/);
@@ -408,6 +409,7 @@ async function runSuite() {
       })
     );
     await aiDialog.getByRole('button', { name: 'Analyze JSON' }).click();
+    await aiDialog.getByRole('alert').filter({hasText:'Stale AI Sync revision'}).waitFor();
     assert(
       (await aiDialog.getByRole('alert').textContent())?.includes('Stale AI Sync revision'),
       'AI Sync rejects stale baseRevision'
@@ -427,6 +429,7 @@ async function runSuite() {
       })
     );
     await aiDialog.getByRole('button', { name: 'Analyze JSON' }).click();
+    await aiDialog.getByRole('alert').filter({hasText:'dataset ID'}).waitFor();
     assert(
       (await aiDialog.getByRole('alert').textContent())?.includes('dataset ID'),
       'AI Sync rejects mismatched datasetId'
@@ -446,8 +449,9 @@ async function runSuite() {
       })
     );
     await aiDialog.getByRole('button', { name: 'Analyze JSON' }).click();
+    await aiDialog.getByRole('alert').filter({hasText:'different export'}).waitFor();
     assert(
-      (await aiDialog.getByRole('alert').textContent())?.includes('session ID'),
+      (await aiDialog.getByRole('alert').textContent())?.includes('different export'),
       'AI Sync rejects mismatched sessionId'
     );
 
@@ -468,6 +472,7 @@ async function runSuite() {
       })
     );
     await aiDialog.getByRole('button', { name: 'Analyze JSON' }).click();
+    await aiDialog.getByRole('alert').filter({hasText:'Duplicate game id'}).waitFor();
     assert(
       (await aiDialog.getByRole('alert').textContent())?.includes('Duplicate game id'),
       'AI Sync rejects duplicate game IDs'

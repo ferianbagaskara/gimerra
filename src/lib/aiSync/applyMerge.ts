@@ -14,7 +14,7 @@ export function applyApprovedFills(
   report: AiSyncDiffReport,
   approvedNewExperiences: Set<string>,
   approvedNewCategories: Set<string>,
-  expectedSession?: AiSyncMetadata
+  expectedSession: AiSyncMetadata
 ): GimerraDataFile {
   if (report.datasetId !== current.datasetId) {
     throw new Error('Cannot apply AI Sync fills: dataset ID no longer matches the open library.');
@@ -24,17 +24,16 @@ export function applyApprovedFills(
       'Cannot apply AI Sync fills: the library was modified after analysis. Re-export and analyze again.'
     );
   }
-  if (expectedSession) {
-    if (
-      report.datasetId !== expectedSession.datasetId ||
-      report.baseRevision !== expectedSession.baseRevision ||
-      report.exportId !== expectedSession.exportId ||
-      report.sessionId !== expectedSession.sessionId
-    ) {
-      throw new Error(
-        'Cannot apply AI Sync fills: export session identity no longer matches the active session.'
-      );
-    }
+  if (!expectedSession) throw new Error('No current AI Sync export is available. Start a new export.');
+  if (
+    report.datasetId !== expectedSession.datasetId ||
+    report.baseRevision !== expectedSession.baseRevision ||
+    report.exportId !== expectedSession.exportId ||
+    report.sessionId !== expectedSession.sessionId
+  ) {
+    throw new Error(
+      'Cannot apply AI Sync fills: export session identity no longer matches the active session.'
+    );
   }
 
   const allowedNewExperiences = new Set(

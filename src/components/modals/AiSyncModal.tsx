@@ -12,18 +12,19 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { applyApprovedFills } from '../../lib/aiSync/applyMerge';
 import { computeAiSyncDiff, type AiSyncDiffReport } from '../../lib/aiSync/diffEngine';
 import {
   buildAiSyncExportPayload,
   buildLlmSyncPrompt,
-  createAiSyncSession,
+  serializeAiSyncPayload,
 } from '../../lib/aiSync/promptBuilder';
 import { needsAiFill } from '../../lib/defaults';
 import { getStrings } from '../../lib/i18n';
 import { downloadRawRecoveryFile } from '../../lib/storage/fileStorage';
 import { readFileTextStrictUtf8 } from '../../lib/storage/jsonSafety';
-import type { AiSyncMetadata, GimerraDataFile, Language } from '../../types/game';
+import { AiSyncStateError, assertMemorySource, canonicalAiSyncDocument, createMemoryExport, type ActiveAiSyncExport } from '../../lib/aiSync/pendingSession';
+import { resumeAiSyncExport, verifyAiSyncExport } from '../../lib/storage/workingCopyDb';
+import type { GimerraDataFile, Language } from '../../types/game';
 import { AccessibleDialog } from '../AccessibleDialog';
 import { PriorityBadge } from '../TierBadge';
 
@@ -32,7 +33,8 @@ export interface AiSyncModalProps {
   data: GimerraDataFile;
   lang: Language;
   onClose: () => void;
-  onApplyData: (nextData: GimerraDataFile) => void;
+  onApplyData: (source: GimerraDataFile, pending: ActiveAiSyncExport, report: AiSyncDiffReport,
+    experiences: Set<string>, categories: Set<string>) => Promise<void>;
 }
 
 type SyncStep = 1 | 2;
@@ -73,7 +75,10 @@ export function AiSyncModal({
 }: AiSyncModalProps) {
   const t = getStrings(lang);
   const [step, setStep] = useState<SyncStep>(1);
-  const [session, setSession] = useState<AiSyncMetadata | null>(null);
+  const [pending, setPending] = useState<ActiveAiSyncExport | null>(null);
+  const [busy, setBusy] = useState<'loading' | 'review' | 'copy' | 'apply' | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [invalidated, setInvalidated] = useState(false);
   const [pastedJson, setPastedJson] = useState('');
   const [report, setReport] = useState<AiSyncDiffReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +90,10 @@ export function AiSyncModal({
   const copyTimerRef = useRef<number | null>(null);
   const dataRef = useRef(data);
   dataRef.current = data;
+  const openRef = useRef(open);
+  openRef.current = open;
+  const pendingRef = useRef<ActiveAiSyncExport | null>(null);
+  const operationRef = useRef(0);
 
   const clearCopyTimer = useCallback(() => {
     if (copyTimerRef.current !== null) {
@@ -93,44 +102,96 @@ export function AiSyncModal({
     }
   }, []);
 
-  const resetState = useCallback(() => {
-    clearCopyTimer();
-    setStep(1);
-    setSession(createAiSyncSession(dataRef.current));
-    setPastedJson('');
+  const resetReview = useCallback(() => {
     setReport(null);
     setError(null);
-    setCopiedKind(null);
     setApprovedExp(new Set());
     setApprovedCat(new Set());
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+  }, []);
+
+  function errorMessage(error: unknown): string {
+    return error instanceof Error && error.message ? error.message : t.invalidJsonError;
+  }
+
+  const prepareExport = useCallback(async (regenerate: boolean) => {
+    const ticket = ++operationRef.current;
+    const source = dataRef.current;
+    const sourceCanonical = canonicalAiSyncDocument(source);
+    const previous = pendingRef.current;
+    clearCopyTimer();
+    resetReview();
+    setStep(1);
+    setPastedJson('');
+    setCopiedKind(null);
+    setStatusError(null);
+    setInvalidated(false);
+    setBusy('loading');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    const isCurrent = () => openRef.current && ticket === operationRef.current &&
+      canonicalAiSyncDocument(dataRef.current) === sourceCanonical;
+    try {
+      let next: ActiveAiSyncExport;
+      try {
+        next = await resumeAiSyncExport(source, regenerate);
+      } catch (error) {
+        if (!(error instanceof AiSyncStateError) || error.code !== 'storage-unavailable' || regenerate) throw error;
+        // If the same page already has an exact export, preserve its identity.
+        // Temporary exports cannot be committed while shared storage is unverified.
+        next = previous && previous.canonical === sourceCanonical
+          ? { ...previous, durable: false }
+          : await createMemoryExport(source);
+      }
+      if (!isCurrent()) return;
+      pendingRef.current = next;
+      setPending(next);
+    } catch (error) {
+      if (!isCurrent()) return;
+      setStatusError(error instanceof Error ? error.message : 'Could not prepare an AI Sync export.');
+      if (!previous || previous.canonical !== sourceCanonical ||
+        (error instanceof AiSyncStateError && error.code !== 'storage-unavailable')) {
+        pendingRef.current = null;
+        setPending(null);
+        setInvalidated(true);
+      }
+    } finally {
+      if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
-  }, [clearCopyTimer]);
+  }, [clearCopyTimer, resetReview]);
 
   useEffect(() => {
-    if (open) {
-      resetState();
-    }
+    if (open) void prepareExport(false);
     return () => {
+      operationRef.current += 1;
       clearCopyTimer();
     };
-  }, [open, resetState, clearCopyTimer]);
+  }, [open, prepareExport, clearCopyTimer]);
 
-  const activeSession = session ?? createAiSyncSession(data);
-  const sessionIsStale =
-    session !== null &&
-    (session.datasetId !== data.datasetId || session.baseRevision !== data.revision);
-
-  const gamesNeedFillCount = useMemo(
-    () => data.games.filter(needsAiFill).length,
-    [data.games]
-  );
-
+  const canonical = useMemo(() => canonicalAiSyncDocument(data), [data]);
+  const sessionIsStale = invalidated || (pending !== null && pending.canonical !== canonical);
+  const available = pending !== null && !sessionIsStale && busy === null;
+  const activeSession = pending?.record.session;
+  const gamesNeedFillCount = useMemo(() => data.games.filter(needsAiFill).length, [data.games]);
   const promptOnly = useMemo(
-    () => buildLlmSyncPrompt(data, false, activeSession),
-    [data, activeSession]
+    () => activeSession && !sessionIsStale ? buildLlmSyncPrompt(data, false, activeSession) : '',
+    [data, activeSession, sessionIsStale]
   );
+
+  function isLive(ticket: number, source: GimerraDataFile, session: ActiveAiSyncExport) {
+    return openRef.current && ticket === operationRef.current && pendingRef.current === session &&
+      canonicalAiSyncDocument(dataRef.current) === canonicalAiSyncDocument(source);
+  }
+
+  async function ensureCurrent(source: GimerraDataFile, session: ActiveAiSyncExport, applying = false) {
+    assertMemorySource(source, session);
+    if (session.durable) await verifyAiSyncExport(source, session.record);
+    else if (applying) throw new AiSyncStateError('storage-unavailable');
+  }
+
+  function handleStateError(error: unknown) {
+    if (error instanceof AiSyncStateError && error.code !== 'storage-unavailable') {
+      setInvalidated(true);
+    }
+  }
 
   const knownExp = useMemo(
     () => new Set(data.vocabularies.experiences),
@@ -170,68 +231,84 @@ export function AiSyncModal({
   }, [report, data.games, knownExp, knownCat, approvedExp, approvedCat]);
 
   const handleCopy = async (kind: Exclude<CopiedKind, null>) => {
-    const currentSession = session ?? createAiSyncSession(data);
-    if (!session) setSession(currentSession);
-    const payload =
-      kind === 'bundle'
-        ? buildLlmSyncPrompt(data, true, currentSession)
-        : buildLlmSyncPrompt(data, false, currentSession);
-    const ok = await copyTextToClipboard(payload);
-    if (!ok) return;
-
-    clearCopyTimer();
-    setCopiedKind(kind);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedKind(null);
-      copyTimerRef.current = null;
-    }, 1800);
-  };
-
-  const handleDownloadTaggedJson = () => {
-    const currentSession = session ?? createAiSyncSession(data);
-    if (!session) setSession(currentSession);
-    const payload = buildAiSyncExportPayload(data, currentSession);
-    downloadRawRecoveryFile(
-      `${JSON.stringify(payload, null, 2)}\n`,
-      `gimerra-ai-sync-rev-${currentSession.baseRevision}.json`
-    );
-  };
-
-  const analyzeJson = (rawText: string) => {
-    if (!rawText.trim()) {
-      setReport(null);
-      setError(t.invalidJsonError);
-      return;
-    }
-
+    const session = pendingRef.current;
+    if (!session || !available) return;
+    const source = dataRef.current, ticket = ++operationRef.current;
+    setBusy('copy');
+    setStatusError(null);
     try {
-      const diff = computeAiSyncDiff(data, rawText, activeSession);
-      setReport(diff);
-      setError(null);
-      setApprovedExp(new Set());
-      setApprovedCat(new Set());
+      await ensureCurrent(source, session);
+      if (!isLive(ticket, source, session)) return;
+      const payload = buildLlmSyncPrompt(source, kind === 'bundle', session.record.session);
+      const ok = await copyTextToClipboard(payload);
+      if (!isLive(ticket, source, session)) return;
+      if (!ok) throw new Error(t.aiSyncClipboardError);
+      clearCopyTimer();
+      setCopiedKind(kind);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedKind(null);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch (err) {
-      setReport(null);
-      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
-      setError(`${t.invalidJsonError}${detail}`);
+      if (isLive(ticket, source, session)) {
+        handleStateError(err);
+        setStatusError(errorMessage(err));
+      }
+    } finally {
+      if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   };
+
+  const handleDownloadTaggedJson = async () => {
+    const session = pendingRef.current;
+    if (!session || !available) return;
+    const source = dataRef.current, ticket = ++operationRef.current;
+    setBusy('copy');
+    setStatusError(null);
+    try {
+      await ensureCurrent(source, session);
+      if (!isLive(ticket, source, session)) return;
+      const payload = buildAiSyncExportPayload(source, session.record.session);
+      downloadRawRecoveryFile(serializeAiSyncPayload(payload), `gimerra-ai-sync-rev-${session.record.session.baseRevision}.json`);
+    } catch (err) {
+      if (isLive(ticket, source, session)) {
+        handleStateError(err);
+        setStatusError(errorMessage(err));
+      }
+    } finally {
+      if (openRef.current && ticket === operationRef.current) setBusy(null);
+    }
+  };
+
+  async function reviewJson(getRaw: () => string | Promise<string>, upload = false) {
+    const session = pendingRef.current;
+    if (!session || !available) return;
+    const source = dataRef.current, ticket = ++operationRef.current;
+    setBusy('review');
+    resetReview();
+    try {
+      const raw = await getRaw();
+      await ensureCurrent(source, session);
+      if (!isLive(ticket, source, session)) return;
+      if (upload) setPastedJson(raw);
+      if (!raw.trim()) throw new Error(t.invalidJsonError);
+      setReport(computeAiSyncDiff(source, raw, session.record.session));
+    } catch (err) {
+      if (isLive(ticket, source, session)) {
+        handleStateError(err);
+        setError(errorMessage(err));
+      }
+    } finally {
+      if (openRef.current && ticket === operationRef.current) setBusy(null);
+    }
+  }
+
+  const analyzeJson = (raw: string) => void reviewJson(() => raw);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-
-    void readFileTextStrictUtf8(file)
-      .then((text) => {
-        setPastedJson(text);
-        analyzeJson(text);
-      })
-      .catch((err) => {
-        setReport(null);
-        const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
-        setError(`${t.invalidJsonError}${detail}`);
-      });
+    if (file) void reviewJson(() => readFileTextStrictUtf8(file), true);
   };
 
   const toggleExperienceTag = (tag: string) => {
@@ -263,18 +340,24 @@ export function AiSyncModal({
     setApprovedCat(new Set());
   };
 
-  const handleApply = () => {
-    if (!report || applicableFillCount === 0) return;
+  const handleApply = async () => {
+    const session = pendingRef.current;
+    if (!report || !session || !session.durable || !available || applicableFillCount === 0) return;
+    const source = dataRef.current, ticket = ++operationRef.current;
+    setBusy('apply');
+    setError(null);
     try {
-      const nextData = applyApprovedFills(data, report, approvedExp, approvedCat, activeSession);
-      if (nextData === data) {
-        setError(t.noFillsFound);
-        return;
-      }
-      onApplyData(nextData);
-      onClose();
+      await ensureCurrent(source, session, true);
+      if (!isLive(ticket, source, session)) return;
+      await onApplyData(source, session, report, new Set(approvedExp), new Set(approvedCat));
+      if (openRef.current && ticket === operationRef.current) onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.invalidJsonError);
+      if (openRef.current && ticket === operationRef.current) {
+        handleStateError(err);
+        setError(errorMessage(err));
+      }
+    } finally {
+      if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   };
 
@@ -285,20 +368,36 @@ export function AiSyncModal({
       ? `Terapkan ${applicableFillCount} Isian Disetujui`
       : `Apply ${applicableFillCount} Approved Fills`;
 
+  const exportStatus = <div className="space-y-2">
+      {sessionIsStale && (
+        <p role="alert" className="rounded-xl border border-hairline bg-subtle px-3 py-2 text-xs text-ink">{t.aiSyncStaleWarning}</p>
+      )}
+      {statusError && <p role="alert" className="text-sm text-ink">{statusError}</p>}
+      <div className="flex flex-col items-start gap-2 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 sm:flex-1">
+          <p role="status">{busy === 'loading' ? t.aiSyncLoading : pending?.durable ? t.aiSyncPendingStatus : pending ? t.aiSyncMemoryStatus : t.aiSyncNoExport}</p>
+          <p>{t.aiSyncNewExportHelp}</p>
+        </div>
+        <button type="button" disabled={busy !== null} onClick={() => void prepareExport(true)}
+          className="min-h-[44px] rounded-full border border-hairline bg-elevated px-3 font-medium text-ink hover:bg-subtle disabled:opacity-40 lg:min-h-[40px]">{t.aiSyncStartNewExport}</button>
+      </div>
+
+  </div>;
+
   return (
     <AccessibleDialog
       open={open}
-      onClose={onClose}
+      onClose={() => { if (busy !== 'apply') onClose(); }}
       labelledBy="ai-sync-modal-title"
       maxWidthClass="max-w-3xl"
-      panelClassName="flex max-h-[90vh] flex-col rounded-2xl border border-hairline bg-surface md:rounded-3xl"
+      panelClassName="flex max-h-[90vh] min-h-0 flex-col rounded-2xl border border-hairline bg-surface md:rounded-3xl"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-4 border-b border-hairline p-4 md:p-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 shrink-0 text-ink" strokeWidth={1.75} />
-            <h2 id="ai-sync-modal-title" className="truncate text-[16px] font-semibold tracking-tight text-ink">
+            <h2 id="ai-sync-modal-title" className="break-words text-[16px] font-semibold leading-tight tracking-tight text-ink">
               {t.aiSyncTitle}
             </h2>
           </div>
@@ -312,6 +411,7 @@ export function AiSyncModal({
               role="tab"
               aria-selected={step === 1}
               onClick={() => setStep(1)}
+              disabled={busy !== null}
               className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
                 step === 1 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
               }`}
@@ -323,6 +423,7 @@ export function AiSyncModal({
               role="tab"
               aria-selected={step === 2}
               onClick={() => setStep(2)}
+              disabled={!available}
               className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
                 step === 2 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
               }`}
@@ -336,32 +437,18 @@ export function AiSyncModal({
           type="button"
           aria-label={t.cancel}
           onClick={onClose}
+          disabled={busy === 'apply'}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-10 lg:w-10"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
 
-      {sessionIsStale && (
-        <div
-          role="alert"
-          className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-subtle px-4 py-3 text-xs text-ink md:mx-5"
-        >
-          <span>{t.aiSyncStaleWarning}</span>
-          <button
-            type="button"
-            onClick={resetState}
-            className="min-h-[36px] rounded-full border border-hairline bg-elevated px-3 font-medium text-ink hover:bg-surface"
-          >
-            {t.step1Export}
-          </button>
-        </div>
-      )}
-
         {/* Body */}
         {step === 1 ? (
           <>
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:p-5">
+              {exportStatus}
               {/* Summary card */}
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-elevated p-4">
                 <div className="flex items-center gap-3">
@@ -384,7 +471,7 @@ export function AiSyncModal({
                   </div>
                 </div>
                 <span className="rounded-full border border-hairline bg-subtle px-3 py-1 text-xs font-medium text-muted-subtle tabular-nums-clean">
-                  {t.aiSyncRevisionLabel} {activeSession.baseRevision} · {activeSession.exportId}
+                  {activeSession ? `${t.aiSyncRevisionLabel} ${activeSession.baseRevision} · ${activeSession.exportId}` : t.aiSyncLoading}
                 </span>
               </div>
 
@@ -395,19 +482,20 @@ export function AiSyncModal({
                     {t.promptPreview}
                   </h3>
                 </div>
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
+                {promptOnly ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
                   {promptOnly}
-                </pre>
+                </pre> : <p className="text-sm text-muted">{busy === 'loading' ? t.aiSyncLoading : t.aiSyncNoExport}</p>}
               </div>
             </div>
 
             {/* Step 1 Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline p-5">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="grid shrink-0 gap-2 border-t border-hairline p-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between md:p-5">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={() => void handleCopy('prompt')}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
+                  disabled={!available}
+                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated px-2 py-2 text-center text-xs sm:px-4 font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
                 >
                   {copiedKind === 'prompt' ? (
                     <>
@@ -423,7 +511,8 @@ export function AiSyncModal({
                 </button>
                 <button
                   type="button"
-                  onClick={handleDownloadTaggedJson}
+                  onClick={() => void handleDownloadTaggedJson()}
+                  disabled={!available}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
                 >
                   <Download className="h-4 w-4" strokeWidth={1.75} />
@@ -431,10 +520,11 @@ export function AiSyncModal({
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={() => void handleCopy('bundle')}
+                  disabled={!available}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-coral px-4 py-2 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover sm:text-sm lg:min-h-[40px]"
                 >
                   {copiedKind === 'bundle' ? (
@@ -452,6 +542,7 @@ export function AiSyncModal({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
+                  disabled={!available}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 sm:text-sm lg:min-h-[40px]"
                 >
                   <span>{t.nextImportReview}</span>
@@ -462,7 +553,8 @@ export function AiSyncModal({
           </>
         ) : (
           <>
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:p-5">
+              {exportStatus}
               {/* Paste or Upload */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -483,6 +575,7 @@ export function AiSyncModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
+                      disabled={!available}
                       className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                     >
                       <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -494,9 +587,10 @@ export function AiSyncModal({
                 <textarea
                   id="ai-sync-json-input"
                   value={pastedJson}
+                  disabled={!available}
                   onChange={(event) => {
                     setPastedJson(event.target.value);
-                    if (error) setError(null);
+                    resetReview();
                   }}
                   placeholder={t.pasteJsonPlaceholder}
                   rows={5}
@@ -516,7 +610,7 @@ export function AiSyncModal({
                   </div>
                   <button
                     type="button"
-                    disabled={!pastedJson.trim()}
+                    disabled={!available || !pastedJson.trim()}
                     onClick={() => analyzeJson(pastedJson)}
                     className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 disabled:opacity-40 sm:text-sm lg:min-h-[40px]"
                   >
@@ -770,10 +864,11 @@ export function AiSyncModal({
             </div>
 
             {/* Step 2 Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline p-5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-hairline p-3 md:p-5">
               <button
                 type="button"
                 onClick={() => setStep(1)}
+                disabled={busy !== null}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
@@ -783,8 +878,8 @@ export function AiSyncModal({
               {report && (
                 <button
                   type="button"
-                  disabled={applicableFillCount === 0}
-                  onClick={handleApply}
+                  disabled={!available || !pending?.durable || applicableFillCount === 0}
+                  onClick={() => void handleApply()}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-coral px-5 py-2 text-xs font-semibold text-ink-fixed tabular-nums-clean transition-colors hover:bg-coral-hover disabled:opacity-40 sm:text-sm lg:min-h-[40px]"
                 >
                   <Check className="h-4 w-4" strokeWidth={1.75} />

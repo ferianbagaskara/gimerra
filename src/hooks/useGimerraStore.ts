@@ -1,3 +1,6 @@
+import { applyApprovedFills } from '../lib/aiSync/applyMerge';
+import type { AiSyncDiffReport } from '../lib/aiSync/diffEngine';
+import { AiSyncStateError, assertMemorySource, type ActiveAiSyncExport } from '../lib/aiSync/pendingSession';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeSoftwareEntry } from '../lib/defaults';
 import { installAssetRecoveryListeners } from '../lib/startup/assetRecovery';
@@ -950,15 +953,86 @@ export function useGimerraStore() {
     return true;
   }, [closeFile]);
 
-  const replaceData = useCallback(
-    (nextData: GimerraDataFile) => {
-      persistData({
-        ...nextData,
-        games: nextData.games.map(normalizeSoftwareEntry),
-      });
-    },
-    [persistData]
-  );
+  const applyAiSync = useCallback(async (
+    source: GimerraDataFile,
+    pending: ActiveAiSyncExport,
+    report: AiSyncDiffReport,
+    approvedExperiences: Set<string>,
+    approvedCategories: Set<string>,
+  ): Promise<void> => {
+    if (!pending.durable) throw new AiSyncStateError('storage-unavailable');
+    assertMemorySource(source, pending);
+    pendingIdbWritesRef.current += 1;
+    const run = async () => {
+      try {
+        const current = dataRef.current;
+        if (!current) throw new AiSyncStateError('stale-library');
+        assertMemorySource(current, pending);
+        if (!draftPersistedRef.current) throw new AiSyncStateError('storage-unavailable');
+        const next = applyApprovedFills(current, report, approvedExperiences, approvedCategories, pending.record.session);
+        if (next === current) throw new Error('No valid blank-to-filled updates were found in the imported JSON.');
+        const stamped: GimerraDataFile = { ...next, revision: current.revision + 1, exportedAt: new Date().toISOString() };
+        const handle = fileHandleRef.current;
+        const coordinator = coordinatorRef.current!;
+        const editSession = sessionTokenRef.current;
+        const nextFileName = fileNameRef.current;
+        // An AI response is not an optimistic ordinary edit. Verify its exact
+        // pending ticket and canonical source in the same IDB transaction that
+        // advances the revision; only publish UI changes/toast after readback.
+        const result = await writeWorkingCopyAtomic(
+          stamped,
+          buildMeta(nextFileName, {
+            hasDiskTarget: handle !== null, hasUnsavedDiskChanges: handle !== null,
+            snapshot: coordinator.getSnapshot(), datasetId: stamped.datasetId, revision: stamped.revision,
+          }),
+          idbVersionRef.current,
+          { aiSyncGuard: { record: pending.record, canonical: pending.canonical } },
+        );
+        if (!result.ok || result.version === null) {
+          if (result.committed) {
+            // The atomic transaction succeeded but readback may have been
+            // superseded by another writer. Do not report failure as unchanged,
+            // publish stale memory or schedule a disk write.
+            draftPersistedRef.current = false;
+            setDraftPersisted(false);
+            setWorkingCopyConflict(true);
+            setSaveStatus('conflict');
+            setStorageError(result.error);
+            throw new Error('AI Sync may have committed, but the current browser copy could not be verified. Reopen it before continuing.');
+          }
+          if (result.conflict) {
+            setWorkingCopyConflict(true);
+            setSaveStatus('conflict');
+            setStorageError(result.error);
+            throw new AiSyncStateError('stale-library');
+          }
+          throw new Error(result.error ?? 'AI Sync save could not be verified. Reopen the browser copy.');
+        }
+        idbVersionRef.current = result.version;
+        durableDatasetIdRef.current = stamped.datasetId;
+        durableRevisionRef.current = stamped.revision;
+        if (sessionTokenRef.current !== editSession || dataRef.current !== current) {
+          setWorkingCopyConflict(true);
+          setSaveStatus('conflict');
+          throw new AiSyncStateError('stale-library');
+        }
+        dataRef.current = stamped;
+        setData(stamped);
+        draftPersistedRef.current = true;
+        setDraftPersisted(true);
+        setWorkingCopyConflict(false);
+        setHasUnexportedLocalEdits(true);
+        setSaveStatus(handle ? 'saving' : 'local-draft');
+        if (handle && fileHandleRef.current === handle) coordinator.scheduleSave(stamped);
+      } finally {
+        pendingIdbWritesRef.current = Math.max(0, pendingIdbWritesRef.current - 1);
+      }
+    };
+    const chained = persistQueueRef.current.then(run, run);
+    // A rejected AI guard must not poison later ordinary save operations.
+    persistQueueRef.current = chained.catch(() => {});
+    await chained;
+  }, []);
 
   const clearStorageError = useCallback(() => {
     setStorageError(null);
@@ -1192,7 +1266,7 @@ export function useGimerraStore() {
     reloadLocalWorkingCopy,
     downloadBackup,
     closeFile,
-    replaceData,
+    applyAiSync,
     clearStorageError,
     retrySave,
     resolveConflictKeepMine,

@@ -29,9 +29,10 @@ Gimerra is a private, local-first game library tracker for your backlog, ratings
 1. Add games with just the basics (**Game Name**, **Backlog Status**, **My Rating**, **Bought Price**, and **Game Store**) and leave **Optional AI Tags** blank.
 2. Open **AI Sync (Prompt & Merge)** from the file status menu (or click **Sync JSON** on **Overview**).
 3. In **1. Export & Prompt**, click **Copy Prompt + JSON** (or **Copy Prompt Only** and **Download JSON**) and paste it into any AI chat (ChatGPT, Claude, Gemini, etc.).
-4. In **2. Import & Review**, paste the AI's JSON response (or click **Upload .json**), click **Analyze JSON**, review the proposed fills, opt in to any tags under **Approve New Vocabulary Tags**, and click **Apply Approved Fills**.
+4. You can close AI Sync, refresh, or restart the same browser. Reopen AI Sync to resume the exact pending export if your library has not changed. If you choose **Start new export**, the previous response becomes invalid.
+5. In **2. Import & Review**, paste the AI's JSON response (or click **Upload .json**), click **Analyze JSON**, review the proposed fills, opt in to any tags under **Approve New Vocabulary Tags**, and click **Apply Approved Fills**.
 
-AI Sync only fills blank **Play Priority** (`P1`–`P5`), **Gameplay Experience**, and **Categories**. Any attempted edits to read-only fields, deletions, or invented games are automatically blocked.
+AI Sync only fills blank **Play Priority** (`P1`–`P5`), **Gameplay Experience**, and **Categories**. Any attempted edits to read-only fields, deletions, or invented games are automatically blocked. A changed library, different export, or response from another library is rejected. Responses are reviewed again after reopening; pasted responses and approvals are not stored. Exports made before this resumable-export update have no recorded identity and must be started again. If browser storage is unavailable, a temporary export is usable only on the current page; applying requires verified storage and a valid current export. If that temporary export was never saved, start a new export once storage is restored. Gimerra stores only minimal pending export identity and a fingerprint, not a duplicate of your library, prompt or response.
 
 ### Quick Tips
 - **Hide prices:** Click the eye button in the header to mask all prices as `••••••` across views. The **Bought Price** input stays readable while you add or edit a game.

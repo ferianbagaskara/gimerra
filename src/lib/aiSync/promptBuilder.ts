@@ -1,4 +1,5 @@
 import type { AiSyncMetadata, GameEntry, GimerraDataFile } from '../../types/game';
+import { assertJsonSizeWithinLimit } from '../storage/jsonSafety';
 
 export const AI_SYNC_CONTRACT_VERSION = 1 as const;
 
@@ -73,14 +74,22 @@ export function buildAiSyncExportPayload(
   };
 }
 
+export function serializeAiSyncPayload(payload: AiSyncExportPayload): string {
+  const compact = JSON.stringify(payload);
+  assertJsonSizeWithinLimit(compact);
+  const pretty = JSON.stringify(payload, null, 2);
+  try { assertJsonSizeWithinLimit(pretty + '\n'); return pretty + '\n'; }
+  catch { return compact; }
+}
+
 export function buildLlmSyncPrompt(
   data: GimerraDataFile,
   includeJson = false,
-  session?: AiSyncMetadata
+  session: AiSyncMetadata
 ): string {
   const experiences = data.vocabularies.experiences.join(', ');
   const categories = data.vocabularies.categories.join(', ');
-  const activeSession = session ?? createAiSyncSession(data);
+  const activeSession = session;
 
   const prompt = [
     'You are curating my personal game library JSON for Gimerra.',
@@ -91,6 +100,7 @@ export function buildLlmSyncPrompt(
     `- baseRevision: ${activeSession.baseRevision}`,
     `- exportId: "${activeSession.exportId}"`,
     `- sessionId: "${activeSession.sessionId}"`,
+    `- exportedAt: "${activeSession.exportedAt}"`,
     '',
     'TASK:',
     '1. Study my rated games (myRating) to understand my personal gaming taste.',
@@ -101,7 +111,7 @@ export function buildLlmSyncPrompt(
     '',
     'STRICT RULES:',
     '- This export is minimized (boughtPrice, gameStore, addedAt, updatedAt, settings, and vocabularies.stores are intentionally omitted). Do NOT invent or add them.',
-    '- Preserve the top-level "aiSync" object verbatim (contractVersion, datasetId, baseRevision, exportId, sessionId).',
+    '- Preserve the top-level "aiSync" object verbatim (contractVersion, datasetId, baseRevision, exportId, sessionId, exportedAt).',
     '- NEVER modify, rename, reformat, or delete: id, name, backlogStatus, myRating.',
     '- NEVER overwrite non-empty playPriority, gameplayExperience, or category values.',
     '- NEVER invent new games or emit duplicate game IDs.',
@@ -111,5 +121,5 @@ export function buildLlmSyncPrompt(
 
   if (!includeJson) return prompt;
   const payload = buildAiSyncExportPayload(data, activeSession);
-  return `${prompt}\n\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``;
+  return `${prompt}\n\n\`\`\`json\n${serializeAiSyncPayload(payload).trimEnd()}\n\`\`\``;
 }

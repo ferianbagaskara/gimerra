@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AI_SYNC_PENDING_KEY, canonicalAiSyncDocument, fingerprintDocument, createMemoryExport, isPendingAiSyncRecord, assertMemorySource, type PendingAiSyncRecord } from '../aiSync/pendingSession';
+import { buildAiSyncExportPayload, buildLlmSyncPrompt } from '../aiSync/promptBuilder';
+import { computeAiSyncDiff } from '../aiSync/diffEngine';
+import { applyApprovedFills } from '../aiSync/applyMerge';
 import { createEmptyDataFile } from '../defaults';
 import {
   handleDeploymentAssetFailure,
@@ -35,6 +39,8 @@ import {
   clearWorkingCopyAtomic,
   GIMERRA_STORE_NAME,
   loadAndMigrateWorkingCopy,
+  resumeAiSyncExport,
+  verifyAiSyncExport,
   updateWorkingCopyMetaAtomic,
   writeWorkingCopyAtomic,
 } from './workingCopyDb';
@@ -372,6 +378,7 @@ function createFakeIdbFactory(options?: {
   return {
     factory: factory as unknown as IDBFactory,
     getRecord: (key: string) => stores.get(GIMERRA_STORE_NAME)?.get(key) as unknown,
+    setRecord: (key: string, value: unknown) => stores.get(GIMERRA_STORE_NAME)?.set(key, clone(value)),
   };
 }
 
@@ -1047,5 +1054,151 @@ describe('hardened direct-file saving', () => {
       await coordinator.flushNow(makeSampleData('My Edit', 60000), { forceOverwrite: true })
     ).toBe(true);
     expect(fake.getContent()).toContain('My Edit');
+  });
+});
+
+describe('resumable AI Sync metadata and atomic apply', () => {
+  const meta = {
+    fileName: 'synthetic.json', updatedAt: '2026-12-26T00:00:00.000Z',
+    hasDiskTarget: false, hasUnsavedDiskChanges: false,
+    lastDiskModified: null, lastDiskSize: null, lastDiskContentHash: null,
+  };
+  const sample = () => {
+    const data = makeSampleData();
+    return {...data, games: data.games.map(game=>({...game, playPriority: '' as const, gameplayExperience: '', category: []}))};
+  };
+
+  it('fingerprints every validated field, but not object member order; exact memory source rejects changes', async () => {
+    const data = sample();
+    const canonical = canonicalAiSyncDocument(data);
+    const reordered = Object.fromEntries(Object.entries(data).reverse()) as unknown as GimerraDataFile;
+    expect(canonicalAiSyncDocument(reordered)).toBe(canonical);
+    const digest = await fingerprintDocument(canonical);
+    expect(digest).toMatch(/^[a-f0-9]{64}$/);
+    for (const changed of [
+      {...data, exportedAt: data.exportedAt+'x'},
+      {...data, settings:{currency:'USD' as const}},
+      {...data, vocabularies:{...data.vocabularies, stores:[...data.vocabularies.stores,'Synthetic store']}},
+      {...data, games:data.games.map(game=>({...game,boughtPrice:game.boughtPrice+1}))},
+      {...data, games:data.games.map(game=>({...game,updatedAt:'2026-12-27'}))},
+    ]) expect(await fingerprintDocument(canonicalAiSyncDocument(changed))).not.toBe(digest);
+    const memory = await createMemoryExport(data);
+    expect(memory.durable).toBe(false);
+    expect(()=>assertMemorySource(reordered,memory)).not.toThrow();
+    expect(()=>assertMemorySource({...data,revision:data.revision+1},memory)).toThrow(/library changed/i);
+  });
+
+  it('resumes the exact export and prompt without altering either library slot; identical reopen preserves ticket', async () => {
+    const idb = createFakeIdbFactory();
+    const options = {idbFactory:idb.factory};
+    const data = sample();
+    await writeWorkingCopyAtomic(data,meta,0,options);
+    const active = idb.getRecord('active');
+    const first = await resumeAiSyncExport(data,false,options);
+    const second = await resumeAiSyncExport(JSON.parse(JSON.stringify(data)),false,options);
+    expect(first).toEqual(second);
+    expect(first.durable).toBe(true);
+    expect(idb.getRecord('active')).toEqual(active);
+    expect(idb.getRecord('previous')).toBeUndefined();
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toEqual(first.record);
+    expect(Object.keys(first.record).sort()).toEqual(['fingerprint','id','metadataVersion','session']);
+    expect(JSON.stringify(first.record)).not.toMatch(/Hollow Knight|boughtPrice|category|canonical|prompt|games/);
+    expect(buildLlmSyncPrompt(data,true,first.record.session)).toBe(buildLlmSyncPrompt(data,true,second.record.session));
+    expect(buildAiSyncExportPayload(data,first.record.session)).toEqual(buildAiSyncExportPayload(data,second.record.session));
+    const reopened = await writeWorkingCopyAtomic(data,meta,1,options);
+    expect(reopened.ok).toBe(true);
+    expect((await resumeAiSyncExport(data,false,options)).record).toEqual(first.record);
+    await verifyAiSyncExport(data,first.record,options);
+  });
+
+  it('explicit regeneration disallows old review/apply even at the same revision; guarded new apply consumes only the matched ticket atomically', async () => {
+    const idb = createFakeIdbFactory(), options={idbFactory:idb.factory}, data=sample();
+    await writeWorkingCopyAtomic(data,meta,0,options);
+    const first=await resumeAiSyncExport(data,false,options);
+    const oldPayload=buildAiSyncExportPayload(data,first.record.session);
+    oldPayload.games[0].playPriority='P1 — Must Play';
+    const report=computeAiSyncDiff(data,JSON.stringify(oldPayload),first.record.session);
+    const next={...applyApprovedFills(data,report,new Set(),new Set(),first.record.session),revision:data.revision+1};
+    const second=await resumeAiSyncExport(data,true,options);
+    expect(second.record.session.exportId).not.toBe(first.record.session.exportId);
+    await expect(verifyAiSyncExport(data,first.record,options)).rejects.toThrow(/different export/i);
+    const active=idb.getRecord('active');
+    const rejected=await writeWorkingCopyAtomic(next,meta,1,{...options,aiSyncGuard:first});
+    expect(rejected.ok).toBe(false);
+    expect(rejected.error).toMatch(/different export/i);
+    expect(idb.getRecord('active')).toEqual(active);
+    expect(idb.getRecord('previous')).toBeUndefined();
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toEqual(second.record);
+    expect(()=>computeAiSyncDiff(data,JSON.stringify(oldPayload),second.record.session)).toThrow(/different export/i);
+    const validPayload=buildAiSyncExportPayload(data,second.record.session);
+    validPayload.games[0].playPriority='P1 — Must Play';
+    const valid=computeAiSyncDiff(data,JSON.stringify(validPayload),second.record.session);
+    const applied={...applyApprovedFills(data,valid,new Set(),new Set(),second.record.session),revision:data.revision+1};
+    const committed=await writeWorkingCopyAtomic(applied,meta,1,{...options,aiSyncGuard:second});
+    expect(committed.ok).toBe(true);
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toBeUndefined();
+    expect(idb.getRecord('active')).toMatchObject({data:applied,version:2});
+    expect(idb.getRecord('previous')).toMatchObject({...active as object,id:'previous'});
+  });
+
+  it('same-revision divergent replacement and dataset switch invalidate pending without touching original data', async () => {
+    const idb=createFakeIdbFactory(),options={idbFactory:idb.factory},data=sample();
+    await writeWorkingCopyAtomic(data,meta,0,options);
+    const first=await resumeAiSyncExport(data,false,options);
+    const changed={...data,games:data.games.map(game=>({...game,boughtPrice:game.boughtPrice+1}))};
+    expect((await writeWorkingCopyAtomic(changed,meta,1,options)).ok).toBe(true);
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toBeUndefined();
+    await expect(verifyAiSyncExport(data,first.record,options)).rejects.toThrow(/library changed/i);
+    await expect(resumeAiSyncExport(data,true,options)).rejects.toThrow(/library changed/i);
+    const changedExport=await resumeAiSyncExport(changed,false,options);
+    expect(changedExport.record.fingerprint).not.toBe(first.record.fingerprint);
+    expect(changedExport.record.session.exportId).not.toBe(first.record.session.exportId);
+    expect((await writeWorkingCopyAtomic({...changed,datasetId:'ds-other'},meta,2,options)).ok).toBe(true);
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toBeUndefined();
+  });
+
+  it('malformed, extra/private or unavailable pending records never authorize apply', async () => {
+    const idb=createFakeIdbFactory(),options={idbFactory:idb.factory},data=sample();
+    await writeWorkingCopyAtomic(data,meta,0,options);
+    const first=await resumeAiSyncExport(data,false,options);
+    const bad=[{...first.record,metadataVersion:9},{...first.record,fingerprint:'forged'},
+      {...first.record,privateSnapshot:data},{...first.record,session:{...first.record.session,exportedAt:'bad'}}];
+    for (const record of bad) expect(isPendingAiSyncRecord(record)).toBe(false);
+    const oldActive=idb.getRecord('active');
+    idb.setRecord(AI_SYNC_PENDING_KEY,bad[2]);
+    await expect(verifyAiSyncExport(data,first.record,options)).rejects.toThrow(/different export/i);
+    const fresh=await resumeAiSyncExport(data,false,options);
+    expect(fresh.record.session.exportId).not.toBe(first.record.session.exportId);
+    expect(isPendingAiSyncRecord(idb.getRecord(AI_SYNC_PENDING_KEY))).toBe(true);
+    expect(idb.getRecord('active')).toEqual(oldActive);
+    await expect(resumeAiSyncExport(data,false,{idbFactory:null})).rejects.toThrow(/browser storage/i);
+    const blocked=createFakeIdbFactory({failPutKey:AI_SYNC_PENDING_KEY});
+    await writeWorkingCopyAtomic(data,meta,0,{idbFactory:blocked.factory});
+    const before=blocked.getRecord('active');
+    await expect(resumeAiSyncExport(data,false,{idbFactory:blocked.factory})).rejects.toThrow(/browser storage/i);
+    expect(blocked.getRecord('active')).toEqual(before);
+  });
+
+  it('rolls back library and pending token when the guarded active write fails', async () => {
+    const idb=createFakeIdbFactory({failPutCallNumber:{key:'active',call:2}}),options={idbFactory:idb.factory},data=sample();
+    await writeWorkingCopyAtomic(data,meta,0,options);
+    const ticket=await resumeAiSyncExport(data,false,options);
+    const original=idb.getRecord('active');
+    const next={...data,revision:data.revision+1,games:data.games.map(game=>({...game,playPriority:'P1 — Must Play' as const}))};
+    const result=await writeWorkingCopyAtomic(next,meta,1,{...options,aiSyncGuard:ticket});
+    expect(result.ok).toBe(false);
+    expect(idb.getRecord('active')).toEqual(original);
+    expect(idb.getRecord('previous')).toBeUndefined();
+    expect(idb.getRecord(AI_SYNC_PENDING_KEY)).toEqual(ticket.record);
+  });
+
+  it('rejects unknown session, changed exportedAt, and oversized fenced response before review', () => {
+    const data=sample();
+    const record: PendingAiSyncRecord={id:AI_SYNC_PENDING_KEY, metadataVersion:1, fingerprint:'f'.repeat(64),
+      session:{contractVersion:1,datasetId:data.datasetId,baseRevision:data.revision,exportId:'sync_synthetic',sessionId:'sess_synthetic',exportedAt:'2026-12-28T00:00:00.000Z'}};
+    const payload=buildAiSyncExportPayload(data,record.session);
+    expect(()=>computeAiSyncDiff(data,JSON.stringify(payload),undefined as unknown as typeof record.session)).toThrow(/No current AI Sync export/i);
+    expect(()=>computeAiSyncDiff(data,JSON.stringify({...payload,aiSync:{...payload.aiSync,exportedAt:'2026-12-29T00:00:00.000Z'}}),record.session)).toThrow(/different export/i);
+    expect(()=>computeAiSyncDiff(data,' '.repeat(MAX_JSON_BYTES)+'json\n{}',record.session)).toThrow(/safety limit/i);
   });
 });
