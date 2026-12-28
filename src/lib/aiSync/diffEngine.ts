@@ -1,6 +1,7 @@
 import type { AiSyncMetadata, GameEntry, GimerraDataFile, PlayPriority } from '../../types/game';
 import { assertJsonSizeWithinLimit, parseJsonStrictNoDuplicateKeys } from '../storage/jsonSafety';
 import { AI_SYNC_CONTRACT_VERSION } from './promptBuilder';
+import { DIFFERENT_EXPORT } from './pendingSession';
 
 export const MAX_TAG_LENGTH = 80;
 export const MAX_CATEGORIES_PER_GAME = 5;
@@ -54,7 +55,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validateAiSyncEnvelope(
   parsed: Record<string, unknown>,
   current: GimerraDataFile,
-  expectedSession?: AiSyncMetadata
+  expectedSession: AiSyncMetadata
 ): { exportId: string; sessionId: string } {
   const rawMeta = parsed.aiSync;
 
@@ -96,17 +97,13 @@ function validateAiSyncEnvelope(
     throw new Error('Invalid "aiSync.sessionId": expected a non-empty string.');
   }
 
-  if (expectedSession) {
-    if (rawMeta.exportId !== expectedSession.exportId) {
-      throw new Error(
-        'AI Sync export ID does not match Step 1. Paste the response generated from your latest export.'
-      );
-    }
-    if (rawMeta.sessionId !== expectedSession.sessionId) {
-      throw new Error(
-        'AI Sync session ID does not match Step 1. Paste the response generated from your current session.'
-      );
-    }
+  if (!expectedSession) {
+    throw new Error('No current AI Sync export is available. Start a new export.');
+  }
+  if (rawMeta.exportId !== expectedSession.exportId || rawMeta.sessionId !== expectedSession.sessionId ||
+      expectedSession.datasetId !== current.datasetId || expectedSession.baseRevision !== current.revision ||
+      (rawMeta.exportedAt !== undefined && rawMeta.exportedAt !== expectedSession.exportedAt)) {
+    throw new Error(DIFFERENT_EXPORT);
   }
 
   return { exportId: rawMeta.exportId, sessionId: rawMeta.sessionId };
@@ -115,10 +112,10 @@ function validateAiSyncEnvelope(
 export function computeAiSyncDiff(
   current: GimerraDataFile,
   incomingRaw: string,
-  expectedSession?: AiSyncMetadata
+  expectedSession: AiSyncMetadata
 ): AiSyncDiffReport {
+  assertJsonSizeWithinLimit(incomingRaw);
   const stripped = stripJsonFences(incomingRaw);
-  assertJsonSizeWithinLimit(stripped);
 
   const parsedUnknown = parseJsonStrictNoDuplicateKeys(stripped);
   if (!isRecord(parsedUnknown) || !Array.isArray(parsedUnknown.games)) {

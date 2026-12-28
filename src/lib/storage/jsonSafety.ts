@@ -14,8 +14,7 @@ export function getUtf8ByteLength(text: string): number {
 }
 
 export function assertJsonSizeWithinLimit(rawText: string, maxBytes: number = MAX_JSON_BYTES): void {
-  const bytes = getUtf8ByteLength(rawText);
-  if (bytes > maxBytes) {
+  if (rawText.length > maxBytes || getUtf8ByteLength(rawText) > maxBytes) {
     const limitMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
     throw new RangeError(`JSON file exceeds the ${limitMb} MiB safety limit.`);
   }

@@ -80,3 +80,6 @@ npm run check:slop
 npm run build
 npm run test:browser
 ```
+
+## Resumable AI Sync
+The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. Only verified success schedules linked disk save or shows an applied notice; if a transaction committed but readback was superseded/unavailable, explicitly reopen the browser copy. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export.

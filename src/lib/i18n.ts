@@ -244,6 +244,13 @@ export interface I18nStrings {
   aiSyncAppliedToast: string;
   sessionRetainedToast: string;
   aiSyncStaleWarning: string;
+  aiSyncLoading: string;
+  aiSyncPendingStatus: string;
+  aiSyncMemoryStatus: string;
+  aiSyncNoExport: string;
+  aiSyncNewExportHelp: string;
+  aiSyncStartNewExport: string;
+  aiSyncClipboardError: string;
   aiSyncContractHint: string;
   aiSyncRevisionLabel: string;
   reloadLocalCopy: string;
@@ -498,7 +505,14 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     aiSyncAppliedToast: 'Approved AI Sync fills applied.',
     sessionRetainedToast: 'Working copy kept locally for safe resume.',
     aiSyncStaleWarning:
-      'Your library changed since Step 1 was prepared. Reset Step 1 to generate a fresh export identity.',
+      'The library or pending export changed. Use the current export or start a new one.',
+    aiSyncLoading: 'Preparing export…',
+    aiSyncPendingStatus: 'Pending export saved in this browser. Resume after closing, refreshing or restarting if unchanged.',
+    aiSyncMemoryStatus: 'Temporary export only. Keep this page open; applying requires verified browser storage.',
+    aiSyncNoExport: 'No current export available.',
+    aiSyncNewExportHelp: 'Starting a new export invalidates the previous response.',
+    aiSyncStartNewExport: 'Start new export',
+    aiSyncClipboardError: 'Clipboard unavailable. Select the prompt text or download the JSON.',
     aiSyncContractHint: 'Export identity',
     aiSyncRevisionLabel: 'Rev',
     reloadLocalCopy: 'Reload local copy',
@@ -753,7 +767,14 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     aiSyncAppliedToast: 'Isian Sinkron AI yang disetujui diterapkan.',
     sessionRetainedToast: 'Salinan kerja disimpan lokal agar aman dilanjutkan.',
     aiSyncStaleWarning:
-      'Pustaka berubah sejak Langkah 1 disiapkan. Muat ulang Langkah 1 untuk identitas ekspor terbaru.',
+      'Pustaka atau ekspor tertunda berubah. Gunakan ekspor saat ini atau mulai ekspor baru.',
+    aiSyncLoading: 'Menyiapkan ekspor…',
+    aiSyncPendingStatus: 'Ekspor tertunda tersimpan di browser. Lanjutkan setelah menutup atau memuat ulang jika pustaka tidak berubah.',
+    aiSyncMemoryStatus: 'Ekspor sementara. Biarkan halaman ini terbuka; penerapan membutuhkan penyimpanan browser terverifikasi.',
+    aiSyncNoExport: 'Tidak ada ekspor aktif.',
+    aiSyncNewExportHelp: 'Memulai ekspor baru membatalkan respons sebelumnya.',
+    aiSyncStartNewExport: 'Mulai ekspor baru',
+    aiSyncClipboardError: 'Clipboard tidak tersedia. Pilih teks prompt atau unduh JSON.',
     aiSyncContractHint: 'Identitas ekspor',
     aiSyncRevisionLabel: 'Rev',
     reloadLocalCopy: 'Muat ulang salinan lokal',

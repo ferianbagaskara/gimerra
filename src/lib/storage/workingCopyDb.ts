@@ -1,3 +1,17 @@
+import {
+  AI_SYNC_PENDING_KEY,
+  AiSyncStateError,
+  canonicalAiSyncDocument,
+  canonicalJson,
+  createPendingRecord,
+  fingerprintDocument,
+  isPendingAiSyncRecord,
+  matchesDocument,
+  matchesPendingRecord,
+  type ActiveAiSyncExport,
+  type PendingAiSyncRecord,
+} from '../aiSync/pendingSession';
+import { parseJsonStrictNoDuplicateKeys } from './jsonSafety';
 import type {
   DraftMeta,
   GimerraDataFile,
@@ -43,12 +57,13 @@ interface LegacyMigrationBackupRecord {
   migratedAt: string | null;
 }
 
-type StoredRecord = WorkingCopyRecord | RecoveryRecord | LegacyMigrationBackupRecord;
+type StoredRecord = WorkingCopyRecord | RecoveryRecord | LegacyMigrationBackupRecord | PendingAiSyncRecord;
 
 export interface WorkingCopyDbOptions {
   idbFactory?: IDBFactory | null;
   localStorage?: Storage | null;
   openTimeoutMs?: number;
+  aiSyncGuard?: { record: PendingAiSyncRecord; canonical: string };
 }
 
 export interface AtomicWriteResult {
@@ -57,6 +72,7 @@ export interface AtomicWriteResult {
   version: number | null;
   currentVersion: number | null;
   error: string | null;
+  committed?: boolean; // true only when commit completed but readback could not prove current ownership
 }
 
 export type LoadAndMigrateResult =
@@ -276,6 +292,99 @@ export async function isIndexedDbAvailable(
   }
 }
 
+// Compare the actual working-copy document rather than trusting a revision.
+// The stored raw text is the authoritative loader; accept canonical ordering
+// differences, but never an internally inconsistent browser record.
+function activeMatches(record: WorkingCopyRecord | null, expected: string): boolean {
+  if (!record) return false;
+  try {
+    const raw = record.rawText ?? JSON.stringify(record.data);
+    const rawCanonical = canonicalJson(parseJsonStrictNoDuplicateKeys(raw));
+    const storedCanonical = canonicalAiSyncDocument(record.data);
+    if (rawCanonical === storedCanonical && storedCanonical === expected) return true;
+    const decoded = canonicalAiSyncDocument(parseAndMigrateGimerraDocument(raw).data);
+    const storedDecoded = canonicalAiSyncDocument(parseAndMigrateGimerraDocument(JSON.stringify(record.data)).data);
+    return decoded === expected && storedDecoded === expected;
+  } catch {
+    return false;
+  }
+}
+
+type PendingAction = 'resume' | 'regenerate' | 'verify';
+
+// A readwrite transaction serializes competing tabs' create/regenerate actions.
+// It checks the same durable active document and never touches the library.
+// A read-only verification of both records is repeated for review and before
+// copy/download; actual apply checks the records again inside the write CAS.
+async function accessAiSyncPending(
+  data: GimerraDataFile,
+  action: PendingAction,
+  expected?: PendingAiSyncRecord,
+  options?: WorkingCopyDbOptions
+): Promise<ActiveAiSyncExport> {
+  const canonical = canonicalAiSyncDocument(data);
+  const fingerprint = await fingerprintDocument(canonical);
+  if (expected && !matchesDocument(expected, data, fingerprint)) throw new AiSyncStateError('stale-library');
+  const factory = getIdbFactory(options?.idbFactory);
+  if (!factory) throw new AiSyncStateError('storage-unavailable');
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDatabase(factory, options?.openTimeoutMs);
+    const record = await new Promise<PendingAiSyncRecord>((resolve, reject) => {
+      const tx = db!.transaction(GIMERRA_STORE_NAME, action === 'verify' ? 'readonly' : 'readwrite');
+      const store = tx.objectStore(GIMERRA_STORE_NAME);
+      let result: PendingAiSyncRecord | null = null;
+      let failure: unknown;
+      const abort = (error: unknown) => {
+        failure = error;
+        try { tx.abort(); } catch { reject(error); }
+      };
+      const active = store.get(KEY_ACTIVE);
+      active.onsuccess = () => {
+        try {
+          if (!activeMatches((active.result as WorkingCopyRecord | undefined) ?? null, canonical)) {
+            abort(new AiSyncStateError('stale-library'));
+            return;
+          }
+          const request = store.get(AI_SYNC_PENDING_KEY);
+          request.onsuccess = () => {
+            try {
+              const current: unknown = request.result;
+              if (action === 'verify') {
+                if (!expected || !matchesPendingRecord(current, expected)) {
+                  abort(new AiSyncStateError('different-export'));
+                  return;
+                }
+                result = expected;
+              } else if (action === 'resume' && isPendingAiSyncRecord(current) && matchesDocument(current, data, fingerprint)) {
+                result = current;
+              } else {
+                result = createPendingRecord(data, fingerprint);
+                store.put(result);
+              }
+            } catch (error) { abort(error); }
+          };
+        } catch (error) { abort(error); }
+      };
+      tx.oncomplete = () => result ? resolve(result) : reject(new AiSyncStateError('storage-unavailable'));
+      tx.onabort = () => reject(failure ?? new AiSyncStateError('storage-unavailable'));
+      tx.onerror = () => { failure ??= new AiSyncStateError('storage-unavailable'); };
+    });
+    return { record, canonical, durable: true };
+  } catch (error) {
+    if (error instanceof AiSyncStateError) throw error;
+    throw new AiSyncStateError('storage-unavailable');
+  } finally { closeSafe(db); }
+}
+
+export function resumeAiSyncExport(data: GimerraDataFile, regenerate = false, options?: WorkingCopyDbOptions) {
+  return accessAiSyncPending(data, regenerate ? 'regenerate' : 'resume', undefined, options);
+}
+
+export async function verifyAiSyncExport(data: GimerraDataFile, record: PendingAiSyncRecord, options?: WorkingCopyDbOptions): Promise<void> {
+  await accessAiSyncPending(data, 'verify', record, options);
+}
+
 function serializeCanonical(data: GimerraDataFile): string {
   return `${JSON.stringify(data, null, 2)}\n`;
 }
@@ -307,8 +416,22 @@ export async function writeWorkingCopyAtomic(
     };
   }
 
+  const guard = options?.aiSyncGuard;
+  if (guard) {
+    try {
+      if (!isPendingAiSyncRecord(guard.record) ||
+          await fingerprintDocument(guard.canonical) !== guard.record.fingerprint ||
+          guard.record.session.datasetId !== data.datasetId ||
+          guard.record.session.baseRevision + 1 !== data.revision) {
+        throw new AiSyncStateError('stale-library');
+      }
+    } catch (error) {
+      return { ok: false, conflict: false, version: null, currentVersion: null, error: getErrorMessage(error, 'AI Sync source could not be verified.') };
+    }
+  }
   const expectedRaw = serializeCanonical(data);
   let db: IDBDatabase | null = null;
+  let committed = false;
   try {
     db = await openDatabase(factory, options?.openTimeoutMs);
 
@@ -322,6 +445,7 @@ export async function writeWorkingCopyAtomic(
       } | null = null;
       let nextVersion = 1;
       let txError: string | null = null;
+      let aiSyncError: string | null = null;
 
       let tx: IDBTransaction;
       try {
@@ -353,28 +477,64 @@ export async function writeWorkingCopyAtomic(
           return;
         }
 
-        nextVersion = currentVersion + 1;
-        if (existing) {
-          store.put({
-            ...existing,
-            id: KEY_PREVIOUS,
-            rawText: existing.rawText ?? serializeCanonical(existing.data),
-          } satisfies WorkingCopyRecord);
-        }
+        const commit = () => {
+          nextVersion = currentVersion + 1;
+          if (existing) {
+            store.put({
+              ...existing,
+              id: KEY_PREVIOUS,
+              rawText: existing.rawText ?? serializeCanonical(existing.data),
+            } satisfies WorkingCopyRecord);
+          }
 
-        const record: WorkingCopyRecord = {
-          id: KEY_ACTIVE,
-          version: nextVersion,
-          data,
-          rawText: expectedRaw,
-          meta: {
-            ...meta,
-            datasetId: data.datasetId,
-            revision: data.revision,
-          },
-          updatedAt: new Date().toISOString(),
+          const record: WorkingCopyRecord = {
+            id: KEY_ACTIVE,
+            version: nextVersion,
+            data,
+            rawText: expectedRaw,
+            meta: {
+              ...meta,
+              datasetId: data.datasetId,
+              revision: data.revision,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+          store.put(record);
+          // Ordinary document mutations invalidate pending exports (but an
+          // identical reopen does not). A selected AI apply consumes its exact
+          // token in the same transaction as the durable document revision.
+          if (options?.aiSyncGuard || !existing || existing.data.datasetId !== data.datasetId || existing.data.revision !== data.revision || !activeMatches(existing, canonicalAiSyncDocument(data))) {
+            store.delete(AI_SYNC_PENDING_KEY);
+          }
         };
-        store.put(record);
+
+        try {
+          const guard = options?.aiSyncGuard;
+          if (!guard) {
+            commit();
+            return;
+          }
+          if (!activeMatches(existing, guard.canonical)) {
+            aiSyncError = new AiSyncStateError('stale-library').message;
+            tx.abort();
+            return;
+          }
+          const pending = store.get(AI_SYNC_PENDING_KEY);
+          pending.onsuccess = () => {
+            if (!matchesPendingRecord(pending.result, guard.record)) {
+              aiSyncError = new AiSyncStateError('different-export').message;
+              tx.abort();
+              return;
+            }
+            try { commit(); } catch (error) {
+              txError = getErrorMessage(error, 'AI Sync save failed.');
+              tx.abort();
+            }
+          };
+        } catch (error) {
+          txError = getErrorMessage(error, 'Working copy save failed.');
+          tx.abort();
+        }
       };
 
       getReq.onerror = () => {
@@ -400,7 +560,7 @@ export async function writeWorkingCopyAtomic(
           ok: false,
           conflict: false,
           currentVersion: null,
-          error: txError ?? getErrorMessage(tx.error, 'IndexedDB working copy write was aborted.'),
+          error: aiSyncError ?? txError ?? getErrorMessage(tx.error, 'IndexedDB working copy write was aborted.'),
         });
       };
 
@@ -419,6 +579,7 @@ export async function writeWorkingCopyAtomic(
       };
     }
 
+    committed = true;
     // Readback verification in a fresh readonly transaction.
     const verified = await readRecord<WorkingCopyRecord>(db, KEY_ACTIVE);
     if (
@@ -434,7 +595,8 @@ export async function writeWorkingCopyAtomic(
         conflict: false,
         version: null,
         currentVersion: verified?.version ?? null,
-        error: 'Working copy verification failed after IndexedDB write.',
+        error: 'Working copy committed but current readback could not be verified. Reopen the current browser copy before continuing.',
+        committed: true,
       };
     }
 
@@ -451,7 +613,8 @@ export async function writeWorkingCopyAtomic(
       conflict: false,
       version: null,
       currentVersion: null,
-      error: getErrorMessage(err, 'Failed to save working copy to IndexedDB.'),
+      error: committed ? 'Working copy committed but current readback could not be verified. Reopen the current browser copy before continuing.' : getErrorMessage(err, 'Failed to save working copy to IndexedDB.'),
+      ...(committed ? { committed: true } : {}),
     };
   } finally {
     closeSafe(db);
@@ -705,6 +868,7 @@ export async function clearWorkingCopyAtomic(
             rawText: existing.rawText ?? serializeCanonical(existing.data),
           } satisfies WorkingCopyRecord);
           store.delete(KEY_ACTIVE);
+          store.delete(AI_SYNC_PENDING_KEY);
         }
       };
 
@@ -872,6 +1036,7 @@ export async function clearRecoveryInDb(
     if (options?.alsoClearWorkingCopy) {
       await deleteRecord(db, KEY_ACTIVE);
       await deleteRecord(db, KEY_PREVIOUS);
+      await deleteRecord(db, AI_SYNC_PENDING_KEY);
     }
   } catch {
     // Ignore cleanup errors.
@@ -888,6 +1053,7 @@ export async function clearWorkingCopyFromDb(options?: WorkingCopyDbOptions): Pr
     db = await openDatabase(factory, options?.openTimeoutMs);
     await deleteRecord(db, KEY_ACTIVE);
     await deleteRecord(db, KEY_PREVIOUS);
+    await deleteRecord(db, AI_SYNC_PENDING_KEY);
   } catch {
     // Ignore cleanup errors.
   } finally {

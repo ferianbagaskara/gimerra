@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-regression.mjs",
+    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs",
     "check:slop": "node .agents/skills/ui-unslop/scripts/check-slop.mjs",
     "check:json": "node .agents/skills/gimerra-llm-sync/scripts/validate-gimerra-json.mjs example-gimerra-data.json"
   },

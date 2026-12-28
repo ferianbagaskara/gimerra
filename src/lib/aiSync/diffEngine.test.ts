@@ -126,7 +126,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ],
     });
 
-    const report = computeAiSyncDiff(current, incoming);
+    const report = computeAiSyncDiff(current, incoming, session);
 
     expect(report.blocked).toEqual([]);
     expect(report.newExperiences).toEqual([]);
@@ -146,7 +146,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       },
     ]);
 
-    const merged = applyApprovedFills(current, report, new Set(), new Set());
+    const merged = applyApprovedFills(current, report, new Set(), new Set(), session);
     expect(merged.games[0]).toMatchObject({
       playPriority: 'P2 — High',
       gameplayExperience: 'Story-Driven',
@@ -197,7 +197,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ],
     });
 
-    const report = computeAiSyncDiff(current, incoming);
+    const report = computeAiSyncDiff(current, incoming, session);
 
     expect(report.blocked).toEqual(
       expect.arrayContaining([
@@ -253,7 +253,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ])
     );
 
-    const merged = applyApprovedFills(current, report, new Set(), new Set());
+    const merged = applyApprovedFills(current, report, new Set(), new Set(), session);
     expect(merged.games).toHaveLength(2);
     expect(merged.games[0]).toMatchObject({
       id: 'gm_a',
@@ -284,13 +284,13 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ],
     });
 
-    const report = computeAiSyncDiff(current, incoming);
+    const report = computeAiSyncDiff(current, incoming, session);
     expect(report.fills).toEqual([]);
     expect(report.blocked).toEqual([]);
     expect(report.newExperiences).toEqual([]);
     expect(report.newCategories).toEqual([]);
 
-    const merged = applyApprovedFills(current, report, new Set(['Relaxing & Cozy']), new Set(['Sim']));
+    const merged = applyApprovedFills(current, report, new Set(['Relaxing & Cozy']), new Set(['Sim']), session);
     expect(merged.games[0]).toEqual(software);
   });
 
@@ -319,7 +319,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       '```',
     ].join('\n');
 
-    const report = computeAiSyncDiff(current, fencedIncoming);
+    const report = computeAiSyncDiff(current, fencedIncoming, session);
     expect(report.blocked).toEqual([]);
     expect(report.fills).toEqual([
       {
@@ -349,11 +349,11 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ],
     });
 
-    const report = computeAiSyncDiff(current, incoming);
+    const report = computeAiSyncDiff(current, incoming, session);
     expect(report.newExperiences).toEqual(['Psychological Thriller']);
     expect(report.newCategories).toEqual(['Survival']);
 
-    const mergedWithoutApproval = applyApprovedFills(current, report, new Set(), new Set());
+    const mergedWithoutApproval = applyApprovedFills(current, report, new Set(), new Set(), session);
     expect(mergedWithoutApproval.games[0]).toMatchObject({
       playPriority: 'P3 — Medium',
       gameplayExperience: '',
@@ -366,7 +366,8 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       current,
       report,
       new Set(['Psychological Thriller']),
-      new Set(['Survival'])
+      new Set(['Survival']),
+      session
     );
     expect(mergedWithApproval.games[0]).toMatchObject({
       playPriority: 'P3 — Medium',
@@ -392,7 +393,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       ],
     });
 
-    const report = computeAiSyncDiff(current, incoming);
+    const report = computeAiSyncDiff(current, incoming, session);
     expect(report.fills).toEqual([]);
     expect(report.blocked).toEqual([]);
   });
@@ -429,7 +430,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
       computeAiSyncDiff(current, JSON.stringify({ games: [blankGame] }), session)
     ).toThrow(/Missing "aiSync"/i);
     expect(() =>
-      computeAiSyncDiff(current, JSON.stringify({ games: [blankGame] }))
+      computeAiSyncDiff(current, JSON.stringify({ games: [blankGame] }), undefined as unknown as typeof session)
     ).toThrow(/Missing "aiSync"/i);
 
     // Wrong datasetId
@@ -466,7 +467,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
         }),
         session
       )
-    ).toThrow(/export ID/i);
+    ).toThrow(/different export/i);
 
     // Mismatched sessionId
     expect(() =>
@@ -478,7 +479,7 @@ describe('computeAiSyncDiff & applyApprovedFills', () => {
         }),
         session
       )
-    ).toThrow(/session ID/i);
+    ).toThrow(/different export/i);
   });
 
   it('rejects duplicate JSON keys, dangerous keys, and duplicate game IDs in incoming AI Sync JSON', () => {
