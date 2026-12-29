@@ -2,29 +2,33 @@
 
 Gimerra shares the **Soft Modern Consumer (Anti-Slop)** studio language across the Erra app family while keeping its own gaming identity through the Pill Controller mark, Coral-Tangerine primary CTA, and high-contrast tier pills.
 
+## Pinned Erra v1.0.0 adoption
+
+Source: [Erra Design System v1.0.0](https://github.com/ferianbagaskara/erra-design-system/tree/66a6813e332760d8a72698308b22adf4298e4ad7), immutable commit `66a6813e332760d8a72698308b22adf4298e4ad7`. Exact generated `tokens.css` is vendored at `src/styles/erra/tokens.css` (SHA256 `25536628083ddd5af55b8bc5dd280cb1beb88bf76ef49507bdc58582ca7252f7`). Import once in `src/styles/index.css`; map Tailwind roles to tokens, do not edit the generated file. `npm run check:erra` verifies bytes, version/provenance and import without network. Any upgrade is an explicit reviewed pin, never a floating runtime dependency. Root `data-brand="gimerra"`/`data-theme` drives the actual CSS; the legacy `dark` class is retained for standalone boot recovery. Theme follows OS until explicit app-scoped choice, including safe first paint and demo-only changes.
+
 ## 1. Visual Ratio (90 / 8 / 2)
 - **90% Neutrals:** Cool off-white canvas (`#F6F7F9`) + pure white surfaces (`#FFFFFF`) in Light Mode; deep obsidian canvas (`#0F1115`) + charcoal surfaces (`#171A21`) in Dark Mode, separated strictly by `1px` hairline borders.
 - **8% Semantic Accents:** High-contrast solid tier pills for `My Rating` (`S` Lemon-Gold, `A` Emerald, `B` Sky Blue, `C` Soft Taupe, `D` Soft Rose) and quiet hairline queue pills with leading status dots for `Play Priority` (`P1`–`P5`).
-- **2% Primary CTA:** Coral-Tangerine (`#FF8A4C`, hover `#F27A3A`) with `#111111` ink reserved strictly for the single primary action per view (`+ Add Game`, `Copy Prompt + JSON`, `Apply Approved Fills`).
+- **2% Primary CTA:** Coral-Tangerine (`#FF8A4C`, hover derived by a 90% accent / 10% accent-ink mix) with `#111111` ink reserved strictly for the single primary action per view (`+ Add Game`, `Copy Prompt + JSON`, `Apply Approved Fills`).
 
 ## 2. Shared Neutral Light / Dark Palette (`src/styles/index.css`)
 | Role | Token | Light | Dark |
 | :--- | :--- | :--- | :--- |
-| Canvas | `--bg-canvas` / `bg-canvas` | `#F6F7F9` | `#0F1115` |
-| Surface | `--bg-surface` / `bg-surface` | `#FFFFFF` | `#171A21` |
-| Elevated | `--bg-elevated` / `bg-elevated` | `#FFFFFF` | `#1E222B` |
-| Subtle | `--bg-subtle` / `bg-subtle` | `#EEF0F3` | `#222731` |
-| Hairline Border | `--border-hairline` / `border-hairline` | `#E6E8EC` | `#2A303C` |
-| Primary Ink | `--text-ink` / `text-ink` | `#111111` | `#F3F4F6` |
-| Muted Ink | `--text-muted` / `text-muted` | `#6B7280` | `#9CA3AF` |
-| Muted Ink on Subtle | `--text-muted-on-subtle` / `text-muted-subtle` | `#626B79` | `#9CA3AF` |
-| Active Nav Pill | `--bg-active-pill` / `bg-active-pill` | `#1F2937` | `#F3F4F6` |
-| Active Nav Ink | `--text-active-ink` / `text-active-ink` | `#FFFFFF` | `#111111` |
-| Coral CTA | `--color-coral` / `bg-coral` | `#FF8A4C` | `#FF8A4C` |
-| Coral Hover | `--color-coral-hover` / `bg-coral-hover` | `#F27A3A` | `#F27A3A` |
-| Fixed Ink on Bright | `--color-ink-fixed` / `text-ink-fixed` | `#111111` | `#111111` |
+| Canvas | `--erra-color-canvas` / `bg-canvas` | `#F6F7F9` | `#0F1115` |
+| Surface | `--erra-color-surface` / `bg-surface` | `#FFFFFF` | `#171A21` |
+| Elevated | `--erra-color-elevated` / `bg-elevated` | `#FFFFFF` | `#1E222B` |
+| Subtle | `--erra-color-subtle` / `bg-subtle` | `#EEF0F3` | `#222731` |
+| Hairline Border | `--erra-color-border` / `border-hairline` | `#E6E8EC` | `#2A303C` |
+| Primary Ink | `--erra-color-ink` / `text-ink` | `#111111` | `#F3F4F6` |
+| Muted Ink | `--erra-color-muted` / `text-muted` | `#626B79` | `#9CA3AF` |
+| Muted Ink on Subtle | `--erra-color-muted` / `text-muted-subtle` | `#626B79` | `#9CA3AF` |
+| Active Nav Pill | `--erra-color-active` / `bg-active-pill` | `#1F2937` | `#F3F4F6` |
+| Active Nav Ink | `--erra-color-active-ink` / `text-active-ink` | `#FFFFFF` | `#111111` |
+| Coral CTA | `--erra-accent` / `bg-coral` | `#FF8A4C` | `#FF8A4C` |
+| Coral Hover | `--color-coral-hover` / `bg-coral-hover` | derived from accent | derived from accent |
+| Fixed Ink on Bright | `--erra-accent-ink` / `text-ink-fixed` | `#111111` | `#111111` |
 
-`color-scheme: light` (`:root`) and `color-scheme: dark` (`.dark`) ensure native form controls and scrollbars adapt cleanly to the selected theme.
+`color-scheme: light` (`:root`) and `color-scheme: dark` (`[data-theme="dark"]`) ensure native form controls and scrollbars adapt cleanly to the selected theme.
 
 ## 3. Hard Bans (Anti-Slop Rules & Production CSP)
 - NO `backdrop-blur`, glassmorphism, or heavy drop shadows (`shadow-md`, `shadow-lg`, `shadow-xl`, `shadow-2xl`).
@@ -70,12 +74,12 @@ All `P1`–`P5` pills use `rounded-full border border-hairline bg-elevated` with
   - KPI figures: `30px` desktop / `24px` mobile, Bold (`700`), line-height `1.15`.
 - **Radii & Spacing:**
   - Cards: `rounded-3xl` (`24px`) desktop, `rounded-2xl` (`16px`) mobile/inner blocks.
-  - Card padding: `20px` (`md:p-5`) desktop, `16px` (`p-4`) mobile. Grid and section gaps: `16px` (`gap-4`, `space-y-4`).
+  - Card padding: `20px` (canonical desktop padding token) desktop, `16px` (canonical mobile padding token) mobile. Grid and section gaps: `16px` (`gap-4`, `space-y-4`).
   - Inputs & selects: `rounded-xl` (`12px`). Pills, buttons, nav dock: `rounded-full`.
-- **Container & Gutters:** `max-w-[1200px]` centered container including `24px` desktop (`md:px-6`) and `16px` mobile (`px-4`) horizontal gutters (`box-sizing: border-box`).
-- **Desktop Header (`>= 1024px`):** `82px` height using `lg:grid-cols-[1fr_auto_1fr]` so the `50px` pill navigation dock (`p-[4px]`, `1px` border, `40px` inner tab buttons) is truly centered between the wordmark lockup and the 4 right-side controls (`File status ▾`, Eye privacy toggle, Settings gear, `+ Add Game`). Desktop controls are `40px` tall (`lg:h-10`).
+- **Container & Gutters:** `--erra-layout-max-width` centered 1200px container including 24px desktop and 16px compact gutters horizontal gutters (`box-sizing: border-box`).
+- **Desktop Header (`>= 1024px`):** `82px` height using `lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]` so the `50px` pill navigation dock (`p-[4px]`, `1px` border, `40px` inner tab buttons) is truly centered between the wordmark lockup and the 4 right-side controls (`File status ▾`, Eye privacy toggle, Settings gear, `+ Add Game`). Desktop controls are 40px. At 1024–1199px compact Add to its named icon to preserve an actually centered dock and full file-status label; full text returns at 1200px.
 - **Desktop KPI Baseline:** `82px` header + `8px` main top padding + `26px` heading row + `12px` gap (`!mt-3`) aligns Overview and Insights KPI cards at `y = 128px`, with `min-height: 156px` (expanding cleanly for real content). On Insights, the `40px` desktop `Exclude N/A — Software` switch uses `-my-[7px]` so the heading row remains `26px` tall without shrinking the control.
-- **Tablet & Mobile Shell (`< 1024px`):** `76px` header (`h-[76px]`); controls and touch targets stay `>= 44px` (`h-11`). Navigation moves to a centered fit-based floating bottom dock (`w-fit`, `rounded-full`) with icon positioned directly above the label (`min-h-[48px]`, `11px` compact label), safe-area clearance (`env(safe-area-inset-bottom)`), and zero overflow at `320px`.
+- **Tablet & Mobile Shell (`< 1024px`):** `76px` header (`h-[76px]`); controls and touch targets stay `>= 44px` (`h-11`). Navigation moves to a centered fit-based floating bottom dock (`w-fit`, `rounded-full`) with icon positioned directly above the label (`min-h-[48px]`, `12px` compact label), safe-area clearance (`env(safe-area-inset-bottom)`), and zero overflow at `320px`.
 - **Compact Dropdowns:** File status menu (`w-64`) and Settings popover (`w-72`) are viewport-clamped (`left-4 right-4` on mobile), dismiss on outside click or `Escape`, and restore keyboard focus to the trigger button.
 - **Interactive Cursor & Accessibility:**
   - `@layer base` enforces `cursor: pointer` on enabled buttons, links, selects, summaries, and `[role="button"]`, and `cursor: not-allowed` on disabled controls.
@@ -101,3 +105,18 @@ All `P1`–`P5` pills use `rounded-full border border-hairline bg-elevated` with
 - Prices use an explicit Save/Cancel editor, locale-aware parsing, original untouched precision, and invalid-input feedback. Blank remains 0/free-or-unrecorded. No blur save. Preserve an active price draft against navigation/filter/editor switches; expose a reachable Cancel after resizing. The Eye privacy action immediately cancels the draft and conceals the price.
 - Use a single right-aligned **Pencil (16px) + Edit** button in the rightmost table cell / bottom-right mobile action row with `Edit {name}` accessible name, 32px minimum desktop height and 44px mobile/tablet height below 1024px. Titles are plain row headings, not duplicate actions. Native mobile selects/inputs use 16px text.
 - Read-only demo keeps plain values without editable controls. No per-cell saved claim: only the verified file status communicates success. If a filter removes a changed row, focus moves to search; otherwise preserve keyboard position.
+
+## Library selected-value readability
+- The desktop Game cell groups title, priority, experience and category metadata; separate Status, Rating, Store, Price and Edit columns retain scanning and sorting/filtering. Table reflows to cards below 1024px. No clipped selected values, forced tiny labels, or whole-page horizontal scrolling.
+- A real native select covers each quick-edit control and owns focus, accessible name, options and selection. Its visible value wraps next to a fixed chevron, so arbitrary long store names and enum labels remain fully readable. No custom popup or duplicate accessible control. The price trigger also wraps if needed, and Save/Cancel remains reachable. Focus/hover/disabled states and 44px touch targets remain meaningful.
+
+## Scoped adoption exceptions / evidence (29 Dec 2026)
+| Erra v1.0.0 pattern | Scope and reason | Validation / revisit |
+| --- | --- | --- |
+| 40px standard control, 12px radius | Fine-pointer dense Library row controls/Edit actions retain 32px minimum; coarse/touch quick-select rows use ≥44px; price editor explicit Save/Cancel. Existing compact metadata chips remain app-owned. | Browser measurements, keyboard and inline/recovery regression; revisit when content grows. |
+| 560px centered dialog | Game editor retains mobile bottom-sheet behavior for its long form; AI Sync review uses wider 768px dialog, Safe Close narrower confirmation, welcome keeps existing document-recovery layout. | Existing production UX, save/recovery and AI Sync tests; revisit on those workflows changing. |
+| Semantic colors | Game-specific rating/priority/chart tier colors remain distinct from shared file-operation status semantics, with text labels and fixed dark ink on bright fills. | Existing anti-slop and semantic checks, both themes. |
+| Card breakpoints and brand | Existing card radius/padding step at 768px for intermediate screens; compact 16px shell gutters persist below 1024. Pill Controller has a compact 19px mark and wider aspect ratio to fit utilities; preserve identity. | Viewport matrix, no header collision; revisit if navigation count changes. |
+| Boot recovery | `public/boot-fallback.css` keeps its standalone minimal palette/geometry because it must work when the application JS/CSS fails; bootstrap syncs canonical theme attribute and legacy class. | Existing asset/safe recovery and startup regression; revisit on boot architecture change. |
+
+The production `npm run verify:ci` gate includes `check:erra` and `test:erra` browser measurements in the existing full suite. These adoption checks cover synthetic editable file sessions, actual `/gimerra/` base path, desktop/mobile themes and EN/ID labels, system/explicit theme startup and demo restoration, long text/price fit, keyboard and responsive geometry. This is scoped token adoption, not a claim of complete Erra conformance. Physical OS pickers/devices, Safari/Firefox, screen readers, and true browser zoom are not covered by Chromium viewport-equivalent checks.

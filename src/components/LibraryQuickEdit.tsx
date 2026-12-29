@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { formatNumberForPriceInput } from '../lib/currencyInput';
 import { parseInlinePrice } from '../lib/inlinePrice';
 import { formatPrice } from '../lib/defaults';
@@ -7,9 +7,30 @@ import { getStrings } from '../lib/i18n';
 import type { CurrencyCode, Language } from '../types/game';
 
 export const quickControl =
-  'min-h-11 w-full min-w-0 rounded-lg border border-hairline bg-elevated px-2 text-base text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8 lg:text-xs';
+  'gimerra-library-input min-h-[var(--erra-control-height-touch)] w-full min-w-0 rounded-lg border border-control bg-elevated px-2 text-base text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8 lg:text-xs';
 export const libraryEditAction =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8';
+  'gimerra-library-action inline-flex min-h-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-control bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8';
+
+/** Native select owns interaction, value and keyboard semantics. The visible label can wrap
+ * instead of clipping on constrained columns or unusually long imported store names. */
+export function LibrarySelect({ label, value, display, disabled, onChange, children }: {
+  label: string;
+  value: string;
+  display: string;
+  disabled: boolean;
+  onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="gimerra-library-select" data-disabled={disabled || undefined}>
+      <span aria-hidden="true" className="gimerra-library-value">{display || '—'}</span>
+      <ChevronDown aria-hidden="true" className="gimerra-library-chevron" strokeWidth={1.75} />
+      <select aria-label={label} value={value} disabled={disabled} onChange={onChange}>
+        {children}
+      </select>
+    </div>
+  );
+}
 
 export function LibraryEditAction({ name, disabled, onClick }: {
   name: string;
@@ -65,7 +86,7 @@ export function InlinePrice({ name, value, currency, lang, disabled, onCommit, o
         type="button"
         disabled={disabled}
         aria-label={`${t.colPrice}: ${name}`}
-        className={`${libraryEditAction} tabular-nums-clean`}
+        className={`${libraryEditAction} gimerra-library-price tabular-nums-clean`}
         onClick={() => {
           original.current = value;
           edited.current = false;
@@ -73,15 +94,15 @@ export function InlinePrice({ name, value, currency, lang, disabled, onCommit, o
           onDraftChange(true);
         }}
       >
-        {formatPrice(value, currency, false)}
-        <Pencil className="h-3 w-3" aria-hidden="true" />
+        <span>{formatPrice(value, currency, false)}</span>
+        <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
       </button>
     );
   }
 
   return (
     <form
-      className="w-full min-w-[180px] max-w-[240px] text-left"
+      className="w-full min-w-0 max-w-[320px] text-left"
       onSubmit={event => { event.preventDefault(); submit(event.currentTarget); }}
       onKeyDown={event => {
         if (event.key === 'Escape') {
@@ -107,7 +128,7 @@ export function InlinePrice({ name, value, currency, lang, disabled, onCommit, o
           ? (lang === 'id' ? 'Masukkan harga valid dengan maksimal 2 desimal.' : 'Enter a valid non-negative price with up to 2 decimals.')
           : `${currency} · ${t.priceHelp}`}
       </p>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         <button type="submit" disabled={disabled} className={libraryEditAction}>{t.save}</button>
         <button type="button" className={libraryEditAction} onClick={close}>{t.cancel}</button>
       </div>

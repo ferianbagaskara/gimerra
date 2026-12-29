@@ -89,13 +89,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <section
           role="alert"
           aria-live="assertive"
-          className="w-full max-w-[560px] rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-6"
+          className="w-full max-w-[var(--erra-layout-dialog-max-width)] rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-6"
         >
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-subtle text-coral">
+          <div className="mb-4 flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-2xl bg-subtle text-coral">
             <AlertCircle className="h-5 w-5" strokeWidth={1.75} />
           </div>
 
-          <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+          <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
             {t.errorBoundaryTitle}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -106,7 +106,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleReset}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[var(--erra-control-height-desktop)]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               <span>{t.tryAgain}</span>
@@ -115,7 +115,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleReload}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
             >
               <RefreshCw className="h-4 w-4 text-muted" strokeWidth={1.75} />
               <span>{t.reloadNow}</span>
@@ -124,7 +124,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleDownloadDraft}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-subtle px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[40px]"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-subtle px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[var(--erra-control-height-desktop)]"
             >
               <Download className="h-4 w-4 text-muted" strokeWidth={1.75} />
               <span>{t.downloadRawData}</span>

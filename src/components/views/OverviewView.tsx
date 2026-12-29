@@ -115,17 +115,17 @@ export function OverviewView({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3 lg:h-[26px]">
-        <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+      <div className="mb-[var(--erra-layout-heading-gap)] flex items-center justify-between gap-3 lg:h-[var(--erra-typography-heading-line)]">
+        <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
           {t.overview}
         </h1>
       </div>
 
       {/* KPI Grid — aligned at desktop y=128px, min-height 156px */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5 lg:min-h-[156px]">
+        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)] lg:min-h-[var(--erra-layout-kpi-min-height-desktop)]">
           <div className="text-xs font-medium text-muted">{t.playableLibrary}</div>
-          <div className="mt-2 text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]">
+          <div className="mt-2 text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]">
             {stats.playableCount}
           </div>
           <div className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
@@ -139,9 +139,9 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5 lg:min-h-[156px]">
+        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)] lg:min-h-[var(--erra-layout-kpi-min-height-desktop)]">
           <div className="text-xs font-medium text-muted">{t.completionRate}</div>
-          <div className="mt-2 text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]">
+          <div className="mt-2 text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]">
             {stats.playableCount ? `${stats.completionRate}%` : '—'}
           </div>
           {stats.playableCount ? (
@@ -163,11 +163,11 @@ export function OverviewView({
           )}
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5 lg:min-h-[156px]">
+        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)] lg:min-h-[var(--erra-layout-kpi-min-height-desktop)]">
           <div className="text-xs font-medium text-muted">{t.unplayedBacklog}</div>
           <div
             title={formatPrice(stats.unplayedAmount, currency, hidePrices)}
-            className="mt-2 truncate text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]"
+            className="mt-2 truncate text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]"
           >
             {formatPrice(stats.unplayedAmount, currency, hidePrices)}
           </div>
@@ -177,14 +177,14 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5 lg:min-h-[156px]">
+        <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)] lg:min-h-[var(--erra-layout-kpi-min-height-desktop)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted">{t.missingDetails}</span>
             {stats.aiFillCount > 0 && (
               <span className="h-2 w-2 shrink-0 rounded-full bg-coral" aria-hidden="true" />
             )}
           </div>
-          <div className="mt-2 text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]">
+          <div className="mt-2 text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]">
             {stats.aiFillCount}
           </div>
           <div className="mt-2 space-y-2">
@@ -199,7 +199,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={onOpenAiSync}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
               >
                 <span>{t.syncJson}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -210,14 +210,14 @@ export function OverviewView({
       </section>
 
       {/* Currently Playing */}
-      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_COLOR.Playing}`}
               aria-hidden="true"
             />
-            <h2 className="text-[16px] font-semibold tracking-tight text-ink">
+            <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold tracking-tight text-ink">
               {t.currentlyPlaying}
             </h2>
             <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-muted-subtle tabular-nums-clean">
@@ -229,7 +229,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={onOpenLibrary}
-              className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink lg:min-h-[32px]"
+              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink lg:min-h-[32px]"
             >
               <span>{t.viewAllInLibrary}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -243,7 +243,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={games.length === 0 && onOpenAddGame ? onOpenAddGame : onOpenLibrary}
-              className="mt-2 min-h-[44px] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
+              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
             >
               {games.length === 0 && onOpenAddGame ? t.addFirstGame : t.viewAllInLibrary}
             </button>
@@ -290,7 +290,7 @@ export function OverviewView({
                             backlogStatus: event.target.value as BacklogStatus,
                           })
                         }
-                        className="h-11 rounded-xl border border-hairline bg-surface px-2.5 text-xs font-medium text-ink focus:border-ink lg:h-9"
+                        className="h-[var(--erra-control-height-touch)] rounded-xl border border-hairline bg-surface px-2.5 text-xs font-medium text-ink focus:border-ink lg:h-9"
                       >
                         {ALL_BACKLOG_STATUSES.map((status) => (
                           <option key={status} value={status}>
@@ -312,9 +312,9 @@ export function OverviewView({
       </section>
 
       {/* Up Next — Must Play */}
-      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
         <div className="flex items-center gap-2">
-          <h2 className="text-[16px] font-semibold tracking-tight text-ink">{t.upNextMustPlay}</h2>
+          <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold tracking-tight text-ink">{t.upNextMustPlay}</h2>
           <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-muted-subtle tabular-nums-clean">
             {stats.upNext.length}
           </span>
@@ -326,7 +326,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={onOpenLibrary}
-              className="mt-2 min-h-[44px] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
+              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
             >
               {t.viewAllInLibrary}
             </button>
@@ -386,7 +386,7 @@ export function OverviewView({
                       <button
                         type="button"
                         onClick={() => onUpdateGame(game.id, { backlogStatus: 'Playing' })}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                        className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                       >
                         <Play className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                         <span>{t.startPlaying}</span>
@@ -401,13 +401,13 @@ export function OverviewView({
       </section>
 
       {/* Replay Later Strip */}
-      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+      <section className="mt-4 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
         <div className="flex items-center gap-2">
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_COLOR['Replay Later']}`}
             aria-hidden="true"
           />
-          <h2 className="text-[16px] font-semibold tracking-tight text-ink">{t.replayLater}</h2>
+          <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold tracking-tight text-ink">{t.replayLater}</h2>
           <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-muted-subtle tabular-nums-clean">
             {stats.replayLater.length}
           </span>
@@ -423,7 +423,7 @@ export function OverviewView({
                   key={game.id}
                   type="button"
                   onClick={() => onSelectGame(game)}
-                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-hairline bg-elevated py-1 pl-3.5 pr-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] max-w-full items-center gap-2 rounded-full border border-hairline bg-elevated py-1 pl-3.5 pr-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   <span className="truncate">{game.name}</span>
                   <RatingBadge rating={game.myRating} lang={lang} compact />

@@ -5,10 +5,14 @@ description: Enforces Gimerra's Soft Modern Consumer (Anti-Slop) visual language
 
 # UI Unslop — Gimerra Visual Guardrails
 
+## Shared source of truth
+Follow the pinned Erra adoption and Library quick-edit contracts in `DESIGN.md`. Use existing Tailwind aliases backed by the immutable vendored CSS, preserving fully readable selected values and app-specific domain colors.
+
 ## Automated Pre-Check
 Always run the scanner before finishing UI work:
 ```bash
-node .agents/skills/ui-unslop/scripts/check-slop.mjs
+npm run check:erra
+npm run check:slop
 ```
 
 ## Non-Negotiable Rules

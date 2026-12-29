@@ -207,9 +207,9 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
   return (
     <div>
       {/* Top Bar — matches desktop h1 row height (26px) so KPIs align at y=128px */}
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:h-[26px]">
+      <div className="mb-[var(--erra-layout-heading-gap)] flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:h-[var(--erra-typography-heading-line)]">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+          <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
             {t.insights}
           </h1>
           {excludeSoftware && softwareCount > 0 && (
@@ -224,7 +224,7 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
           role="switch"
           aria-checked={excludeSoftware}
           onClick={() => setExcludeSoftware((prev) => !prev)}
-          className={`inline-flex min-h-[44px] w-fit items-center gap-2.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors lg:-my-[7px] lg:h-10 lg:min-h-[40px] ${
+          className={`inline-flex min-h-[var(--erra-control-height-touch)] w-fit items-center gap-2.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors lg:-my-[7px] lg:h-[var(--erra-control-height-desktop)] lg:min-h-[var(--erra-control-height-desktop)] ${
             excludeSoftware
               ? 'border-active-pill bg-active-pill text-active-ink'
               : 'border-hairline bg-surface text-muted hover:bg-subtle hover:text-ink'
@@ -265,14 +265,14 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
         <>
           {/* 3 Spend KPIs — aligned at desktop y=128px, min-height 156px */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="flex min-h-[156px] flex-col justify-between rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+            <div className="flex min-h-[var(--erra-layout-kpi-min-height-desktop)] flex-col justify-between rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-muted">{t.totalSpent}</p>
                 <Wallet className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
               </div>
               <p
                 title={formatPrice(metrics.totalSpent, currency, hidePrices)}
-                className="mt-2 truncate text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]"
+                className="mt-2 truncate text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]"
               >
                 {formatPrice(metrics.totalSpent, currency, hidePrices)}
               </p>
@@ -281,11 +281,11 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
               </p>
             </div>
 
-            <div className="flex min-h-[156px] flex-col justify-between rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+            <div className="flex min-h-[var(--erra-layout-kpi-min-height-desktop)] flex-col justify-between rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
               <p className="text-xs font-medium text-muted">{t.averagePrice}</p>
               <p
                 title={formatPrice(metrics.averagePrice, currency, hidePrices)}
-                className="mt-2 truncate text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]"
+                className="mt-2 truncate text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]"
               >
                 {formatPrice(metrics.averagePrice, currency, hidePrices)}
               </p>
@@ -294,9 +294,9 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
               </p>
             </div>
 
-            <div className="flex min-h-[156px] flex-col justify-between rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+            <div className="flex min-h-[var(--erra-layout-kpi-min-height-desktop)] flex-col justify-between rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
               <p className="text-xs font-medium text-muted">{t.freeGames}</p>
-              <p className="mt-2 text-[24px] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[30px]">
+              <p className="mt-2 text-[length:var(--erra-typography-kpi-mobile-size)] font-bold leading-[1.15] tracking-tight text-ink tabular-nums-clean lg:text-[length:var(--erra-typography-kpi-desktop-size)]">
                 {metrics.freeCount}
               </p>
               <p className="mt-1 text-xs text-muted tabular-nums-clean">
@@ -307,9 +307,9 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
           </div>
 
           {/* Backlog Health (CSP-safe SVG stacked bar) */}
-          <section className="mt-4 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+          <section className="mt-4 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[16px] font-semibold text-ink">{t.backlogHealth}</h2>
+              <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold text-ink">{t.backlogHealth}</h2>
               <span className="text-xs font-medium text-muted tabular-nums-clean">
                 {metrics.totalCount} {t.gamesUnit}
               </span>
@@ -364,12 +364,12 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
           </section>
 
           {/* Spend Breakdown */}
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-[var(--erra-layout-section-gap)] lg:grid-cols-2">
             {/* Spend by Status */}
-            <section className="rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+            <section className="rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
               <div className="flex items-center gap-2">
                 <PieChart className="h-4 w-4 text-muted" strokeWidth={1.75} />
-                <h2 className="text-[16px] font-semibold text-ink">{t.spendByStatus}</h2>
+                <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold text-ink">{t.spendByStatus}</h2>
               </div>
 
               <div className="mt-5 space-y-4">
@@ -391,7 +391,7 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
                         <span className="font-semibold text-ink">
                           {formatPrice(row.spend, currency, hidePrices)}
                         </span>
-                        <span className="w-10 text-right text-muted">
+                        <span className="w-[var(--erra-control-height-desktop)] text-right text-muted">
                           {formatPct(row.spend, metrics.totalSpent)}
                         </span>
                       </div>
@@ -409,10 +409,10 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
             </section>
 
             {/* Spend by Store */}
-            <section className="rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+            <section className="rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-muted" strokeWidth={1.75} />
-                <h2 className="text-[16px] font-semibold text-ink">{t.spendByStore}</h2>
+                <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold text-ink">{t.spendByStore}</h2>
               </div>
 
               <div className="mt-5 space-y-4">
@@ -429,7 +429,7 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
                         <span className="font-semibold text-ink">
                           {formatPrice(row.spend, currency, hidePrices)}
                         </span>
-                        <span className="w-10 text-right text-muted">
+                        <span className="w-[var(--erra-control-height-desktop)] text-right text-muted">
                           {formatPct(row.spend, metrics.totalSpent)}
                         </span>
                       </div>
@@ -448,12 +448,12 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
           </div>
 
           {/* S & A Rated Taste Profile */}
-          <section className="mt-4 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+          <section className="mt-4 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-muted" strokeWidth={1.75} />
-                  <h2 className="text-[16px] font-semibold text-ink">{t.tasteProfile}</h2>
+                  <h2 className="text-[length:var(--erra-typography-subheading-size)] font-semibold text-ink">{t.tasteProfile}</h2>
                 </div>
                 <p className="mt-1 text-xs text-muted">{t.tasteProfileSubtitle}</p>
               </div>

@@ -1,7 +1,8 @@
 import { applyApprovedFills } from '../lib/aiSync/applyMerge';
 import type { AiSyncDiffReport } from '../lib/aiSync/diffEngine';
 import { AiSyncStateError, assertMemorySource, type ActiveAiSyncExport } from '../lib/aiSync/pendingSession';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { applyTheme, watchSystemTheme } from '../lib/theme';
 import { normalizeSoftwareEntry } from '../lib/defaults';
 import { installAssetRecoveryListeners } from '../lib/startup/assetRecovery';
 import {
@@ -94,7 +95,7 @@ interface RetainedSession {
   version: number | null;
 }
 
-export function useGimerraStore() {
+export function useGimerraStore(themeActive = true) {
   const initialPrefsRef = useRef<ValidatedPreferences | null>(null);
   if (initialPrefsRef.current === null) {
     initialPrefsRef.current = readValidatedPreferences();
@@ -123,6 +124,7 @@ export function useGimerraStore() {
   );
   const [hidePrices, setHidePrices] = useState<boolean>(initialPrefs.hidePrices);
   const [theme, setThemeState] = useState<ThemeMode>(initialPrefs.theme);
+  const [themeExplicit, setThemeExplicit] = useState(initialPrefs.themeExplicit);
   const [language, setLanguageState] = useState<Language>(initialPrefs.language);
   const [activeTab, setActiveTabState] = useState<NavTab>(initialPrefs.activeTab);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -462,13 +464,13 @@ export function useGimerraStore() {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (themeActive) applyTheme(theme);
+  }, [theme, themeActive]);
+
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    const res = safeSetLocalItem(STORAGE_KEYS.THEME, theme);
-    if (!res.ok) {
-      setStorageBlocked(true);
-    }
-  }, [theme]);
+    if (!themeExplicit) return watchSystemTheme(setThemeState);
+  }, [themeExplicit]);
 
   useEffect(() => {
     const res = safeSetLocalItem(STORAGE_KEYS.HIDE_PRICES, String(hidePrices));
@@ -1165,7 +1167,10 @@ export function useGimerraStore() {
   }, []);
 
   const setTheme = useCallback((nextTheme: ThemeMode) => {
+    setThemeExplicit(true);
     setThemeState(nextTheme);
+    const result = safeSetLocalItem(STORAGE_KEYS.THEME, nextTheme);
+    if (!result.ok) setStorageBlocked(true);
   }, []);
 
   const setLanguage = useCallback((nextLanguage: Language) => {
@@ -1365,6 +1370,7 @@ export function useGimerraStore() {
     canEnterDemo,
     hidePrices,
     theme,
+    themeExplicit,
     language,
     activeTab,
     toast,

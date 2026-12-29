@@ -132,7 +132,7 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={onDownloadPreserved}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>{t.downloadRawData}</span>
@@ -140,7 +140,7 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={() => void handleCopyRaw()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   {copiedRaw ? (
                     <Check className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
@@ -159,7 +159,7 @@ export function RecoveryBanner({
                     setConfirmDiscard(false);
                     onDiscardPreserved();
                   }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                   <span>{confirmDiscard ? t.confirmDiscardDraft : t.discardDraft}</span>
@@ -184,7 +184,7 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={onDownloadMyCopy}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>{t.downloadMyCopy}</span>
@@ -192,14 +192,14 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={onConflictKeepMine}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   <span>{t.keepMineOverwrite}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onConflictReloadDisk}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                   <span>{t.reloadFromDisk}</span>
@@ -228,7 +228,7 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={onRetrySave}
-                  className="min-h-[40px] rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
+                  className="min-h-[var(--erra-control-height-desktop)] rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
                 >
                   {t.reauthorizeSave}
                 </button>
@@ -236,7 +236,7 @@ export function RecoveryBanner({
               <button
                 type="button"
                 onClick={onDownloadMyCopy}
-                className="min-h-[40px] rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
+                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
               >
                 {t.downloadBackup}
               </button>
@@ -264,7 +264,7 @@ export function RecoveryBanner({
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="min-h-[40px] rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
+                className="min-h-[var(--erra-control-height-desktop)] rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[36px]"
               >
                 {t.reloadNow}
               </button>
@@ -325,7 +325,7 @@ export function RecoveryBanner({
               <button
                 type="button"
                 onClick={onRetrySave}
-                className="min-h-[40px] rounded-full border border-hairline bg-elevated px-3 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
+                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-hairline bg-elevated px-3 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
               >
                 {t.retrySave}
               </button>

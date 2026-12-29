@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { createDemoData, type DemoPreferences } from '../lib/demo';
+import { applyTheme, watchSystemTheme } from '../lib/theme';
 import { getStrings } from '../lib/i18n';
 import type { NavTab } from '../types/game';
 import { BrandLogo } from './BrandLogo';
@@ -10,7 +11,7 @@ import { LibraryView } from './views/LibraryView';
 import { InsightsView } from './views/InsightsView';
 
 const utility =
-  'flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-elevated text-muted hover:text-ink lg:h-10 lg:w-10';
+  'flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-elevated text-muted hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]';
 
 export function DemoPreview({
   preferences,
@@ -22,21 +23,27 @@ export function DemoPreview({
   // No reference to the live hook, persistence, financial/private data or mutations.
   const [data] = useState(createDemoData);
   const [theme, setTheme] = useState(preferences.theme);
+  const [themeExplicit, setThemeExplicit] = useState(preferences.themeExplicit);
   const [lang, setLang] = useState(preferences.language);
   const [hidePrices, setHidePrices] = useState(preferences.hidePrices);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [exitError, setExitError] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const t = getStrings(lang);
-  useEffect(() => {
-    const dark = document.documentElement.classList.contains('dark');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const dark = root.classList.contains('dark');
+    const previousTheme = root.getAttribute('data-theme');
     return () => {
-      document.documentElement.classList.toggle('dark', dark);
+      root.classList.toggle('dark', dark);
+      if (previousTheme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', previousTheme);
     };
   }, []);
+  useLayoutEffect(() => applyTheme(theme), [theme]);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
+    if (!themeExplicit) return watchSystemTheme(setTheme);
+  }, [themeExplicit]);
   useEffect(() => {
     titleRef.current?.focus();
     const preventSave = (event: KeyboardEvent) => {
@@ -49,7 +56,7 @@ export function DemoPreview({
   const viewProps = { games: data.games, currency: data.settings.currency, hidePrices, lang };
   return (
     <div className="min-h-screen bg-canvas text-ink" data-demo-preview>
-      <header className="mx-auto flex h-[76px] w-full max-w-[1200px] items-center justify-between gap-2 px-4 md:px-6 lg:grid lg:h-[82px] lg:grid-cols-[1fr_auto_1fr]">
+      <header className="mx-auto flex h-[var(--erra-layout-header-mobile)] w-full max-w-[var(--erra-layout-max-width)] items-center justify-between gap-2 px-[var(--erra-layout-gutter-mobile)] lg:px-[var(--erra-layout-gutter-desktop)] lg:grid lg:h-[var(--erra-layout-header-desktop)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-[var(--erra-navigation-outer-gap)]">
         <BrandLogo />
         <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={lang} />
         <div className="flex items-center gap-1 lg:justify-self-end">
@@ -66,7 +73,7 @@ export function DemoPreview({
             type="button"
             className={utility}
             aria-label={theme === 'dark' ? t.light : t.dark}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={() => { setThemeExplicit(true); setTheme(theme === 'dark' ? 'light' : 'dark'); }}
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -80,7 +87,7 @@ export function DemoPreview({
           </button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1200px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-2 md:px-6 lg:pb-16">
+      <main className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
         <section className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl">
           <div className="min-w-0 flex-1">
             <h2 ref={titleRef} tabIndex={-1} className="text-sm font-semibold text-ink">
@@ -98,7 +105,7 @@ export function DemoPreview({
             onClick={() => {
               if (!onExit()) setExitError(true);
             }}
-            className="min-h-[44px] shrink-0 rounded-full border border-hairline bg-elevated px-4 text-sm font-medium text-ink hover:bg-subtle lg:min-h-10"
+            className="min-h-[var(--erra-control-height-touch)] shrink-0 rounded-full border border-hairline bg-elevated px-4 text-sm font-medium text-ink hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
           >
             {t.exitDemo}
           </button>

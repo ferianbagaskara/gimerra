@@ -1,0 +1,128 @@
+/* Generated from tokens.json (Erra 1.0.0). Do not edit directly. */
+:root {
+  --erra-layout-max-width: 1200px;
+  --erra-layout-gutter-desktop: 24px;
+  --erra-layout-gutter-mobile: 16px;
+  --erra-layout-header-desktop: 82px;
+  --erra-layout-header-mobile: 76px;
+  --erra-layout-page-top: 8px;
+  --erra-layout-heading-gap: 12px;
+  --erra-layout-section-gap: 16px;
+  --erra-layout-card-padding-desktop: 20px;
+  --erra-layout-card-padding-mobile: 16px;
+  --erra-layout-card-radius-desktop: 24px;
+  --erra-layout-card-radius-mobile: 16px;
+  --erra-layout-kpi-min-height-desktop: 156px;
+  --erra-layout-dialog-max-width: 560px;
+  --erra-layout-sidebar-width: 220px;
+  --erra-navigation-dock-desktop: 50px;
+  --erra-navigation-dock-mobile: 62px;
+  --erra-navigation-dock-padding-desktop: 4px;
+  --erra-navigation-dock-padding-mobile: 6px;
+  --erra-navigation-dock-border: 1px;
+  --erra-navigation-item-desktop: 40px;
+  --erra-navigation-item-mobile: 48px;
+  --erra-navigation-item-gap: 2px;
+  --erra-navigation-outer-gap: 16px;
+  --erra-navigation-bottom-offset: 12px;
+  --erra-navigation-max-items-desktop: 5;
+  --erra-navigation-max-items-mobile: 4;
+  --erra-control-height-desktop: 40px;
+  --erra-control-height-touch: 44px;
+  --erra-control-input-radius: 12px;
+  --erra-control-pill-radius: 999px;
+  --erra-control-brand-mark: 24px;
+  --erra-control-icon: 18px;
+  --erra-control-focus-width: 2px;
+  --erra-control-focus-offset: 2px;
+  --erra-typography-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --erra-typography-weight-regular: 400;
+  --erra-typography-weight-medium: 500;
+  --erra-typography-weight-semibold: 600;
+  --erra-typography-weight-bold: 700;
+  --erra-typography-heading-size: 20px;
+  --erra-typography-heading-line: 26px;
+  --erra-typography-subheading-size: 16px;
+  --erra-typography-body-size: 14px;
+  --erra-typography-navigation-size: 14px;
+  --erra-typography-meta-size: 12px;
+  --erra-typography-mobile-input-size: 16px;
+  --erra-typography-kpi-desktop-size: 30px;
+  --erra-typography-kpi-mobile-size: 24px;
+  --erra-typography-line-height: 1.5;
+  --erra-typography-brand-size: 16px;
+  --erra-typography-navigation-mobile-size: 12px;
+  --erra-accent: var(--erra-color-ink);
+  --erra-accent-ink: var(--erra-color-surface);
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --erra-color-canvas: #F6F7F9;
+  --erra-color-surface: #FFFFFF;
+  --erra-color-elevated: #FFFFFF;
+  --erra-color-subtle: #EEF0F3;
+  --erra-color-border: #E6E8EC;
+  --erra-color-control-border: #7D8591;
+  --erra-color-ink: #111111;
+  --erra-color-secondary: #444C58;
+  --erra-color-muted: #626B79;
+  --erra-color-focus: #111111;
+  --erra-color-active: #1F2937;
+  --erra-color-active-ink: #FFFFFF;
+  --erra-color-success: #166534;
+  --erra-color-warning: #854D0E;
+  --erra-color-danger: #B91C1C;
+  --erra-color-info: #1D4ED8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --erra-color-canvas: #0F1115;
+    --erra-color-surface: #171A21;
+    --erra-color-elevated: #1E222B;
+    --erra-color-subtle: #222731;
+    --erra-color-border: #2A303C;
+    --erra-color-control-border: #828C9C;
+    --erra-color-ink: #F3F4F6;
+    --erra-color-secondary: #C2C8D2;
+    --erra-color-muted: #9CA3AF;
+    --erra-color-focus: #F3F4F6;
+    --erra-color-active: #F3F4F6;
+    --erra-color-active-ink: #111111;
+    --erra-color-success: #86EFAC;
+    --erra-color-warning: #FCD34D;
+    --erra-color-danger: #FCA5A5;
+    --erra-color-info: #93C5FD;
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --erra-color-canvas: #0F1115;
+  --erra-color-surface: #171A21;
+  --erra-color-elevated: #1E222B;
+  --erra-color-subtle: #222731;
+  --erra-color-border: #2A303C;
+  --erra-color-control-border: #828C9C;
+  --erra-color-ink: #F3F4F6;
+  --erra-color-secondary: #C2C8D2;
+  --erra-color-muted: #9CA3AF;
+  --erra-color-focus: #F3F4F6;
+  --erra-color-active: #F3F4F6;
+  --erra-color-active-ink: #111111;
+  --erra-color-success: #86EFAC;
+  --erra-color-warning: #FCD34D;
+  --erra-color-danger: #FCA5A5;
+  --erra-color-info: #93C5FD;
+}
+[data-brand="finerra"] {
+  --erra-accent: #F5B82E;
+  --erra-accent-ink: #111111;
+}
+[data-brand="gimerra"] {
+  --erra-accent: #FF8A4C;
+  --erra-accent-ink: #111111;
+}
+[data-brand="filmerra"] {
+  --erra-accent: #A78BFA;
+  --erra-accent-ink: #111111;
+}
