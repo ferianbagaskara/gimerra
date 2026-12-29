@@ -5,14 +5,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeSoftwareEntry } from '../lib/defaults';
 import { installAssetRecoveryListeners } from '../lib/startup/assetRecovery';
 import {
-  createExampleDataFile,
   createNewJsonFile,
-  downloadBackupJson,
   downloadRawRecoveryFile,
-  importJsonCopyViaInput,
   isFileSystemAccessSupported,
   openJsonFile,
   readFromFileHandle,
+  requireFileWritePermission,
+  verifyOpenedFileStillCurrent,
   type FsaFileHandle,
 } from '../lib/storage/fileStorage';
 import {
@@ -24,8 +23,10 @@ import {
 import { DiskSaveCoordinator } from '../lib/storage/saveCoordinator';
 import {
   clearRecoveryInDb,
+  canReuseCleanFileSession,
   clearWorkingCopyAtomic,
   loadAndMigrateWorkingCopy,
+  matchesWorkingCopyVersion,
   preserveRecoveryInDb,
   updateWorkingCopyMetaAtomic,
   writeWorkingCopyAtomic,
@@ -87,6 +88,7 @@ function buildMeta(
 }
 
 interface RetainedSession {
+  rawText: string;
   data: GimerraDataFile;
   meta: DraftMeta;
   version: number | null;
@@ -125,6 +127,10 @@ export function useGimerraStore() {
   const [activeTab, setActiveTabState] = useState<NavTab>(initialPrefs.activeTab);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const recoveryRawRef = useRef<string | null>(null);
+  const recoveryRequiredRef = useRef(false);
+  const editBlockedRef = useRef(true);
+  const fileOperationRef = useRef(false);
   const fileHandleRef = useRef<FsaFileHandle | null>(null);
   const dataRef = useRef<GimerraDataFile | null>(data);
   const fileNameRef = useRef<string>(fileName);
@@ -253,8 +259,10 @@ export function useGimerraStore() {
           setDraftPersisted(false);
           draftPersistedRef.current = false;
           if (result.fallbackDraft) {
+            recoveryRequiredRef.current = true;
             setStorageBlockedFallback({
               data: result.fallbackDraft.data,
+              rawText: result.fallbackDraft.rawText,
               meta: result.fallbackDraft.meta,
               version: null,
             });
@@ -294,13 +302,14 @@ export function useGimerraStore() {
         }
         if (result.migratedFrom) {
           setMigrationNotice(
-            `Migrated from ${result.migratedFrom} to schemaVersion 1 (original browser copy preserved).`
+            `Migrated from ${result.migratedFrom} to schemaVersion 1 (original recovery source preserved).`
           );
         }
         if (result.storageError) {
           setStorageError(result.storageError);
         }
 
+        recoveryRawRef.current = result.rawText;
         dataRef.current = result.data;
         fileNameRef.current = result.fileName;
         setData(result.data);
@@ -311,10 +320,10 @@ export function useGimerraStore() {
         setInterruptedSaveRecovered(Boolean(result.meta.hasUnsavedDiskChanges));
         setSaveStatus(result.meta.hasUnsavedDiskChanges ? 'unsaved' : 'local-draft');
 
-        // Honor older v1.2.0 retained switch gate without mutating IndexedDB on Resume.
-        if (result.meta.closedForSwitch) {
-          setIsSwitchGateOpen(true);
-        }
+        // A stored working copy is emergency recovery, never a new editing session.
+        recoveryRequiredRef.current = !result.meta.hasDiskTarget || Boolean(result.meta.hasUnsavedDiskChanges);
+        editBlockedRef.current = true;
+        setIsSwitchGateOpen(true);
       } catch (err) {
         if (cancelled) return;
         setStorageBlocked(true);
@@ -337,7 +346,19 @@ export function useGimerraStore() {
 
   if (coordinatorRef.current === null) {
     coordinatorRef.current = new DiskSaveCoordinator({
+      verifyOwnership: async (candidate, ownerToken) => {
+        const version = idbVersionRef.current;
+        if (sessionTokenRef.current !== ownerToken || dataRef.current !== candidate ||
+          !(await matchesWorkingCopyVersion(candidate, version)) ||
+          sessionTokenRef.current !== ownerToken || dataRef.current !== candidate || idbVersionRef.current !== version) {
+          editBlockedRef.current = true;
+          setWorkingCopyConflict(true);
+          throw new Error('Recovery ownership changed before the file commit. No further file write was allowed. Download this recovery, then reload the current recovery copy.');
+        }
+      },
       onSaving: () => {
+        editBlockedRef.current = true;
+        saveStatusRef.current = 'saving';
         setSaveStatus('saving');
       },
       onSaved: (snapshot, savedData, savedSession) => {
@@ -386,6 +407,9 @@ export function useGimerraStore() {
           if (res.ok && res.version !== null) {
             idbVersionRef.current = res.version;
             if (!coordinatorRef.current?.hasPendingWork()) {
+              editBlockedRef.current = false;
+              recoveryRequiredRef.current = false;
+              saveStatusRef.current = 'saved';
               setSaveStatus('saved');
               setStorageError(null);
               setPermissionLost(false);
@@ -401,6 +425,8 @@ export function useGimerraStore() {
             setSaveStatus('conflict');
             setStorageError(res.error);
           } else {
+            saveStatusRef.current = 'unsaved';
+            setSaveStatus('unsaved');
             setStorageBlocked(true);
             setStorageError(res.error);
           }
@@ -410,16 +436,19 @@ export function useGimerraStore() {
         persistQueueRef.current = chained;
       },
       onConflict: (conflict) => {
+        editBlockedRef.current = true;
         setSaveStatus('conflict');
         setConflictState(conflict);
         setStorageError(conflict.message);
       },
       onPermissionLost: (_state, message) => {
+        editBlockedRef.current = true;
         setSaveStatus('unsaved');
         setPermissionLost(true);
         setStorageError(message);
       },
       onError: (message) => {
+        editBlockedRef.current = true;
         setSaveStatus('unsaved');
         setStorageError(message);
       },
@@ -513,6 +542,14 @@ export function useGimerraStore() {
 
   const persistData = useCallback(
     (nextData: GimerraDataFile, nextFileName: string = fileNameRef.current) => {
+      // Never turn a failed/disconnected file session into browser-only editing.
+      if (!fileHandleRef.current || editBlockedRef.current || fileOperationRef.current) {
+        showToast('Open or reconnect a writable JSON file before editing.', 'warning');
+        return;
+      }
+      editBlockedRef.current = true;
+      recoveryRequiredRef.current = true;
+      saveStatusRef.current = 'saving';
       const currentRev = dataRef.current?.revision ?? nextData.revision;
       const stamped: GimerraDataFile = {
         ...nextData,
@@ -524,6 +561,7 @@ export function useGimerraStore() {
       const coordinator = coordinatorRef.current!;
       const editSession = sessionTokenRef.current;
 
+      recoveryRawRef.current = `${JSON.stringify(stamped, null, 2)}\n`;
       dataRef.current = stamped;
       fileNameRef.current = nextFileName;
       draftPersistedRef.current = false;
@@ -559,13 +597,13 @@ export function useGimerraStore() {
               dataRef.current?.datasetId === stamped.datasetId &&
               dataRef.current?.revision === stamped.revision
             ) {
-              setSaveStatus('local-draft');
+              setSaveStatus('unsaved');
             }
           },
         }
       );
     },
-    [queueWorkingCopyWrite]
+    [queueWorkingCopyWrite, showToast]
   );
 
   const updateCurrentData = useCallback(
@@ -588,6 +626,7 @@ export function useGimerraStore() {
       migratedFrom: string | null,
       rawText?: string
     ): Promise<boolean> => {
+      if (!handle || !snapshot) { setStorageError('A writable JSON file is required.'); return false; }
       let succeeded = false;
       pendingIdbWritesRef.current += 1;
 
@@ -612,17 +651,17 @@ export function useGimerraStore() {
             }
           }
 
-          const res = await writeWorkingCopyAtomic(
-            openedData,
-            buildMeta(openedName, {
-              hasDiskTarget: handle !== null,
-              hasUnsavedDiskChanges: false,
-              snapshot,
-              datasetId: openedData.datasetId,
-              revision: openedData.revision,
-            }),
-            idbVersionRef.current
-          );
+          const meta = buildMeta(openedName, {
+            hasDiskTarget: true,
+            hasUnsavedDiskChanges: false,
+            snapshot,
+            datasetId: openedData.datasetId,
+            revision: openedData.revision,
+          });
+          const reusable = await canReuseCleanFileSession(openedData, meta, idbVersionRef.current);
+          const res = reusable
+            ? { ok: true, version: idbVersionRef.current, conflict: false, error: null }
+            : await writeWorkingCopyAtomic(openedData, meta, idbVersionRef.current);
 
           // Fail closed on CAS conflict or write error — never overwrite newer active data.
           if (!res.ok || res.version === null) {
@@ -636,34 +675,51 @@ export function useGimerraStore() {
             return;
           }
 
+          let activationError: string | null = null;
+          let ownershipLost = false;
+          try {
+            await verifyOpenedFileStillCurrent(handle, snapshot);
+            if (!(await matchesWorkingCopyVersion(openedData, res.version))) {
+              ownershipLost = true;
+              throw new Error('The recovery copy changed while opening the file. Reconnect after checking recovery.');
+            }
+          } catch (error) {
+            activationError = error instanceof Error ? error.message : 'The file connection could not be verified.';
+          }
+          const connected = activationError === null;
+          editBlockedRef.current = !connected;
+          recoveryRequiredRef.current = !connected;
+          saveStatusRef.current = connected ? 'saved' : 'unsaved';
           sessionTokenRef.current += 1;
           idbVersionRef.current = res.version;
           durableDatasetIdRef.current = openedData.datasetId;
           durableRevisionRef.current = openedData.revision;
-          coordinatorRef.current!.resetSession(handle, snapshot, sessionTokenRef.current);
-          fileHandleRef.current = handle;
-          setHasFileHandle(handle !== null);
-          hasFileHandleRef.current = handle !== null;
+          coordinatorRef.current!.resetSession(connected ? handle : null, connected ? snapshot : null, sessionTokenRef.current);
+          fileHandleRef.current = connected ? handle : null;
+          setHasFileHandle(connected);
+          hasFileHandleRef.current = connected;
+          recoveryRawRef.current = rawText ?? snapshot.rawText;
           dataRef.current = openedData;
           fileNameRef.current = openedName;
           setData(openedData);
           setFileName(openedName);
-          setDraftPersisted(true);
-          draftPersistedRef.current = true;
+          setDraftPersisted(!ownershipLost);
+          draftPersistedRef.current = !ownershipLost;
           setConflictState(null);
-          setWorkingCopyConflict(false);
+          setWorkingCopyConflict(ownershipLost);
           setPermissionLost(false);
           setInterruptedSaveRecovered(false);
-          setHasUnexportedLocalEdits(false);
-          setIsSwitchGateOpen(false);
+          setHasUnexportedLocalEdits(!connected);
+          setIsSwitchGateOpen(!connected);
           setStorageBlockedFallback(null);
           setMigrationNotice(
             migratedFrom
               ? `Migrated ${openedName} from ${migratedFrom} to schemaVersion 1.`
               : null
           );
-          setSaveStatus(handle ? 'saved' : 'local-draft');
-          succeeded = true;
+          setSaveStatus(connected ? 'saved' : 'unsaved');
+          setStorageError(activationError);
+          succeeded = connected;
         } finally {
           pendingIdbWritesRef.current = Math.max(0, pendingIdbWritesRef.current - 1);
         }
@@ -678,91 +734,73 @@ export function useGimerraStore() {
   );
 
   const openFile = useCallback(async (): Promise<boolean> => {
+    if (fileOperationRef.current || pendingIdbWritesRef.current > 0 || coordinatorRef.current?.hasPendingWork()) return false;
+    fileOperationRef.current = true;
     setStorageError(null);
     try {
       const result = await openJsonFile();
       if (!result) return false;
-      return await activateOpenedLibrary(
-        result.data,
-        result.fileName,
-        result.handle,
-        result.snapshot,
-        result.migratedFrom,
-        result.rawText
-      );
+      const retained = dataRef.current ?? storageBlockedFallback?.data;
+      if (retained && recoveryRequiredRef.current && JSON.stringify(retained) !== JSON.stringify(result.data)) {
+        setStorageError('This file differs from the recovery copy. Save recovery to a new file, or explicitly discard it before opening a different file. Nothing was overwritten.');
+        return false;
+      }
+      return await activateOpenedLibrary(result.data, result.fileName, result.handle, result.snapshot, result.migratedFrom, result.rawText);
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : 'Failed to open JSON file.');
       return false;
-    }
-  }, [activateOpenedLibrary]);
-
-  const importFile = useCallback(async (): Promise<boolean> => {
-    setStorageError(null);
-    try {
-      const result = await importJsonCopyViaInput();
-      if (!result) return false;
-      return await activateOpenedLibrary(
-        result.data,
-        result.fileName,
-        null,
-        null,
-        result.migratedFrom,
-        result.rawText
-      );
-    } catch (err) {
-      setStorageError(err instanceof Error ? err.message : 'Failed to import JSON copy.');
-      return false;
-    }
-  }, [activateOpenedLibrary]);
+    } finally { fileOperationRef.current = false; }
+  }, [activateOpenedLibrary, storageBlockedFallback]);
 
   const createFile = useCallback(async (): Promise<boolean> => {
+    if (fileOperationRef.current || pendingIdbWritesRef.current > 0 || coordinatorRef.current?.hasPendingWork()) return false;
+    if (recoveryRequiredRef.current && (dataRef.current || storageBlockedFallback)) {
+      setStorageError('Save recovery to a new file or explicitly discard it before creating another library.');
+      return false;
+    }
+    fileOperationRef.current = true;
     setStorageError(null);
     try {
       const result = await createNewJsonFile();
       if (!result) return false;
-      return await activateOpenedLibrary(
-        result.data,
-        result.fileName,
-        result.handle,
-        result.snapshot,
-        null
-      );
+      return await activateOpenedLibrary(result.data, result.fileName, result.handle, result.snapshot, null, result.rawText);
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : 'Failed to create JSON file.');
       return false;
-    }
-  }, [activateOpenedLibrary]);
+    } finally { fileOperationRef.current = false; }
+  }, [activateOpenedLibrary, storageBlockedFallback]);
 
-  const loadExample = useCallback(async (): Promise<boolean> => {
+  const saveRecoveryToFile = useCallback(async (): Promise<boolean> => {
+    if (fileOperationRef.current || pendingIdbWritesRef.current > 0 || coordinatorRef.current?.hasPendingWork()) return false;
+    const current = dataRef.current ?? storageBlockedFallback?.data;
+    if (!current) return false;
+    fileOperationRef.current = true;
     setStorageError(null);
-    const example = createExampleDataFile();
-    return activateOpenedLibrary(example, 'example-gimerra-data.json', null, null, null);
-  }, [activateOpenedLibrary]);
+    try {
+      // This always picks a NEW empty target. Never overwrite a possibly newer file.
+      const result = await createNewJsonFile(current, recoveryRawRef.current ?? storageBlockedFallback?.rawText);
+      if (!result) return false;
+      return await activateOpenedLibrary(result.data, result.fileName, result.handle, result.snapshot, null, result.rawText);
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Recovery could not be saved to a new file.');
+      return false;
+    } finally { fileOperationRef.current = false; }
+  }, [activateOpenedLibrary, storageBlockedFallback]);
 
   // Ephemeral switch gate Resume: never mutates IndexedDB, revision, or saveStatus.
   const resumeRetainedSession = useCallback(() => {
-    if (dataRef.current) {
+    if (fileHandleRef.current && !editBlockedRef.current && saveStatusRef.current === 'saved') {
       setIsSwitchGateOpen(false);
-      return;
     }
-    if (storageBlockedFallback) {
-      dataRef.current = storageBlockedFallback.data;
-      fileNameRef.current = storageBlockedFallback.meta.fileName;
-      setData(storageBlockedFallback.data);
-      setFileName(storageBlockedFallback.meta.fileName);
-      setStorageBlockedFallback(null);
-      setIsSwitchGateOpen(false);
-      setSaveStatus('unsaved');
-    }
-  }, [storageBlockedFallback]);
+  }, []);
 
   const downloadRetainedBackup = useCallback(() => {
     if (dataRef.current) {
-      downloadBackupJson(dataRef.current, fileNameRef.current);
+      downloadRawRecoveryFile(recoveryRawRef.current ?? `${JSON.stringify(dataRef.current, null, 2)}\n`, fileNameRef.current);
       return;
     }
     if (storageBlockedFallback) {
-      downloadBackupJson(storageBlockedFallback.data, storageBlockedFallback.meta.fileName);
+      downloadRawRecoveryFile(storageBlockedFallback.rawText, storageBlockedFallback.meta.fileName);
     }
   }, [storageBlockedFallback]);
 
@@ -776,6 +814,8 @@ export function useGimerraStore() {
       );
       return false;
     }
+    editBlockedRef.current = true;
+    recoveryRequiredRef.current = !result.meta.hasDiskTarget || Boolean(result.meta.hasUnsavedDiskChanges);
     sessionTokenRef.current += 1;
     coordinatorRef.current?.resetSession(null, null, sessionTokenRef.current);
     fileHandleRef.current = null;
@@ -784,6 +824,7 @@ export function useGimerraStore() {
     idbVersionRef.current = result.version;
     durableDatasetIdRef.current = result.data.datasetId;
     durableRevisionRef.current = result.data.revision;
+    recoveryRawRef.current = result.rawText;
     dataRef.current = result.data;
     fileNameRef.current = result.fileName;
     setData(result.data);
@@ -794,7 +835,7 @@ export function useGimerraStore() {
     setStorageError(null);
     setDraftPersisted(true);
     draftPersistedRef.current = true;
-    setIsSwitchGateOpen(false);
+    setIsSwitchGateOpen(true);
     setHasUnexportedLocalEdits(Boolean(result.meta.hasUnsavedDiskChanges));
     setSaveStatus(result.meta.hasUnsavedDiskChanges ? 'unsaved' : 'local-draft');
     return true;
@@ -802,31 +843,58 @@ export function useGimerraStore() {
 
   const downloadBackup = useCallback(() => {
     if (!dataRef.current) return;
-    downloadBackupJson(dataRef.current, fileNameRef.current);
-    setHasUnexportedLocalEdits(false);
+    downloadRawRecoveryFile(recoveryRawRef.current ?? `${JSON.stringify(dataRef.current, null, 2)}\n`, fileNameRef.current);
+    // A download is not proof that the linked file was updated.
   }, []);
 
   const retrySave = useCallback(async (): Promise<boolean> => {
     const handle = fileHandleRef.current;
     const current = dataRef.current;
     if (!handle || !current) return false;
-    return coordinatorRef.current!.flushNow(current, { requestPermission: true });
+    await persistQueueRef.current;
+    if (!(await matchesWorkingCopyVersion(current, idbVersionRef.current))) {
+      editBlockedRef.current = true;
+      setWorkingCopyConflict(true);
+      setSaveStatus('conflict');
+      setStorageError('Recovery ownership changed or could not be verified. Download this recovery, then reload the current recovery copy before reconnecting.');
+      return false;
+    }
+    const saved = await coordinatorRef.current!.flushNow(current, { requestPermission: true });
+    await persistQueueRef.current;
+    return saved && !editBlockedRef.current && saveStatusRef.current === 'saved';
   }, []);
 
   const resolveConflictKeepMine = useCallback(async (): Promise<boolean> => {
     const handle = fileHandleRef.current;
     const current = dataRef.current;
     if (!handle || !current) return false;
-    return coordinatorRef.current!.flushNow(current, {
-      forceOverwrite: true,
-      requestPermission: true,
+    await persistQueueRef.current;
+    if (!(await matchesWorkingCopyVersion(current, idbVersionRef.current))) {
+      editBlockedRef.current = true;
+      setWorkingCopyConflict(true);
+      setSaveStatus('conflict');
+      setStorageError('Recovery ownership changed or could not be verified. Download this recovery, then reload the current recovery copy before reconnecting.');
+      return false;
+    }
+    if (!conflictState) return false;
+    // Confirmation authorizes only the external bytes shown in this conflict,
+    // never an unconditional overwrite of a later change from another device.
+    coordinatorRef.current!.updateSnapshot({
+      rawText: conflictState.externalRawText,
+      lastModified: conflictState.externalModified,
+      size: conflictState.externalSize,
+      contentHash: '',
     });
-  }, []);
+    const saved = await coordinatorRef.current!.flushNow(current, { requestPermission: true });
+    await persistQueueRef.current;
+    return saved && !editBlockedRef.current && saveStatusRef.current === 'saved';
+  }, [conflictState]);
 
   const resolveConflictReloadDisk = useCallback(async (): Promise<boolean> => {
     const handle = fileHandleRef.current;
     if (!handle) return false;
     try {
+      await requireFileWritePermission(handle, true);
       const result = await readFromFileHandle(handle);
       return await activateOpenedLibrary(
         result.data,
@@ -851,13 +919,19 @@ export function useGimerraStore() {
   }, [recoveryDocument]);
 
   const discardPreservedRecovery = useCallback(async () => {
-    const clearCopyToo = dataRef.current === null;
-    await clearRecoveryInDb({ alsoClearWorkingCopy: clearCopyToo });
+    if (!recoveryDocument || fileOperationRef.current || pendingIdbWritesRef.current > 0 || coordinatorRef.current?.hasPendingWork()) return;
+    const result = await clearRecoveryInDb(recoveryDocument);
+    if (!result.ok) { setStorageError(result.error); return; }
     setRecoveryDocument(null);
-    if (clearCopyToo) {
-      setStorageError(null);
+    if (!dataRef.current) {
+      idbVersionRef.current = 0;
+      if (result.activeRemains) {
+        editBlockedRef.current = true;
+        setWorkingCopyConflict(true);
+        setStorageError('Another library is still present. Reload the current recovery copy before opening a file.');
+      } else setStorageError(null);
     }
-  }, []);
+  }, [recoveryDocument]);
 
   const hasUnsavedWorkForClose = useCallback((): boolean => {
     if (!dataRef.current) return false;
@@ -906,11 +980,14 @@ export function useGimerraStore() {
             return;
           }
 
+          editBlockedRef.current = true;
+          recoveryRequiredRef.current = false;
           sessionTokenRef.current += 1;
           coordinatorRef.current?.resetSession(null, null, sessionTokenRef.current);
           fileHandleRef.current = null;
           setHasFileHandle(false);
           hasFileHandleRef.current = false;
+          recoveryRawRef.current = null;
           dataRef.current = null;
           fileNameRef.current = 'gimerra-data.json';
           idbVersionRef.current = 0;
@@ -960,13 +1037,15 @@ export function useGimerraStore() {
     approvedExperiences: Set<string>,
     approvedCategories: Set<string>,
   ): Promise<void> => {
+    if (!fileHandleRef.current || editBlockedRef.current || fileOperationRef.current) throw new Error('Open a writable file and wait until it is saved before applying AI changes.');
+    await requireFileWritePermission(fileHandleRef.current);
     if (!pending.durable) throw new AiSyncStateError('storage-unavailable');
     assertMemorySource(source, pending);
     pendingIdbWritesRef.current += 1;
     const run = async () => {
       try {
         const current = dataRef.current;
-        if (!current) throw new AiSyncStateError('stale-library');
+        if (!current || !fileHandleRef.current || editBlockedRef.current || fileOperationRef.current) throw new AiSyncStateError('stale-library');
         assertMemorySource(current, pending);
         if (!draftPersistedRef.current) throw new AiSyncStateError('storage-unavailable');
         const next = applyApprovedFills(current, report, approvedExperiences, approvedCategories, pending.record.session);
@@ -979,6 +1058,8 @@ export function useGimerraStore() {
         // An AI response is not an optimistic ordinary edit. Verify its exact
         // pending ticket and canonical source in the same IDB transaction that
         // advances the revision; only publish UI changes/toast after readback.
+        editBlockedRef.current = true;
+        recoveryRequiredRef.current = true;
         const result = await writeWorkingCopyAtomic(
           stamped,
           buildMeta(nextFileName, {
@@ -998,7 +1079,7 @@ export function useGimerraStore() {
             setWorkingCopyConflict(true);
             setSaveStatus('conflict');
             setStorageError(result.error);
-            throw new Error('AI Sync may have committed, but the current browser copy could not be verified. Reopen it before continuing.');
+            throw new Error('AI Sync may have committed, but the current recovery could not be verified. Check recovery and reconnect your file before continuing.');
           }
           if (result.conflict) {
             setWorkingCopyConflict(true);
@@ -1006,7 +1087,9 @@ export function useGimerraStore() {
             setStorageError(result.error);
             throw new AiSyncStateError('stale-library');
           }
-          throw new Error(result.error ?? 'AI Sync save could not be verified. Reopen the browser copy.');
+          setSaveStatus('unsaved');
+          setStorageError(result.error ?? 'AI Sync recovery could not be verified. Reconnect the file before continuing.');
+          throw new Error(result.error ?? 'AI Sync was not applied. File editing is paused until recovery can be verified.');
         }
         idbVersionRef.current = result.version;
         durableDatasetIdRef.current = stamped.datasetId;
@@ -1016,14 +1099,18 @@ export function useGimerraStore() {
           setSaveStatus('conflict');
           throw new AiSyncStateError('stale-library');
         }
+        recoveryRawRef.current = `${JSON.stringify(stamped, null, 2)}\n`;
         dataRef.current = stamped;
         setData(stamped);
         draftPersistedRef.current = true;
         setDraftPersisted(true);
         setWorkingCopyConflict(false);
         setHasUnexportedLocalEdits(true);
-        setSaveStatus(handle ? 'saving' : 'local-draft');
-        if (handle && fileHandleRef.current === handle) coordinator.scheduleSave(stamped);
+        saveStatusRef.current = 'saving';
+        setSaveStatus('saving');
+        if (!handle || fileHandleRef.current !== handle || !(await coordinator.flushNow(stamped))) {
+          throw new Error('AI changes were kept for recovery but were not saved to your file. Editing is paused. Retry the file save or download recovery JSON.');
+        }
       } finally {
         pendingIdbWritesRef.current = Math.max(0, pendingIdbWritesRef.current - 1);
       }
@@ -1032,6 +1119,12 @@ export function useGimerraStore() {
     // A rejected AI guard must not poison later ordinary save operations.
     persistQueueRef.current = chained.catch(() => {});
     await chained;
+    // onSaved queues its metadata CAS after the AI transaction. Wait for it too;
+    // disk success alone must not claim this tab still owns the saved revision.
+    await persistQueueRef.current;
+    if (saveStatusRef.current !== 'saved' || editBlockedRef.current) {
+      throw new Error('The file write finished, but recovery ownership could not be verified. Reconnect before continuing.');
+    }
   }, []);
 
   const clearStorageError = useCallback(() => {
@@ -1219,10 +1312,10 @@ export function useGimerraStore() {
   const canEnterDemo = () => {
     if (isLoading || storageBlockedFallback || recoveryDocument || workingCopyConflict ||
       conflictState || permissionLost || pendingIdbWritesRef.current > 0 ||
-      coordinatorRef.current?.hasPendingWork()) return false;
+      coordinatorRef.current?.hasPendingWork() || fileOperationRef.current) return false;
     const current = dataRef.current;
     if (!current) return true;
-    return (saveStatusRef.current === 'saved' || saveStatusRef.current === 'local-draft') &&
+    return (saveStatus === 'saved' || saveStatus === 'local-draft') &&
       draftPersistedRef.current &&
       durableDatasetIdRef.current === current.datasetId &&
       durableRevisionRef.current === current.revision;
@@ -1254,6 +1347,8 @@ export function useGimerraStore() {
     saveStatus,
     hasFileHandle,
     fsaSupported: isFileSystemAccessSupported(),
+    canEdit: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current && !workingCopyConflict && !permissionLost,
+    canResumeLinked: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current,
     storageBlocked,
     storageError,
     recoveryDocument,
@@ -1276,9 +1371,8 @@ export function useGimerraStore() {
     showToast,
     dismissToast,
     openFile,
-    importFile,
+    saveRecoveryToFile,
     createFile,
-    loadExample,
     resumeRetainedSession,
     downloadRetainedBackup,
     discardRetainedSession,

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {installFileHarness, openFile} from './file-test-helpers.mjs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ const launch = () => chromium.launchPersistentContext(profile, {
   args:['--no-sandbox','--disable-dev-shm-usage'],
 });
 let context = await launch();
+await installFileHarness(context);
 let checks=0;
 const errors=[];
 const dialog = page => page.getByRole('dialog',{name:'AI Sync (Prompt & Merge)'});
@@ -90,24 +92,17 @@ async function review(page,raw,expected) {
   else await dialog(page).getByRole('button',{name:/Apply 1 Approved Fills/}).waitFor();
 }
 async function replace(page,data) {
-  await page.getByRole('button',{name:/Saved in browser/i}).click();
+  await page.getByRole('button',{name:/Saved to file/i}).click();
   await page.getByRole('menuitem',{name:'Close / Switch file'}).click();
-  const safe=page.getByRole('dialog',{name:'Save before switching?'});
-  const gate=page.getByText('Saved working copy available');
-  await Promise.race([safe.waitFor(),gate.waitFor()]);
-  if(await safe.isVisible()) await safe.getByRole('button',{name:'Keep copy & switch'}).click();
-  await gate.waitFor();
-  const chooser=page.waitForEvent('filechooser');
-  await button(page,'Import JSON copy').click();
-  await (await chooser).setFiles({name:'synthetic-replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await page.getByRole('heading',{name:'Overview',exact:true}).waitFor();
-  await page.getByRole('button',{name:/Saved in browser/i}).waitFor();
+  await button(page,'Open existing file').waitFor();
+  await openFile(page,data);
 }
+
 try {
   let a=collect(await context.newPage());
   await a.goto(url);
-  await button(a,'Load example library').click();
-  await a.getByRole('button',{name:/Saved in browser/i}).waitFor();
+  await openFile(a);
+  await a.getByRole('button',{name:/Saved to file/i}).waitFor();
   const original=await stored(a);
   await a.evaluate(()=>{localStorage.setItem('filmerra:test-sibling','keep');localStorage.setItem('finans:test-sibling','keep')});
   await open(a);
@@ -143,14 +138,17 @@ try {
     }
   }
   await a.setViewportSize({width:1440,height:900}); checks++;
-  await a.reload();await open(a);assert.deepEqual(await download(a),first);checks++;
+  await a.reload();await openFile(a);await open(a);assert.deepEqual(await download(a),first);checks++;
   await close(a);await context.close();
-  context=await launch();
-  a=collect(await context.newPage());await a.goto(url);await open(a);
+  context=await launch();await installFileHarness(context);
+  a=collect(await context.newPage());await a.goto(url);await openFile(a);await open(a);
   assert.deepEqual(await download(a),first);assert.deepEqual((await stored(a)).pending,ticket);checks++;
   console.log('AI Sync: exact dialog, refresh and persistent profile restart export verified.');
 
-  let b=collect(await context.newPage());await b.goto(url);await open(b);assert.deepEqual(await download(b),first);
+  const beforeReconnect=await stored(a);
+  let b=collect(await context.newPage());await b.goto(url);await openFile(b);
+  assert.deepEqual(await stored(b),beforeReconnect,'Exact clean native-file reconnect does not write recovery or invalidate another tab');
+  await open(b);assert.deepEqual(await download(b),first);
   await review(a,response(first.raw));
   const regenerated=await newExport(b);
   assert.notEqual(JSON.parse(regenerated.raw).aiSync.exportId,JSON.parse(first.raw).aiSync.exportId);
@@ -182,12 +180,12 @@ try {
   await open(a);
   const afterApply=await download(a);
   await review(a,response(afterApply.raw));
-  b=collect(await context.newPage()); await b.goto(url);
+  b=collect(await context.newPage()); await b.goto(url);await openFile(b);
   await b.getByRole('heading',{name:'Overview',exact:true}).waitFor();
   await button(b,'Settings').click();
   await b.locator('#gimerra-currency-select').selectOption('USD');
   await b.keyboard.press('Escape');
-  await b.getByRole('button',{name:/Saved in browser/i}).waitFor();
+  await b.getByRole('button',{name:/Saved to file/i}).waitFor();
   const newer=await stored(b);
   assert.equal(newer.active.data.revision,applied.active.data.revision+1);
   assert.equal(newer.active.data.settings.currency,'USD');
@@ -195,7 +193,7 @@ try {
   await dialog(a).getByRole('button',{name:/Apply 1 Approved Fills/}).click();
   await dialog(a).getByText(/Your library changed since export/i).waitFor();
   assert.deepEqual(await stored(b),newer);
-  await b.close(); await close(a);await a.reload();await open(a);
+  await b.close(); await close(a);await a.reload();await openFile(a);await open(a);
   const beforeReplacement=await download(a);await close(a);checks++;
   const divergent={...newer.active.data,games:newer.active.data.games.map((g,i)=>i===0?{...g,boughtPrice:g.boughtPrice+1}:g)};
   await replace(a,divergent);

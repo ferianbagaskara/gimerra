@@ -13,6 +13,9 @@ import {
   clearWorkingCopy,
   computeContentHash,
   createNewJsonFile,
+  openJsonFile,
+  requireFileWritePermission,
+  verifyOpenedFileStillCurrent,
   ExternalFileConflictError,
   IncompatibleDocumentError,
   loadWorkingCopy,
@@ -37,6 +40,10 @@ import {
 import { DiskSaveCoordinator } from './saveCoordinator';
 import {
   clearWorkingCopyAtomic,
+  clearRecoveryInDb,
+  preserveRecoveryInDb,
+  canReuseCleanFileSession,
+  matchesWorkingCopyVersion,
   GIMERRA_STORE_NAME,
   loadAndMigrateWorkingCopy,
   resumeAiSyncExport,
@@ -1200,5 +1207,165 @@ describe('resumable AI Sync metadata and atomic apply', () => {
     expect(()=>computeAiSyncDiff(data,JSON.stringify(payload),undefined as unknown as typeof record.session)).toThrow(/No current AI Sync export/i);
     expect(()=>computeAiSyncDiff(data,JSON.stringify({...payload,aiSync:{...payload.aiSync,exportedAt:'2026-12-29T00:00:00.000Z'}}),record.session)).toThrow(/different export/i);
     expect(()=>computeAiSyncDiff(data,' '.repeat(MAX_JSON_BYTES)+'json\n{}',record.session)).toThrow(/safety limit/i);
+  });
+});
+
+
+describe('file-only entry and exact recovery', () => {
+  it('refuses unsupported create/open instead of creating browser-editable copies', async () => {
+    const previous = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {};
+    try {
+      await expect(createNewJsonFile()).rejects.toThrow(/Direct file access is unavailable/);
+      await expect(openJsonFile()).rejects.toThrow(/Direct file access is unavailable/);
+    } finally { (globalThis as { window?: unknown }).window = previous; }
+  });
+
+  it('requires checkable read/write permission before opening an editable file', async () => {
+    const data = makeSampleData();
+    const fake = createFakeFileHandle({ initialText: JSON.stringify(data), permission: 'denied' });
+    const previous = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      showOpenFilePicker: async () => [fake.handle],
+      showSaveFilePicker: async () => fake.handle,
+    };
+    try {
+      await expect(openJsonFile()).rejects.toBeInstanceOf(PermissionLostError);
+      expect(fake.getStats().writeCount).toBe(0);
+      const noCheck = { ...fake.handle, queryPermission: undefined };
+      await expect(requireFileWritePermission(noCheck)).rejects.toThrow(/cannot be checked/);
+      await expect(writeToFileHandle(noCheck, data)).rejects.toThrow(/cannot be checked/);
+    } finally { (globalThis as { window?: unknown }).window = previous; }
+  });
+
+  it('saves recovery bytes verbatim only into a new empty file, with exact readback', async () => {
+    const data = makeSampleData('Original recovery');
+    const raw = JSON.stringify({ ...data, customLegacyField: 'keep verbatim' }, null, '\t') + '\n\n';
+    const fake = createFakeFileHandle({ initialText: '' });
+    const previous = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      showOpenFilePicker: async () => [fake.handle],
+      showSaveFilePicker: async () => fake.handle,
+    };
+    try {
+      const result = await createNewJsonFile(data, raw);
+      expect(fake.getContent()).toBe(raw);
+      expect(result?.snapshot?.rawText).toBe(raw);
+      expect(result?.data.exportedAt).toBe(data.exportedAt);
+      await expect(createNewJsonFile(data, raw)).rejects.toThrow(/already contains data/);
+      await expect(writeToFileHandle(fake.handle, data, { recoveryRawText: raw })).rejects.toThrow(/new empty file/);
+    } finally { (globalThis as { window?: unknown }).window = previous; }
+  });
+
+  it('does not report recovery saved after corrupted post-write readback', async () => {
+    const data = makeSampleData();
+    const fake = createFakeFileHandle({ initialText: '', corruptReadbackText: '{"changed":true}' });
+    await expect(writeToFileHandle(fake.handle, data, {
+      requireEmptyBaseline: true, recoveryRawText: JSON.stringify(data),
+    })).rejects.toThrow(/verification failed/);
+  });
+});
+
+
+describe('file reconnect ownership', () => {
+  it('reuses only an exact clean current file without changing recovery versions', async () => {
+    const fake = createFakeIdbFactory();
+    const previous = globalThis.indexedDB;
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: fake.factory });
+    const data = makeSampleData();
+    const meta = {
+      fileName: 'gimerra-data.json', updatedAt: '2026-12-29T00:00:00.000Z',
+      hasDiskTarget: true, hasUnsavedDiskChanges: false,
+      lastDiskModified: 123, lastDiskSize: 1234, lastDiskContentHash: 'same-exact-bytes',
+    };
+    try {
+      const written = await writeWorkingCopyAtomic(data, meta, 0);
+      const before = fake.getRecord('active');
+      expect(await canReuseCleanFileSession(data, meta, written.version!)).toBe(true);
+      expect(fake.getRecord('active')).toEqual(before);
+      expect(await canReuseCleanFileSession(data, meta, 0)).toBe(false);
+      expect(await canReuseCleanFileSession(data, { ...meta, lastDiskModified: 124 }, written.version!)).toBe(false);
+      expect(await canReuseCleanFileSession({ ...data, revision: data.revision + 1 }, meta, written.version!)).toBe(false);
+      expect(await matchesWorkingCopyVersion(data, written.version!)).toBe(true);
+      expect(await matchesWorkingCopyVersion(data, 0)).toBe(false);
+      const dirty = await writeWorkingCopyAtomic(data, { ...meta, hasUnsavedDiskChanges: true }, written.version!);
+      expect(await canReuseCleanFileSession(data, meta, dirty.version!)).toBe(false);
+    } finally { Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: previous }); }
+  });
+});
+
+
+describe('file-session race guards', () => {
+  it('refuses a disk write after losing recovery ownership, including after staging', async () => {
+    const data = makeSampleData();
+    const original = JSON.stringify(data);
+    const fake = createFakeFileHandle({ initialText: original });
+    const before = vi.fn(async () => { throw new Error('stale owner'); });
+    await expect(writeToFileHandle(fake.handle, data, { verifyOwnership: before })).rejects.toThrow('stale owner');
+    expect(fake.getStats().writeCount).toBe(0);
+    let checks = 0;
+    await expect(writeToFileHandle(fake.handle, { ...data, revision: data.revision + 1 }, {
+      verifyOwnership: async () => { if (++checks > 1) throw new Error('owner changed while staged'); },
+    })).rejects.toThrow('owner changed while staged');
+    expect(fake.wasAborted()).toBe(true);
+    expect(fake.getContent()).toBe(original);
+  });
+
+  it('rechecks opened-file bytes before exposing a writable session', async () => {
+    const data = makeSampleData();
+    const original = JSON.stringify(data);
+    const fake = createFakeFileHandle({ initialText: original });
+    const snapshot: DiskSnapshot = { rawText: original, contentHash: '', lastModified: 1000, size: original.length };
+    await expect(verifyOpenedFileStillCurrent(fake.handle, snapshot)).resolves.toBeUndefined();
+    const changed = JSON.stringify({ ...data, revision: data.revision + 1 });
+    fake.setExternalContent(changed, 2000);
+    await expect(verifyOpenedFileStillCurrent(fake.handle, snapshot)).rejects.toBeInstanceOf(ExternalFileConflictError);
+    expect(fake.getContent()).toBe(changed);
+    expect(fake.getStats().writeCount).toBe(0);
+  });
+});
+
+
+describe('captured recovery retirement', () => {
+  const doc = { rawText: '{broken old raw', fileName: 'old.json', reason: 'corrupted_json' as const, message: 'Invalid JSON', capturedAt: '2026-12-29T00:00:00.000Z' };
+  const meta = { fileName: 'current.json', updatedAt: doc.capturedAt, hasDiskTarget: true, hasUnsavedDiskChanges: false, lastDiskModified: 1, lastDiskSize: 1, lastDiskContentHash: 'saved' };
+  it('retiring a stale displayed document preserves newer active/previous/pending exactly', async () => {
+    const fake = createFakeIdbFactory(); const options = { idbFactory: fake.factory, localStorage: createMemoryStorage() };
+    const data = makeSampleData('Newer file');
+    await writeWorkingCopyAtomic(data, meta, 0, options);
+    await writeWorkingCopyAtomic({ ...data, revision: 1 }, meta, 1, options);
+    await preserveRecoveryInDb(doc, options);
+    fake.setRecord(AI_SYNC_PENDING_KEY, { id: AI_SYNC_PENDING_KEY, marker: 'newer ticket' });
+    const active = fake.getRecord('active'), previous = fake.getRecord('previous'), pending = fake.getRecord(AI_SYNC_PENDING_KEY);
+    const result = await clearRecoveryInDb(doc, options);
+    expect(result.ok).toBe(true); expect(result.activeRemains).toBe(true);
+    expect(fake.getRecord('active')).toEqual(active); expect(fake.getRecord('previous')).toEqual(previous); expect(fake.getRecord(AI_SYNC_PENDING_KEY)).toEqual(pending);
+    expect((fake.getRecord('retired-recovery') as { doc: unknown }).doc).toEqual(doc);
+  });
+  it('retires only an exactly matching corrupt active without deleting previous recovery', async () => {
+    const fake = createFakeIdbFactory(); const options = { idbFactory: fake.factory, localStorage: createMemoryStorage() };
+    const data = makeSampleData(); await writeWorkingCopyAtomic(data, meta, 0, options);
+    const old = fake.getRecord('active') as object; fake.setRecord('previous', old);
+    fake.setRecord('active', { ...old, rawText: doc.rawText });
+    await preserveRecoveryInDb(doc, options);
+    const result = await clearRecoveryInDb(doc, options);
+    expect(result).toEqual({ ok: true, activeRemains: false, error: null });
+    expect(fake.getRecord('active')).toBeUndefined(); expect(fake.getRecord('previous')).toEqual(old);
+    expect((fake.getRecord('retired-recovery') as { doc: unknown }).doc).toEqual(doc);
+  });
+  it('refuses a changed preserved document without retiring unseen recovery', async () => {
+    const fake = createFakeIdbFactory(); const options = { idbFactory: fake.factory, localStorage: createMemoryStorage() };
+    const newer = { ...doc, rawText: '{newer raw', capturedAt: '2026-12-30T00:00:00.000Z' };
+    await preserveRecoveryInDb(newer, options); const before = fake.getRecord('recovery');
+    const result = await clearRecoveryInDb(doc, options);
+    expect(result.ok).toBe(false); expect(fake.getRecord('recovery')).toEqual(before);
+    expect(fake.getRecord('retired-recovery')).toBeUndefined();
+  });
+  it('failed archive write leaves all recovery untouched', async () => {
+    const fake = createFakeIdbFactory({ failPutKey: 'retired-recovery' });
+    const options = { idbFactory: fake.factory, localStorage: createMemoryStorage() };
+    await preserveRecoveryInDb(doc, options); const before = fake.getRecord('recovery');
+    expect((await clearRecoveryInDb(doc, options)).ok).toBe(false);
+    expect(fake.getRecord('recovery')).toEqual(before);
   });
 });

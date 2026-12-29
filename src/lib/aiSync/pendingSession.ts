@@ -4,7 +4,7 @@ import { AI_SYNC_CONTRACT_VERSION, createAiSyncSession } from './promptBuilder';
 
 export const AI_SYNC_PENDING_KEY = 'ai-sync-pending' as const;
 export const DIFFERENT_EXPORT = 'This response belongs to a different export. Use the current prompt and JSON.';
-export const STALE_LIBRARY = 'Your library changed since export. Reopen the current browser copy if needed, then start a new export.';
+export const STALE_LIBRARY = 'Your library changed since export. Reconnect your current file if needed, then start a new export.';
 export const UNAVAILABLE_EXPORT = 'The pending AI Sync export could not be verified in browser storage. Reopen the current library and start a new export.';
 
 export class AiSyncStateError extends Error {

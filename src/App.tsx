@@ -107,9 +107,10 @@ function LiveApp({
     showToast,
     dismissToast,
     openFile,
-    importFile,
+    saveRecoveryToFile,
+    canEdit,
+    canResumeLinked,
     createFile,
-    loadExample,
     resumeRetainedSession,
     downloadRetainedBackup,
     discardRetainedSession,
@@ -420,6 +421,7 @@ function LiveApp({
               </label>
               <select
                 id="gimerra-currency-select"
+                disabled={!canEdit}
                 value={data.settings.currency}
                 onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
                 className="h-11 w-full rounded-xl border border-hairline bg-surface px-3 text-sm font-medium text-ink focus:border-ink lg:h-10"
@@ -438,7 +440,7 @@ function LiveApp({
                 type="button"
                 onClick={() => {
                   setOpenMenu(null);
-                  setVocabModalOpen(true);
+                  if (canEdit) setVocabModalOpen(true);
                 }}
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-hairline bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
               >
@@ -534,8 +536,8 @@ function LiveApp({
             onTryDemo={handleTryDemo}
             onOpenFile={() => void runFileAction(openFile)}
             onCreateFile={() => void runFileAction(createFile)}
-            onImportFile={() => void runFileAction(importFile)}
-            onLoadExample={() => void runFileAction(loadExample)}
+            canResumeLinked={canResumeLinked}
+            onSaveRecovery={() => void runFileAction(saveRecoveryToFile)}
             onResumeRetained={resumeRetainedSession}
             onDownloadRetainedBackup={() => {
               downloadRetainedBackup();
@@ -629,7 +631,7 @@ function LiveApp({
                   role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);
-                    setAiSyncOpen(true);
+                    if (canEdit) setAiSyncOpen(true);
                   }}
                   className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
                 >
@@ -683,6 +685,7 @@ function LiveApp({
           <button
             type="button"
             aria-label={t.addGame}
+            disabled={!canEdit}
             onClick={openAddGameModal}
             className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-coral text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover sm:w-auto sm:px-4 lg:h-10"
           >
@@ -701,11 +704,11 @@ function LiveApp({
             currency={data.settings.currency}
             hidePrices={hidePrices}
             lang={language}
-            onUpdateGame={updateGame}
-            onOpenAiSync={() => setAiSyncOpen(true)}
-            onSelectGame={openEditGameModal}
+            onUpdateGame={canEdit ? updateGame : undefined}
+            onOpenAiSync={canEdit ? () => setAiSyncOpen(true) : undefined}
+            onSelectGame={canEdit ? openEditGameModal : undefined}
             onOpenLibrary={() => setActiveTab('library')}
-            onOpenAddGame={openAddGameModal}
+            onOpenAddGame={canEdit ? openAddGameModal : undefined}
           />
         )}
 
@@ -716,9 +719,9 @@ function LiveApp({
             currency={data.settings.currency}
             hidePrices={hidePrices}
             lang={language}
-            onSelectGame={openEditGameModal}
-            onOpenAddGame={openAddGameModal}
-            onOpenAiSync={() => setAiSyncOpen(true)}
+            onSelectGame={canEdit ? openEditGameModal : undefined}
+            onOpenAddGame={canEdit ? openAddGameModal : undefined}
+            onOpenAiSync={canEdit ? () => setAiSyncOpen(true) : undefined}
           />
         )}
 
@@ -738,6 +741,7 @@ function LiveApp({
 
       <VocabularyManagerModal
         open={vocabModalOpen}
+        disabled={!canEdit}
         lang={language}
         vocabularies={data.vocabularies}
         onClose={() => setVocabModalOpen(false)}
@@ -747,7 +751,7 @@ function LiveApp({
       />
 
       <GameFormModal
-        open={gameModal.open}
+        open={gameModal.open && canEdit}
         mode={gameModal.mode}
         initialGame={gameModal.game}
         vocabularies={data.vocabularies}

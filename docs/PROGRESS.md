@@ -1,5 +1,13 @@
 # Gimerra — Progress Log
 
+## File-only editing update (supersedes browser-copy entry behavior below)
+- Editing requires native Create new file/Open existing file with checkable read/write permission. Removed editable browser samples, input-copy import and detached draft resume. Unsupported browsers retain read-only demo and recovery export.
+- Refresh reconnects the actual file; retained browser content is recovery-only. Preserve captured raw bytes, previous and legacy originals. Recovery save-as uses a new empty target and exact readback. Downloads do not clear unsaved state or update the original file.
+- Pause mutations on saving, permission loss, conflict or unverified ownership. AI apply awaits recovery CAS, exact disk readback and matching metadata before success. Retry checks ownership; confirmed conflict writes recheck the displayed external bytes.
+- Exact clean current-file reconnect is read-only when version, content and disk metadata all match; stale versions still fail closed. No automatic multi-device synchronization is promised.
+- Final production-build gate: 78 unit tests, 177 existing browser assertions, 12 AI resume groups, 27 UX groups and 10 file-only groups; typecheck, lint, JSON fixture, anti-slop and build pass. File-only cases include cancelled/denied/nonempty entry, write/close/readback failures, exact raw download/save-as, file/permission changes during opening, and journal ownership replacement while a write is staged, and exact/stale preserved-document retirement. Retirement archives the selected raw source and cannot clear another tab’s newer active, previous or AI ticket. Mocked picker/handle Chromium tests do not establish OS-picker UX or physical-device/cloud-folder syncing behavior; those require manual release checks. No schema, dependencies, or AI proposal contract changed.
+
+
 **Last Updated:** 2026-12-29
 
 ## UX Comfort & Progressive Disclosure (2026-12-29)

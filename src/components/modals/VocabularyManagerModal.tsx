@@ -6,6 +6,7 @@ import { AccessibleDialog } from '../AccessibleDialog';
 
 interface VocabularyManagerModalProps {
   open: boolean;
+  disabled?: boolean;
   lang: Language;
   vocabularies: GimerraVocabularies;
   onClose: () => void;
@@ -18,6 +19,7 @@ const TAB_KEYS: VocabularyKey[] = ['stores', 'experiences', 'categories'];
 
 export function VocabularyManagerModal({
   open,
+  disabled = false,
   lang,
   vocabularies,
   onClose,
@@ -50,7 +52,7 @@ export function VocabularyManagerModal({
   const handleAddSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = newItem.trim();
-    if (!trimmed) return;
+    if (disabled || !trimmed) return;
     onAdd(activeKey, trimmed);
     setNewItem('');
   };
@@ -66,7 +68,7 @@ export function VocabularyManagerModal({
   };
 
   const commitEdit = () => {
-    if (!editingItem) return;
+    if (disabled || !editingItem) return;
     const trimmed = editValue.trim();
     if (trimmed && trimmed !== editingItem) {
       onRename(activeKey, editingItem, trimmed);
@@ -88,7 +90,7 @@ export function VocabularyManagerModal({
           <h2 id="vocab-modal-title" className="text-[16px] font-semibold tracking-tight text-ink">
             {t.vocabTitle}
           </h2>
-          <p className="mt-0.5 text-sm text-muted">{t.vocabSubtitle}</p>
+          <p className="mt-0.5 text-sm text-muted">{disabled ? t.linkedCopyDetail : t.vocabSubtitle}</p>
         </div>
         <button
           type="button"
@@ -100,6 +102,7 @@ export function VocabularyManagerModal({
         </button>
       </div>
 
+      <fieldset disabled={disabled} className="contents">
       <div className="px-4 pt-4 md:px-5">
         <div
           role="tablist"
@@ -241,6 +244,7 @@ export function VocabularyManagerModal({
           </ul>
         )}
       </div>
+      </fieldset>
     </AccessibleDialog>
   );
 }

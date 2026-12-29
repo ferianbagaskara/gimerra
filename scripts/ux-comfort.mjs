@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { installFileHarness, openFile, waitSaved } from './file-test-helpers.mjs';
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -23,7 +24,9 @@ const nav = (p, name) => button(p.locator('nav:visible'), name);
 const dialog = (p) => p.locator('[data-gimerra-dialog="true"]');
 const heading = (p, name) => p.getByRole('heading', { name, exact: true });
 
-async function makePage({ width = 1440, height = 900, lang = 'en', theme = 'light', setup } = {}) {
+async function makePage({
+  width = 1440, height = 900, lang = 'en', theme = 'light', setup, supported = true,
+} = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
   await context.addInitScript(
     ({ lang, theme }) => {
@@ -57,6 +60,11 @@ async function makePage({ width = 1440, height = 900, lang = 'en', theme = 'ligh
     },
     { lang, theme }
   );
+  if (supported) await installFileHarness(context);
+  else await context.addInitScript(() => {
+    delete window.showOpenFilePicker;
+    delete window.showSaveFilePicker;
+  });
   if (setup) await context.addInitScript(setup.fn, setup.arg);
   const p = await context.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
@@ -101,19 +109,16 @@ const prefs = (p) =>
     )
   );
 const activeRecord = async (p) => (await snapshot(p)).find((r) => r.id === 'active');
-const waitDraft = (p) =>
-  p.getByRole('button', { name: /Saved in browser|Tersimpan di browser/ }).waitFor();
-async function loadExample(p) {
-  await button(p, 'Load example library').click();
-  await waitDraft(p);
+async function openExample(p) {
+  await openFile(p, fixture);
 }
 async function switchGate(p) {
   await p.locator('header button[aria-label*=".json"]').click();
   await p.getByRole('menuitem', { name: 'Close / Switch file' }).click();
   const safe = p.getByRole('dialog', { name: 'Save before switching?' });
-  await Promise.race([safe.waitFor(), button(p, 'Resume session').waitFor()]);
-  if (await safe.isVisible()) await button(safe, 'Keep copy & switch').click();
-  await button(p, 'Resume session').waitFor();
+  await Promise.race([safe.waitFor(), button(p, 'Try demo').waitFor()]);
+  if (await safe.isVisible()) await button(safe, 'Keep recovery & switch').click();
+  await button(p, 'Try demo').waitFor();
 }
 async function addGame(p, name) {
   await button(p, 'Add Game').click();
@@ -212,12 +217,12 @@ try {
     done('fresh read-only demo, refresh without hydration, explicit exit');
   }
 
-  // Real durable local draft and resumable export survive same-tab preview and reload.
+  // Linked library and resumable export survive same-tab preview and explicit reconnect.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await addGame(p, 'Private synthetic collection entry');
-    await waitDraft(p);
+    await waitSaved(p);
     await heading(p, 'Overview').waitFor();
     await button(p, 'Sync JSON').click();
     await dialog(p).getByText('Pending export saved in this browser', { exact: false }).waitFor();
@@ -252,8 +257,10 @@ try {
     await checkDemo(p);
     assert.deepEqual(await counters(p), { opens: 0, writes: 0 });
     await button(p, 'Exit demo').click();
-    await heading(p, 'Overview').waitFor();
+    await button(p, 'Open existing file').waitFor();
     assert.deepEqual(await snapshot(p), saved);
+    await openFile(p);
+    await heading(p, 'Overview').waitFor();
     await button(p, 'Sync JSON').click();
     await dialog(p).locator('pre').waitFor();
     assert.equal(await dialog(p).locator('pre').textContent(), prompt);
@@ -287,8 +294,8 @@ try {
         },
       },
     });
-    await button(p, 'Open gimerra-data.json').click();
-    await p.getByRole('button', { name: /Saved to disk/ }).waitFor();
+    await button(p, 'Open existing file').click();
+    await p.getByRole('button', { name: /Saved to file/ }).waitFor();
     await switchGate(p);
     const before = await p.evaluate(() => ({ ...window.__mock })),
       records = await snapshot(p),
@@ -300,8 +307,8 @@ try {
     assert.deepEqual(await p.evaluate(() => window.__mock), before);
     assert.deepEqual(await counters(p), io);
     await button(p, 'Exit demo').click();
-    await button(p, 'Resume session').click();
-    await p.getByRole('button', { name: /Saved to disk/ }).waitFor();
+    await button(p, 'Return to connected file').click();
+    await p.getByRole('button', { name: /Saved to file/ }).waitFor();
     assert.deepEqual(await snapshot(p), records);
     assert.deepEqual(await p.evaluate(() => window.__mock), before);
     await close(context);
@@ -311,7 +318,7 @@ try {
   // Volatile mutation, unload protection, safe gate with no preview.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await p.evaluate(() => {
       const txn = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function (name, mode, opts) {
@@ -333,12 +340,18 @@ try {
     await dialog(p)
       .getByText('Your latest changes are not confirmed in browser storage.', { exact: false })
       .waitFor();
-    await button(dialog(p), 'Keep copy & switch').click();
+    await button(dialog(p), 'Keep recovery & switch').click();
     assert.equal(await button(p, 'Try demo').isDisabled(), true);
     assert.equal(await unloadBlocked(), true);
-    await button(p, 'Resume session').click();
-    await nav(p, 'Library').click();
-    await button(p.locator('table'), 'Unsaved synthetic edit').waitFor();
+    assert.equal(await button(p, 'Return to connected file').count(), 0);
+    assert.equal(await button(p, 'Download recovery JSON').isVisible(), true);
+    assert((await activeRecord(p)).data.games.every((g) => g.name !== 'Unsaved synthetic edit'));
+    const download = p.waitForEvent('download');
+    await button(p, 'Download recovery JSON').click();
+    const stream = await (await download).createReadStream();
+    let bytes = '';
+    for await (const chunk of stream) bytes += chunk;
+    assert(JSON.parse(bytes).games.some((g) => g.name === 'Unsaved synthetic edit'));
     await close(context);
     done('unsafe temporary edits block demo and preserve unload guard and recovery');
   }
@@ -358,7 +371,7 @@ try {
         },
       },
     });
-    await button(p, 'Open gimerra-data.json').click();
+    await button(p, 'Open existing file').click();
     assert.equal(await button(p, 'Try demo').isDisabled(), true);
     await p.evaluate(() => window.__finishPicker());
     await button(p, 'Try demo').waitFor();
@@ -371,7 +384,7 @@ try {
   // until that earlier live operation has settled, even after Close/Switch.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await p.evaluate(() => {
       const original = SubtleCrypto.prototype.digest;
       SubtleCrypto.prototype.digest = function (...args) {
@@ -405,7 +418,7 @@ try {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
       origin: new URL(url).origin,
     });
-    await loadExample(p);
+    await openExample(p);
     await button(p, 'Sync JSON').click();
     await dialog(p).locator('pre').waitFor();
     const prompt = await dialog(p).locator('pre').textContent();
@@ -454,16 +467,17 @@ try {
       .waitFor();
     assert.equal(await p.locator('[data-demo-preview]').count(), 0);
     assert.deepEqual(await snapshot(p), before);
-    await button(p, 'Load example library').click();
-    await waitDraft(p);
+    assert.equal(await button(p, 'Load example library').count(), 0);
+    assert.equal(await button(p, 'Import JSON copy').count(), 0);
+    await openFile(p, fixture);
     await close(context);
-    done('blocked preview marker leaves editable example available without unintended write');
+    done('blocked preview marker preserves real-file entry without browser-edit bypass');
   }
 
   // Recovery after linked disk save interruption: browser copy retained, no active disk link.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await p.evaluate(
       () =>
         new Promise((resolve, reject) => {
@@ -486,49 +500,62 @@ try {
           };
         })
     );
+    const before = await snapshot(p);
     await p.reload();
-    await p.getByRole('button', { name: /Unsaved changes/ }).waitFor();
-    await p.locator('header button[aria-label*=".json"]').click();
-    assert.equal(
-      await p
-        .getByRole('menu')
-        .getByText('Saved in this browser, not to a JSON file. Download a backup to keep it.')
-        .isVisible(),
-      true
-    );
-    assert.equal(await p.getByRole('menuitem', { name: 'Retry save' }).count(), 0);
-    await p.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    await button(dialog(p), 'Keep copy & switch').click();
-    await button(p, 'Try demo').waitFor();
+    await p.getByText('Recovery copy available', { exact: true }).waitFor();
+    assert.equal(await button(p, 'Add Game').count(), 0);
+    assert.equal(await button(p, 'Return to connected file').count(), 0);
+    assert.equal(await button(p, 'Download recovery JSON').isVisible(), true);
+    assert.equal(await button(p, 'Save recovery to new file').isVisible(), true);
+    assert.deepEqual(await snapshot(p), before);
     assert.equal(await button(p, 'Try demo').isDisabled(), true);
     await close(context);
     done('recovered detached dirty copy is truthful and preview remains blocked');
   }
 
-  // Same-tab explicit editable example confirmation is reversible until accepted.
+  // Removed editable-example/import routes cannot replace retained recovery.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
-    await addGame(p, 'Kept example confirmation');
-    await waitDraft(p);
+    await openExample(p);
+    await addGame(p, 'Kept recovery entry');
+    await waitSaved(p);
     await switchGate(p);
     const before = await snapshot(p);
-    await button(p, 'Load example library').click();
-    await button(p, 'Load editable example').waitFor();
+    assert.equal(await button(p, 'Load example library').count(), 0);
+    assert.equal(await button(p, 'Import JSON copy').count(), 0);
+    await p.evaluate(() => { window.__fileTest.openCancelled = true; });
+    await button(p, 'Open existing file').click();
+    await button(p, 'Try demo').waitFor();
     assert.deepEqual(await snapshot(p), before);
-    await button(p, 'Cancel').click();
-    assert.deepEqual(await snapshot(p), before);
-    await button(p, 'Resume session').click();
+    await button(p, 'Return to connected file').click();
     await nav(p, 'Library').click();
-    await button(p.locator('table'), 'Kept example confirmation').waitFor();
+    await button(p.locator('table'), 'Kept recovery entry').waitFor();
     await close(context);
-    done('editable example cannot replace a retained library without explicit confirmation');
+    done('removed browser edit routes and cancelled picker preserve the retained library');
+  }
+
+  // Unsupported browsers remain useful for demo and recovery, never normal edits.
+  {
+    const { p, context } = await makePage({ supported: false });
+    await button(p, 'Try demo').waitFor();
+    assert.equal(await button(p, 'Open existing file').isDisabled(), true);
+    assert.equal(await button(p, 'Create new file').isDisabled(), true);
+    assert.equal(await button(p, 'Import JSON copy').count(), 0);
+    assert.equal(await button(p, 'Load example library').count(), 0);
+    await button(p, 'Try demo').click();
+    await checkDemo(p);
+    await nav(p, 'Library').click();
+    await checkGeometry(p, 'unsupported demo');
+    await button(p, 'Exit demo').click();
+    assert.equal(await button(p, 'Open existing file').isDisabled(), true);
+    await close(context);
+    done('unsupported browser has read-only demo but no editable browser fallback');
   }
 
   // Active filter count and values remain visible after closing disclosure.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await nav(p, 'Library').click();
     await heading(p, 'Library').waitFor();
     assert.equal(await p.getByLabel('Priority', { exact: true }).count(), 0);
@@ -561,7 +588,7 @@ try {
   // Game editor: disclosure keeps data, Software normalization only saved when intended.
   {
     const { p, context } = await makePage();
-    await loadExample(p);
+    await openExample(p);
     await button(p, 'Add Game').click();
     const form = dialog(p);
     assert.equal(await form.locator('#game-form-price').count(), 0);
@@ -590,7 +617,7 @@ try {
     assert.equal(await form.locator('#game-form-priority').inputValue(), 'P1 — Must Play');
     await form.getByRole('button', { name: /Optional AI Tags/ }).click();
     await button(form, 'Add Game').click();
-    await waitDraft(p);
+    await waitSaved(p);
     const saved = (await activeRecord(p)).data.games.find((g) => g.name === 'UX synthetic');
     assert.equal(saved.boughtPrice, 125000);
     assert.equal(saved.gameStore, 'EGS');
@@ -601,7 +628,7 @@ try {
     await button(p.locator('table'), 'UX synthetic').click();
     await dialog(p).locator('#game-form-status').selectOption('N/A — Software');
     await button(dialog(p), 'Save Changes').click();
-    await waitDraft(p);
+    await waitSaved(p);
     const software = (await activeRecord(p)).data.games.find((g) => g.name === 'UX synthetic');
     assert.equal(software.boughtPrice, saved.boughtPrice);
     assert.equal(software.myRating, 'N/A — Software');
@@ -611,7 +638,7 @@ try {
     await button(p, 'Settings').click();
     await p.locator('#gimerra-currency-select').selectOption('USD');
     await p.keyboard.press('Escape');
-    await waitDraft(p);
+    await waitSaved(p);
     assert.equal(
       (await activeRecord(p)).data.games.find((g) => g.name === 'UX synthetic').boughtPrice,
       saved.boughtPrice
@@ -626,23 +653,15 @@ try {
     const precise = structuredClone(fixture);
     precise.games[0].boughtPrice = 123.456789;
     precise.games[1].boughtPrice = 0;
-    const chooser = p.waitForEvent('filechooser');
-    await button(p, 'Import JSON copy').click();
-    await (
-      await chooser
-    ).setFiles({
-      name: 'precision.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(precise)),
-    });
-    await waitDraft(p);
+    await openFile(p, precise);
+    await waitSaved(p);
     await nav(p, 'Library').click();
     await button(p.locator('table'), precise.games[0].name).click();
     const form = dialog(p);
     await form.getByRole('button', { name: /Purchase details/ }).click();
     await form.locator('#game-form-name').fill('Renamed precise price');
     await button(form, 'Save Changes').click();
-    await waitDraft(p);
+    await waitSaved(p);
     let record = await activeRecord(p);
     assert.equal(record.data.games[0].boughtPrice, 123.456789);
     assert.equal(record.data.games[1].boughtPrice, 0);
@@ -669,16 +688,8 @@ try {
   {
     const { p, context } = await makePage();
     const empty = { ...fixture, games: [] };
-    const chooser = p.waitForEvent('filechooser');
-    await button(p, 'Import JSON copy').click();
-    await (
-      await chooser
-    ).setFiles({
-      name: 'empty.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(empty)),
-    });
-    await waitDraft(p);
+    await openFile(p, empty);
+    await waitSaved(p);
     await p.getByText('Add a playable game to see completion.', { exact: true }).waitFor();
     assert.equal(await p.locator('main meter').count(), 0);
     await button(p, 'Add your first game').click();
@@ -708,8 +719,8 @@ try {
         await nav(p, english ? 'Insights' : 'Wawasan').click();
         await checkGeometry(p, tag + ' demo insights');
         await button(p, english ? 'Exit demo' : 'Keluar dari demo').click();
-        await button(p, english ? 'Load example library' : 'Muat pustaka contoh').click();
-        await waitDraft(p);
+        await openFile(p, fixture, lang);
+        await waitSaved(p);
         await checkGeometry(p, tag + ' live overview');
         await nav(p, english ? 'Library' : 'Pustaka').click();
         await checkGeometry(p, tag + ' live library');

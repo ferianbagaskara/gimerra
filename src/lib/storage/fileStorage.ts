@@ -111,6 +111,8 @@ export type LoadWorkingCopyResult =
 export interface WriteToFileOptions {
   expectedSnapshot?: DiskSnapshot | null;
   requireEmptyBaseline?: boolean;
+  recoveryRawText?: string;
+  verifyOwnership?: () => Promise<void>;
   forceOverwrite?: boolean;
   requestPermission?: boolean;
 }
@@ -1030,62 +1032,6 @@ export function clearDraftFromLocalStorage(): void {
   clearWorkingCopy();
 }
 
-function openJsonFileViaInput(): Promise<OpenedJsonResult | null> {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.className = 'sr-only';
-
-    let settled = false;
-    const cleanup = () => {
-      if (input.parentNode) {
-        input.parentNode.removeChild(input);
-      }
-    };
-
-    input.addEventListener('change', async () => {
-      settled = true;
-      const file = input.files?.[0];
-      cleanup();
-      if (!file) {
-        resolve(null);
-        return;
-      }
-      try {
-        const rawText = await readFileTextStrictUtf8(file);
-        const { data, migratedFrom, warnings } = parseAndMigrateGimerraDocument(rawText);
-        resolve({
-          data,
-          fileName: file.name || 'gimerra-data.json',
-          handle: null,
-          snapshot: createDiskSnapshot(file, rawText),
-          migratedFrom,
-          warnings,
-          rawText,
-        });
-      } catch (err) {
-        reject(err instanceof Error ? err : new Error('Failed to parse JSON file.'));
-      }
-    });
-
-    input.addEventListener('cancel', () => {
-      if (!settled) {
-        settled = true;
-        cleanup();
-        resolve(null);
-      }
-    });
-
-    document.body.appendChild(input);
-    input.click();
-  });
-}
-
-export function importJsonCopyViaInput(): Promise<OpenedJsonResult | null> {
-  return openJsonFileViaInput();
-}
-
 export async function openJsonFile(): Promise<OpenedJsonResult | null> {
   if (isFileSystemAccessSupported()) {
     const win = getFsaWindow();
@@ -1095,6 +1041,7 @@ export async function openJsonFile(): Promise<OpenedJsonResult | null> {
         types: JSON_PICKER_TYPES,
       });
       if (!handle) return null;
+      await requireFileWritePermission(handle, true);
       const file = await handle.getFile();
       const rawText = await readFileTextStrictUtf8(file);
       const { data, migratedFrom, warnings } = parseAndMigrateGimerraDocument(rawText);
@@ -1113,7 +1060,7 @@ export async function openJsonFile(): Promise<OpenedJsonResult | null> {
     }
   }
 
-  return openJsonFileViaInput();
+  throw new Error('Direct file access is unavailable. Use a supported desktop browser to edit. The read-only demo and recovery downloads remain available.');
 }
 
 export async function readFromFileHandle(handle: FsaFileHandle): Promise<{
@@ -1213,24 +1160,29 @@ async function verifyBaselineUnchanged(
   }
 }
 
+export async function verifyOpenedFileStillCurrent(handle: FsaFileHandle, snapshot: DiskSnapshot): Promise<void> {
+  await requireFileWritePermission(handle);
+  await verifyBaselineUnchanged(handle, snapshot, 'pre-write');
+}
+
+export async function requireFileWritePermission(handle: FsaFileHandle, request = false): Promise<void> {
+  if (typeof handle.createWritable !== 'function') throw new Error('This file cannot be edited. Open it in a supported desktop browser.');
+  if (typeof handle.queryPermission !== 'function') throw new Error('File write permission cannot be checked. Reopen the file in a supported browser.');
+  let permission = await handle.queryPermission({ mode: 'readwrite' });
+  if (permission !== 'granted' && request && handle.requestPermission) {
+    permission = await handle.requestPermission({ mode: 'readwrite' });
+  }
+  if (permission !== 'granted') throw new PermissionLostError(permission === 'denied' ? 'denied' : 'prompt');
+}
+
 export async function writeToFileHandle(
   handle: FsaFileHandle,
   data: GimerraDataFile,
   options: WriteToFileOptions = {}
 ): Promise<DiskSnapshot> {
-  if (typeof handle.queryPermission === 'function') {
-    let state = await handle.queryPermission({ mode: 'readwrite' });
-    if (
-      state !== 'granted' &&
-      options.requestPermission &&
-      typeof handle.requestPermission === 'function'
-    ) {
-      state = await handle.requestPermission({ mode: 'readwrite' });
-    }
-    if (state !== 'granted') {
-      throw new PermissionLostError(state === 'denied' ? 'denied' : 'prompt');
-    }
-  }
+  await requireFileWritePermission(handle, options.requestPermission);
+
+  await options.verifyOwnership?.();
 
   // Fail closed on baseline reread errors and check empty/exact raw baseline before opening stream.
   if (options.requireEmptyBaseline) {
@@ -1239,11 +1191,17 @@ export async function writeToFileHandle(
     await verifyBaselineUnchanged(handle, options.expectedSnapshot, 'pre-write');
   }
 
-  const serialized = `${JSON.stringify(data, null, 2)}\n`;
+  if (options.recoveryRawText !== undefined) {
+    if (!options.requireEmptyBaseline) throw new Error('Raw recovery may only be saved to a new empty file.');
+    parseAndMigrateGimerraDocument(options.recoveryRawText);
+  }
+  const serialized = options.recoveryRawText ?? `${JSON.stringify(data, null, 2)}\n`;
   let writable: FsaWritableFileStream | null = null;
   try {
     writable = await handle.createWritable({ keepExistingData: false });
     await writable.write(serialized);
+
+    await options.verifyOwnership?.();
 
     // Re-check empty target or exact raw baseline immediately before committing the staged write.
     if (options.requireEmptyBaseline) {
@@ -1252,6 +1210,7 @@ export async function writeToFileHandle(
       await verifyBaselineUnchanged(handle, options.expectedSnapshot, 'pre-close');
     }
 
+    await options.verifyOwnership?.();
     await writable.close();
   } catch (err) {
     if (writable && typeof writable.abort === 'function') {
@@ -1302,13 +1261,12 @@ export async function writeToFileHandle(
 }
 
 export async function createNewJsonFile(
-  initialData: GimerraDataFile = createEmptyDataFile()
+  initialData: GimerraDataFile = createEmptyDataFile(),
+  recoveryRawText?: string
 ): Promise<OpenedJsonResult | null> {
-  const fresh: GimerraDataFile = {
-    ...initialData,
-    exportedAt: new Date().toISOString(),
-  };
-  const rawText = `${JSON.stringify(fresh, null, 2)}\n`;
+  // Keep exact identity when saving an existing recovery document to a new file.
+  const fresh: GimerraDataFile = initialData;
+  const rawText = recoveryRawText ?? `${JSON.stringify(fresh, null, 2)}\n`;
 
   if (isFileSystemAccessSupported()) {
     const win = getFsaWindow();
@@ -1321,6 +1279,7 @@ export async function createNewJsonFile(
       // Refuse to overwrite non-empty targets before write AND through commit, with readback verification.
       const snapshot = await writeToFileHandle(handle, fresh, {
         requireEmptyBaseline: true,
+        recoveryRawText,
         requestPermission: true,
       });
       return {
@@ -1338,15 +1297,7 @@ export async function createNewJsonFile(
     }
   }
 
-  return {
-    data: fresh,
-    fileName: 'gimerra-data.json',
-    handle: null,
-    snapshot: null,
-    migratedFrom: null,
-    warnings: [],
-    rawText,
-  };
+  throw new Error('Direct file access is unavailable. Use a supported desktop browser to create or edit a file.');
 }
 
 export function downloadRawRecoveryFile(rawText: string, fileName = 'gimerra-recovery.json'): void {

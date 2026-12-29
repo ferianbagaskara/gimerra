@@ -15,9 +15,6 @@ export interface I18nStrings {
   demoStorageError: string;
   demoExitError: string;
   demoHint: string;
-  editableExampleHint: string;
-  replaceExampleHint: string;
-  confirmLoadExample: string;
   temporaryCopy: string;
   temporaryCopyDetail: string;
   browserCopyDetail: string;
@@ -89,8 +86,6 @@ export interface I18nStrings {
   welcomeSubtitle: string;
   openFile: string;
   createNewFile: string;
-  importJsonCopy: string;
-  loadExample: string;
   loadingLibrary: string;
   resumeSessionTitle: string;
   resumeSessionAction: string;
@@ -297,6 +292,8 @@ export interface I18nStrings {
   aiSyncRevisionLabel: string;
   reloadLocalCopy: string;
   idbConflictTitle: string;
+  saveRecoveryFile: string;
+  downloadRecovery: string;
   errorBoundaryTitle: string;
   errorBoundaryDesc: string;
   tryAgain: string;
@@ -307,25 +304,24 @@ export interface I18nStrings {
 
 export const TRANSLATIONS: Record<Language, I18nStrings> = {
   en: {
+    saveRecoveryFile: "Save recovery to new file",
+    downloadRecovery: "Download recovery JSON",
     tryDemo: "Try demo",
     demoTitle: "Read-only demo",
     demoDescription: "Explore a sample library. Your own library and files stay unchanged.",
     exitDemo: "Exit demo",
     demoBlocked: "Finish saving or recovering your own library before trying the demo. Resume your session and download a backup if needed.",
-    demoStorageError: "The demo could not be started safely in this browser. You can still use the editable example.",
+    demoStorageError: "The demo could not be started safely in this browser. Your recovery data is unchanged.",
     demoExitError: "The demo could not exit safely. Close this tab to leave it.",
     demoHint: "Preview the app without opening, creating or changing your own file.",
-    editableExampleHint: "Load a separate, editable sample as your current browser library.",
-    replaceExampleHint: "This switches the current browser library to the editable example. Download a backup of the existing copy first.",
-    confirmLoadExample: "Load editable example",
     temporaryCopy: "Temporary copy",
     temporaryCopyDetail: "Not saved in browser. Download a backup before closing.",
-    browserCopyDetail: "Saved in this browser, not to a JSON file. Download a backup to keep it.",
-    linkedCopyDetail: "Browser copy saved. Linked file still needs saving.",
-    diskCopyDetail: "Your linked JSON file is saved.",
+    browserCopyDetail: "Recovery only, not saved to your file. Reconnect the original file or save recovery to a new file before editing.",
+    linkedCopyDetail: "Changes are not saved to your file. Editing is paused until a verified file save.",
+    diskCopyDetail: "Your JSON file was saved and verified. Cloud-folder syncing is separate.",
     browserCopyUnavailable: "Browser copy could not be saved safely. Check the recovery message or download a backup.",
     savingFileDetail: "Saving your changes…",
-    retainedCopyDetail: "Your current library is kept in this browser.",
+    retainedCopyDetail: "Recovery only. Open your current file to reconnect, or save this recovery to a new file. Do not replace newer data from another device.",
     moreFilters: "More filters",
     activeFilters: "Active filters",
     missingDetails: "Missing game details",
@@ -350,9 +346,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     primaryNav: 'Primary navigation',
 
     saved: 'Saved',
-    savedToDisk: 'Saved to disk',
-    localDraft: 'Saved in browser',
-    browserCopy: 'Browser copy',
+    savedToDisk: 'Saved to file',
+    localDraft: 'Recovery copy',
+    browserCopy: 'Recovery copy',
     saving: 'Saving...',
     unsaved: 'Unsaved',
     unsavedChanges: 'Unsaved changes',
@@ -364,7 +360,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     settings: 'Settings',
 
     autoSavingDisk: 'Auto-saving to disk',
-    localDraftMode: 'Local browser draft',
+    localDraftMode: 'Recovery only',
     downloadBackup: 'Download backup JSON',
     aiSync: 'AI Sync (Prompt & Merge)',
     closeSwitchFile: 'Close / Switch file',
@@ -382,19 +378,17 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     welcomeTitle: 'Your game library',
     welcomeSubtitle:
       'Track your game collection, what you want to play and what you enjoy. Your library stays on your device.',
-    openFile: 'Open gimerra-data.json',
+    openFile: 'Open existing file',
     createNewFile: 'Create new file',
-    importJsonCopy: 'Import JSON copy',
-    loadExample: 'Load example library',
     loadingLibrary: 'Loading your local library...',
-    resumeSessionTitle: 'Saved working copy available',
-    resumeSessionAction: 'Resume session',
-    discardLocalCopy: 'Discard local copy',
+    resumeSessionTitle: 'Recovery copy available',
+    resumeSessionAction: 'Return to connected file',
+    discardLocalCopy: 'Discard recovery copy',
     confirmDiscardLocalCopy: 'Confirm discard',
-    localFirstNote: 'No account needed. You control your library and its JSON backups.',
-    fsaSupportedNote: 'This browser can save directly to a linked JSON file.',
+    localFirstNote: 'No account or automatic device sync. Use the same cloud-synced file and wait for syncing to finish, or transfer the latest JSON to your other device.',
+    fsaSupportedNote: 'Open or create a file to edit. Changes save directly to that file; browser storage is emergency recovery only.',
     fallbackStorageNote:
-      'Use a browser copy and download JSON backups to keep your library safe.',
+      'Editing needs a browser with direct file access, such as desktop Chrome or Edge. You can still try the read-only demo or download recovery JSON.',
     invalidFileError: 'Could not read that JSON file. Check that it matches the Gimerra v1 format.',
 
     vocabTitle: 'Vocabulary Manager',
@@ -559,10 +553,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
       'The JSON file on disk changed outside Gimerra. Your local edits are safe in memory/draft. Choose whether to reload from disk or overwrite it.',
     keepMineOverwrite: 'Overwrite with my copy',
     reloadFromDisk: 'Reload from disk',
-    downloadMyCopy: 'Download my copy',
+    downloadMyCopy: 'Download recovery JSON',
     permissionLostTitle: 'Disk write permission required',
     permissionLostDesc:
-      'Browser permission to write to your JSON file is no longer granted. Your changes remain in your local draft.',
+      'File write access is disconnected. Editing is paused. Retry with permission or download recovery JSON before closing.',
     retrySave: 'Retry save to disk',
     reauthorizeSave: 'Re-authorize & save',
     migrationNoticeTitle: 'Library migrated safely',
@@ -576,16 +570,16 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     safeCloseUnsavedDesc:
       'You have changes that have not finished saving to disk. Download a backup or retry saving before continuing.',
     safeCloseLocalDraftDesc:
-      'Your current library is stored only as a local browser working copy (not yet saved to a disk file). Keep it locally to resume later, or download a backup first.',
+      'This recovery is not saved to your file. Download recovery JSON or save to a new file. It cannot be edited until a file is connected.',
     safeCloseConflictDesc:
       'This file has an unresolved external conflict. Download your copy before closing or switching so you do not lose edits.',
-    keepCopyAndSwitch: 'Keep copy & switch',
+    keepCopyAndSwitch: 'Keep recovery & switch',
     discardAndContinue: 'Discard & continue',
     discardAndClose: 'Discard copy & close',
-    savedToDiskToast: 'Saved to disk.',
-    backupDownloadedToast: 'Backup JSON downloaded.',
+    savedToDiskToast: 'Saved to file.',
+    backupDownloadedToast: 'Download requested. Keep the JSON safe; this does not update your linked file.',
     aiSyncAppliedToast: 'Approved AI Sync fills applied.',
-    sessionRetainedToast: 'Working copy kept locally for safe resume.',
+    sessionRetainedToast: 'Recovery retained. Reconnect or save to a file before editing.',
     aiSyncStaleWarning:
       'The library or pending export changed. Use the current export or start a new one.',
     aiSyncLoading: 'Preparing export…',
@@ -606,28 +600,27 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     technicalDetails: 'Technical details',
     diskUnsavedBanner: 'Changes could not be saved to disk yet.',
     interruptedSaveNotice:
-      'Recovered your local draft from an interrupted save. Re-open your disk file or download a backup to keep it in sync.',
+      'An interrupted file save was recovered. Editing is paused. Save recovery to a new file or download recovery JSON; no file was updated automatically.',
   },
   id: {
+    saveRecoveryFile: "Simpan pemulihan ke file baru",
+    downloadRecovery: "Unduh JSON pemulihan",
     tryDemo: "Coba demo",
     demoTitle: "Demo baca-saja",
     demoDescription: "Jelajahi pustaka contoh. Pustaka dan file Anda tidak berubah.",
     exitDemo: "Keluar dari demo",
     demoBlocked: "Selesaikan penyimpanan atau pemulihan pustaka sebelum mencoba demo. Lanjutkan sesi dan unduh cadangan jika perlu.",
-    demoStorageError: "Demo tidak dapat dibuka dengan aman di browser ini. Anda masih bisa menggunakan contoh yang dapat diedit.",
+    demoStorageError: "Demo tidak dapat dibuka dengan aman di browser ini. Data pemulihan Anda tidak berubah.",
     demoExitError: "Demo tidak dapat ditutup dengan aman. Tutup tab ini untuk keluar.",
     demoHint: "Lihat aplikasi tanpa membuka, membuat, atau mengubah file Anda.",
-    editableExampleHint: "Muat contoh yang dapat diedit sebagai pustaka browser aktif.",
-    replaceExampleHint: "Ini mengganti pustaka browser aktif dengan contoh yang dapat diedit. Unduh cadangan salinan sebelumnya terlebih dahulu.",
-    confirmLoadExample: "Muat contoh yang dapat diedit",
     temporaryCopy: "Salinan sementara",
     temporaryCopyDetail: "Belum tersimpan di browser. Unduh cadangan sebelum menutup.",
-    browserCopyDetail: "Tersimpan di browser ini, bukan ke file JSON. Unduh cadangan untuk menyimpannya.",
-    linkedCopyDetail: "Salinan browser tersimpan. File terkait masih perlu disimpan.",
+    browserCopyDetail: "Hanya untuk pemulihan, belum tersimpan ke file. Hubungkan file atau simpan pemulihan ke file baru sebelum mengedit.",
+    linkedCopyDetail: "Perubahan belum tersimpan ke file. Pengeditan dijeda sampai penyimpanan terverifikasi.",
     diskCopyDetail: "File JSON terkait Anda sudah tersimpan.",
     browserCopyUnavailable: "Salinan browser tidak dapat disimpan dengan aman. Lihat pesan pemulihan atau unduh cadangan.",
     savingFileDetail: "Menyimpan perubahan Anda…",
-    retainedCopyDetail: "Pustaka aktif Anda disimpan di browser ini.",
+    retainedCopyDetail: "Hanya untuk pemulihan. Buka file terbaru untuk menghubungkan, atau simpan pemulihan ke file baru. Jangan menimpa data yang lebih baru.",
     moreFilters: "Filter lainnya",
     activeFilters: "Filter aktif",
     missingDetails: "Detail game belum lengkap",
@@ -652,9 +645,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     primaryNav: 'Navigasi utama',
 
     saved: 'Tersimpan',
-    savedToDisk: 'Tersimpan di disk',
-    localDraft: 'Tersimpan di browser',
-    browserCopy: 'Salinan browser',
+    savedToDisk: 'Tersimpan ke file',
+    localDraft: 'Salinan pemulihan',
+    browserCopy: 'Salinan pemulihan',
     saving: 'Menyimpan...',
     unsaved: 'Belum simpan',
     unsavedChanges: 'Perubahan belum disimpan',
@@ -684,19 +677,17 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     welcomeTitle: 'Pustaka game Anda',
     welcomeSubtitle:
       'Catat koleksi game, rencana bermain, dan game yang Anda sukai. Pustaka tetap berada di perangkat Anda.',
-    openFile: 'Buka gimerra-data.json',
+    openFile: 'Buka file yang ada',
     createNewFile: 'Buat file baru',
-    importJsonCopy: 'Impor salinan JSON',
-    loadExample: 'Muat pustaka contoh',
     loadingLibrary: 'Memuat pustaka lokal Anda...',
-    resumeSessionTitle: 'Salinan kerja tersimpan tersedia',
-    resumeSessionAction: 'Lanjutkan sesi',
+    resumeSessionTitle: 'Salinan pemulihan tersedia',
+    resumeSessionAction: 'Kembali ke file terhubung',
     discardLocalCopy: 'Buang salinan lokal',
     confirmDiscardLocalCopy: 'Konfirmasi buang',
-    localFirstNote: 'Tanpa akun. Anda mengelola pustaka dan cadangan JSON Anda sendiri.',
-    fsaSupportedNote: 'Browser ini dapat menyimpan langsung ke file JSON terkait.',
+    localFirstNote: 'Tanpa akun atau sinkronisasi perangkat otomatis. Gunakan file yang sama dalam folder cloud dan tunggu sinkronisasi selesai, atau pindahkan JSON terbaru.',
+    fsaSupportedNote: 'Buka atau buat file untuk mengedit. Perubahan disimpan langsung ke file; penyimpanan browser hanya untuk pemulihan darurat.',
     fallbackStorageNote:
-      'Gunakan salinan browser dan unduh cadangan JSON agar pustaka tetap aman.',
+      'Untuk mengedit, gunakan browser dengan akses file langsung seperti Chrome atau Edge desktop. Demo hanya-baca dan unduh pemulihan tetap tersedia.',
     invalidFileError: 'Gagal membaca file JSON. Pastikan formatnya sesuai Gimerra v1.',
 
     vocabTitle: 'Kelola Kosakata',
@@ -864,7 +855,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     downloadMyCopy: 'Unduh versi saya',
     permissionLostTitle: 'Izin tulis disk diperlukan',
     permissionLostDesc:
-      'Izin browser untuk menulis ke file JSON Anda tidak lagi aktif. Perubahan Anda tetap aman di draf lokal.',
+      'Akses tulis ke file terputus. Pengeditan dijeda. Coba simpan dengan izin atau unduh JSON pemulihan sebelum menutup.',
     retrySave: 'Coba simpan lagi',
     reauthorizeSave: 'Beri izin & simpan',
     migrationNoticeTitle: 'Pustaka dimigrasi dengan aman',
@@ -878,16 +869,16 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     safeCloseUnsavedDesc:
       'Ada perubahan yang belum selesai disimpan ke disk. Unduh cadangan atau coba simpan lagi sebelum melanjutkan.',
     safeCloseLocalDraftDesc:
-      'Pustaka ini hanya tersimpan sebagai salinan kerja lokal browser (belum disimpan ke file disk). Simpan lokal agar bisa dilanjutkan, atau unduh cadangan terlebih dahulu.',
+      'Pemulihan ini belum tersimpan ke file. Unduh JSON pemulihan atau simpan ke file baru. Pengeditan hanya tersedia setelah file terhubung.',
     safeCloseConflictDesc:
       'File ini memiliki konflik eksternal yang belum diselesaikan. Unduh versi Anda sebelum menutup atau berpindah.',
-    keepCopyAndSwitch: 'Simpan salinan & ganti',
+    keepCopyAndSwitch: 'Simpan pemulihan & ganti',
     discardAndContinue: 'Buang & lanjutkan',
     discardAndClose: 'Buang salinan & tutup',
-    savedToDiskToast: 'Tersimpan di disk.',
-    backupDownloadedToast: 'Cadangan JSON diunduh.',
+    savedToDiskToast: 'Tersimpan ke file.',
+    backupDownloadedToast: 'Unduhan diminta. Ini tidak memperbarui file terkait Anda.',
     aiSyncAppliedToast: 'Isian Sinkron AI yang disetujui diterapkan.',
-    sessionRetainedToast: 'Salinan kerja disimpan lokal agar aman dilanjutkan.',
+    sessionRetainedToast: 'Pemulihan disimpan. Hubungkan atau simpan ke file sebelum mengedit.',
     aiSyncStaleWarning:
       'Pustaka atau ekspor tertunda berubah. Gunakan ekspor saat ini atau mulai ekspor baru.',
     aiSyncLoading: 'Menyiapkan ekspor…',
