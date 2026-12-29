@@ -17,14 +17,17 @@
 7. **Read-only Demo & Comfort:** Preview uses independent sample state and the same read-only views, never opens or mutates real working copies or pending AI exports. Preserve the live unload guard in a same-tab preview; no live hook on a refreshed demo. Reject entry until file/AI/storage operations and unresolved recovery settle. Provide no editable browser-only sample or import fallback. Optional disclosure keeps user values and active filter summary; exact current verified durability decides truthful file labels.
 
 
+For Library quick edits, follow `DESIGN.md` → **Library quick edits**. Patch only the selected field through `updateGame`; retain the shared verified file pipeline and Software conversion review.
+
 ## Verification Scripts
 - `npm run typecheck` — Checks `tsconfig.app.json` and `tsconfig.node.json` directly (never references-only root config).
 - `npm run lint` — Runs ESLint flat config (`eslint.config.js`).
-- `npm test` — Runs Vitest unit tests (`currencyInput`, `diffEngine`, `reliability`).
+- `npm test` — Runs Vitest unit tests (including currency/inline-price validation, diff engine, and reliability).
 - `npm run check:json` — Validates `example-gimerra-data.json` (including duplicate keys & IDs).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.
 - `npm run test:browser` — Runs Playwright Chromium regression suites (original browser checks, resumable AI Sync, and `scripts/ux-comfort.mjs`).
+- `npm run test:library-inline` — Focused Library quick-edit file-byte, invalid-input, recovery, privacy, keyboard, mobile, and demo checks (also in `test:browser`).
 - `npm run test:ux` — Runs focused comfort and isolated-demo checks against the production bundle.
 
 ## Antigravity Skills Map (`.agents/skills/`)

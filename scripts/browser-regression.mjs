@@ -306,10 +306,8 @@ async function runSuite() {
       const table = document.querySelector('table');
       const caption = table?.querySelector('caption');
       const roleButtonTrs = table ? table.querySelectorAll('tr[role="button"]').length : -1;
-      const rowHeaderButtons = table ? table.querySelectorAll('tbody th[scope="row"] button').length : 0;
-      const ratingBadge = Array.from(document.querySelectorAll('table span')).find(
-        (s) => s.textContent?.trim() === 'S'
-      );
+      const rowHeaderButtons = table ? table.querySelectorAll('tbody button[aria-label^="Edit "]').length : 0;
+      const ratingBadge = document.querySelector('table select[aria-label^="Rating: "]');
       return {
         hasAriaCurrent: activeNav?.textContent?.trim() === 'Library',
         hasEyeAriaPressed: Boolean(eye),
@@ -317,17 +315,18 @@ async function runSuite() {
         roleButtonTrs,
         rowHeaderButtons,
         ratingInk: ratingBadge ? getComputedStyle(ratingBadge).color : null,
+        tableInk: table ? getComputedStyle(table).color : null,
       };
     });
     assert(a11yChecks.hasAriaCurrent, 'Active nav tab has aria-current="page"');
     assert(a11yChecks.hasEyeAriaPressed, 'Eye toggle has aria-pressed');
     assert(a11yChecks.hasCaption, 'Library table has <caption>');
     assert(a11yChecks.roleButtonTrs === 0, 'Library table has zero <tr role="button">');
-    assert(a11yChecks.rowHeaderButtons >= 1, 'Library rows use real <button> inside <th scope="row">');
-    assert(a11yChecks.ratingInk === 'rgb(17, 17, 17)', 'Bright rating pill uses #111111 ink');
+    assert(a11yChecks.rowHeaderButtons >= 1, 'Library rows use explicit real Edit buttons beside native row headers');
+    assert(a11yChecks.ratingInk === a11yChecks.tableInk, 'Neutral inline rating select uses the theme ink color');
 
-    // Open Edit Game via keyboard Enter on <th scope="row"><button>
-    const firstRowBtn = page.locator('table tbody th[scope="row"] button').first();
+    // Open Edit Game via keyboard Enter on the explicit Edit button
+    const firstRowBtn = page.locator('table tbody button[aria-label^="Edit "]').first();
     await firstRowBtn.focus();
     await page.keyboard.press('Enter');
     await page.getByRole('dialog', { name: 'Edit Game' }).waitFor();
@@ -336,7 +335,7 @@ async function runSuite() {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(80);
     const restoredToRow = await page.evaluate(
-      () => document.activeElement?.closest('th[scope="row"]') !== null
+      () => document.activeElement?.matches('table tbody button[aria-label^="Edit "]') === true
     );
     assert(restoredToRow, 'GameFormModal restores focus to trigger button on Escape');
 

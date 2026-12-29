@@ -71,3 +71,8 @@ Reachable from File menu → `AI Sync (Prompt & Merge)`, Overview's `Needs AI Fi
 - Every mutation requires a verified current file session. Saving, failed permission, disk mismatch, unverified recovery and cross-tab conflict pause mutation controls and store actions.
 - Recovery download keeps captured raw bytes and does not clear unsaved status. Save recovery uses a new empty target with exact readback, leaving original/previous/legacy recovery retained. Different dirty recovery and file content cannot silently replace one another.
 - AI approval remains explicit. Its guarded recovery transaction and exact file write must both verify before success. If disk save fails after recovery commit, report recoverable unsaved changes, not successful apply.
+
+## Library inline editing
+Users can update existing status, personal rating and store from the Library without opening the full form. Price editing requires Save/Cancel, retains exact imported numbers when unchanged, rejects invalid or unsafe amounts, and follows the full form's blank=0 convention. Switching to/from Software still opens Edit because it changes additional game fields. Keep the full Edit action for all details, with matching Erra icon+text placement on desktop/mobile.
+
+All commits use the existing verified linked-file path. Pending, dirty, disconnected and conflicted sessions block further mutations; failed saves retain recovery. Hidden prices remain concealed, and demo remains read-only. No schema, AI contract, or storage format changes.

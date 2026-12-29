@@ -1,5 +1,16 @@
 # Gimerra — Progress Log
 
+## CI standardization (local implementation; publication pending)
+- Added the shared `CI / verify` gate for PRs to main, main pushes and manual checks; Pages upload/deploy is restricted to successful current-main push runs. Manual/PR runs cannot deploy; build token is read-only and deployments are serialized separately.
+- Pinned Node/npm, runner, action commits and lockfile Chromium selection; preserved all existing app-specific checks behind `npm run verify:ci`. See [CI contract](CI.md) for local setup, historical-build checks, limitations and maintainer-required branch protection.
+- Combined `npm run verify:ci` passes on Node 22.24.0/npm 10.9.9: 99 unit tests, JSON/anti-slop/typecheck/lint/build, 177 original browser assertions, 12 AI resume groups, 27 UX groups, 10 file-only groups and 21 inline Library groups using official Chromium headless shell 161.0.8219.4. Workflow event/permission/rerun tests pass; actionlint passes except its unsupported `queue: max` key, checked against current GitHub docs. Hosted Ubuntu/Pages execution remains pending; no remote publication or settings changed.
+
+
+## Inline Library editing
+- Status, rating and store use labeled native controls in rows and mobile cards. Prices require explicit Save/Cancel; untouched imported precision is retained and invalid/unsafe amounts are rejected. Software conversions still use the full editor for review. The visible pencil + Edit action follows the shared Erra layout and 44px touch targets.
+- Changes patch only the selected field through the existing verified-file path. Pending/failed/conflicted saves block more edits, recovery remains intact, hidden prices stay masked, and demo remains read-only. No schema, AI contract, storage adapter or dependency changes.
+- Focused browser checks cover file bytes, no-ops, validation, keyboard/focus, failed and delayed saves, eight viewport/theme layouts, Indonesian pricing, real OPFS handles, external conflicts and demo isolation. Physical OS pickers, other browser engines and multi-device cloud sync remain manual checks.
+
 ## File-only editing update (supersedes browser-copy entry behavior below)
 - Editing requires native Create new file/Open existing file with checkable read/write permission. Removed editable browser samples, input-copy import and detached draft resume. Unsupported browsers retain read-only demo and recovery export.
 - Refresh reconnects the actual file; retained browser content is recovery-only. Preserve captured raw bytes, previous and legacy originals. Recovery save-as uses a new empty target and exact readback. Downloads do not clear unsaved state or update the original file.

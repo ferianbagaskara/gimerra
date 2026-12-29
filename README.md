@@ -7,7 +7,7 @@ Gimerra is a private, local-first game library tracker for your backlog, ratings
 ## What You Can Track
 
 - **Overview:** Your playable library count, completion rate, unplayed backlog value, and games missing optional details — plus **Currently Playing** (with quick status updates), **Up Next — Must Play** (`P1 — Must Play` games with one-click **Start Playing**), and **Replay Later**.
-- **Library:** Your full catalog with search, sorting, and filters for Status, Priority (`P1`–`P5`), Rating (`S`–`D`), Experience, Category, Store, and **Unanalyzed** games.
+- **Library:** Change status, rating and store directly in the table or mobile cards. Click a price to edit it, then **Save** (or Enter) or **Cancel** (or Escape). Software conversions still use **Edit** because they reset game-only details. Your full catalog with search, sorting, and filters for Status, Priority (`P1`–`P5`), Rating (`S`–`D`), Experience, Category, Store, and **Unanalyzed** games.
 - **Insights:** Total spent, average price (overall and paid average), zero-price games count, **Backlog Health**, **Spend by Status**, **Spend by Store**, and your **Taste Profile** (top experiences and categories from `S — Best` and `A — Great` games), with an **Exclude N/A — Software** toggle.
 
 ## How to Use
@@ -57,9 +57,13 @@ For technical details on IndexedDB working copies, `gimerra:*` browser storage, 
 If you want to run Gimerra on your own computer:
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run build
 ```
 
 For full typecheck, lint, unit test, anti-slop, JSON validation, and browser regression commands (`npm run test:browser`), see [Storage, Recovery & Reliability](docs/STORAGE_AND_RECOVERY.md#verification-scripts).
+
+## CI and releases
+
+The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer.
