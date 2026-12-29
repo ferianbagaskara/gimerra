@@ -2,6 +2,7 @@ import { useId, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronDown, Pencil } from 'lucide-react';
 import { formatPrice } from '../lib/defaults';
 import { getStrings } from '../lib/i18n';
+import { LIBRARY_DESKTOP_MEDIA_QUERY } from '../lib/responsive';
 import type { CurrencyCode, Language } from '../types/game';
 
 export const quickControl =
@@ -99,7 +100,7 @@ export function InlinePrice({ name, gameId, value, currency, lang, disabled, dra
             onChange={event => onChange(event.target.value)}
             onBlur={event => {
               // Responsive reflow moves this single draft to the other surface, not disk.
-              if (window.matchMedia('(min-width: 1024px)').matches !== desktop) return;
+              if (window.matchMedia(LIBRARY_DESKTOP_MEDIA_QUERY).matches !== desktop) return;
               const privacy = event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-gimerra-cancel-price]');
               onFinish(privacy ? 'privacy' : 'blur', event.currentTarget.closest<HTMLElement>('.gimerra-price-shell'));
             }}

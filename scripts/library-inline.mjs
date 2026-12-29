@@ -59,6 +59,13 @@ try {
     await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
     await priceButton(p).click(); await priceInput(p).fill('88'); await p.setViewportSize({ width: 390, height: 844 });
     await priceInput(p).waitFor(); assert.equal(await priceInput(p).inputValue(),'88','Responsive handoff preserves draft'); assert.equal(await raw(p), before, 'Resize alone does not save');
+    assert.equal(await p.locator('.gimerra-game-title').count(), 1, 'Mobile mounts no hidden desktop rows');
+    await p.setViewportSize({ width: 1440, height: 900 }); await priceInput(p).waitFor();
+    assert.equal(await priceInput(p).inputValue(),'88','Return to desktop preserves draft');
+    assert.equal(await p.locator('.gimerra-game-title').count(), 1, 'Desktop mounts no hidden mobile cards');
+    assert.equal(await raw(p), before, 'Repeated breakpoint crossings alone do not save');
+    await p.setViewportSize({ width: 390, height: 844 }); await priceInput(p).waitFor();
+    assert.equal(await priceInput(p).inputValue(),'88'); assert(await priceInput(p).evaluate(el => el === document.activeElement), 'Responsive transfer restores active price input');
     await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
     await priceButton(p).click(); await priceInput(p).fill('99');
     await button(p, 'Hide prices').click(); assert.equal(await raw(p), before, 'Privacy immediately cancels pointer draft before blur'); assert.equal(await priceButton(p).count(), 0); assert.equal(await priceInput(p).count(), 0); assert.equal(await p.locator('main').getByText(/12\.34567|12,35/).count(), 0);

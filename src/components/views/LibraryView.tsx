@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
 import { formatNumberForPriceInput } from '../../lib/currencyInput';
 import { parseInlinePrice } from '../../lib/inlinePrice';
+import { LIBRARY_DESKTOP_MEDIA_QUERY } from '../../lib/responsive';
 import { formatPrice, needsAiFill } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
@@ -114,6 +115,16 @@ function mergeOptions(base: string[], extra: string[]): string[] {
   return [...result, ...additions];
 }
 
+/** Locate the same enabled control after a responsive row remount. Match the
+ * stable game ID as well as the accessible name, including duplicate titles. */
+function resolveControl(root: HTMLElement | null, id: string, label: string | null): HTMLElement | null {
+  if (!label) return null;
+  const row = Array.from(root?.querySelectorAll<HTMLElement>('[data-library-game-id]') ?? [])
+    .find(element => element.dataset.libraryGameId === id);
+  return Array.from(row?.querySelectorAll<HTMLElement>('button[aria-label],select[aria-label],input[aria-label]') ?? [])
+    .find(element => element.getAttribute('aria-label') === label && !element.matches(':disabled')) ?? null;
+}
+
 export function LibraryView({
   games,
   vocabularies,
@@ -130,6 +141,7 @@ export function LibraryView({
   const t = getStrings(lang);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const libraryRoot = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>(ALL_VALUE);
   const [priorityFilter, setPriorityFilter] = useState<string>(ALL_VALUE);
@@ -146,8 +158,10 @@ export function LibraryView({
   const [priceDraft, setPriceDraft] = useState<PriceDraft | null>(null);
   const priceDraftRef = useRef<PriceDraft | null>(null);
   const finishingPrice = useRef(false);
-  const [desktopPrice, setDesktopPrice] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
-  const editedControl = useRef<{ id: string; element: HTMLElement } | null>(null);
+  const [desktopLayout, setDesktopLayout] = useState(() => window.matchMedia(LIBRARY_DESKTOP_MEDIA_QUERY).matches);
+  type ControlAnchor = { id: string; label: string };
+  const resizeFocus = useRef<ControlAnchor | null>(null);
+  const editedControl = useRef<{ id: string; element: HTMLElement; label: string | null } | null>(null);
   const setPriceSession = (next: PriceDraft | null) => {
     const hadDraft = priceDraftRef.current !== null;
     priceDraftRef.current = next;
@@ -155,8 +169,24 @@ export function LibraryView({
     if (hadDraft !== (next !== null)) onPriceDraftChange?.(next !== null);
   };
   useLayoutEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)');
-    const sync = () => setDesktopPrice(media.matches);
+    const media = window.matchMedia(LIBRARY_DESKTOP_MEDIA_QUERY);
+    let current = media.matches;
+    const sync = () => {
+      if (current !== media.matches) {
+        const active = document.activeElement;
+        // The active input in a price draft is handled by the new surface's
+        // autofocus. Preserve an ordinary focused row control by stable ID
+        // and accessible name before React replaces its presentation.
+        if (!priceDraftRef.current && active instanceof HTMLElement && libraryRoot.current?.contains(active) && active.matches('button,select,input') && !active.matches(':disabled')) {
+          const id = active.closest<HTMLElement>('[data-library-game-id]')?.dataset.libraryGameId;
+          const label = active.getAttribute('aria-label');
+          if (id && label) resizeFocus.current = { id, label };
+        }
+        current = media.matches;
+      }
+      setDesktopLayout(media.matches);
+    };
+    sync();
     if (typeof media.addEventListener === 'function') {
       media.addEventListener('change', sync);
       return () => media.removeEventListener('change', sync);
@@ -174,7 +204,7 @@ export function LibraryView({
   const controlsDisabled = editingDisabled || priceDraft !== null;
   const patchGame = (game: GameEntry, patch: InlineGamePatch, element: HTMLElement | null, restore = true): boolean => {
     if (editingDisabled || !onUpdateGame) return false;
-    if (restore && element) editedControl.current = { id: game.id, element };
+    if (restore && element) editedControl.current = { id: game.id, element, label: element.getAttribute('aria-label') ?? element.querySelector<HTMLElement>('button[aria-label],select[aria-label],input[aria-label]')?.getAttribute('aria-label') ?? null };
     const accepted = onUpdateGame(game.id, patch);
     if (!accepted && restore) editedControl.current = null;
     return accepted;
@@ -400,10 +430,27 @@ export function LibraryView({
       searchRef.current?.focus();
       editedControl.current = null;
     } else if (!editingDisabled) {
-      if (document.activeElement === document.body && edited.element.isConnected) (edited.element.matches('button,select,input') ? edited.element : edited.element.querySelector<HTMLElement>('button:not(:disabled), select:not(:disabled)'))?.focus();
+      if (document.activeElement === document.body) {
+        // A breakpoint crossing during a verified save may replace the old
+        // native control. Restore only if no other element now owns focus.
+        const connected = edited.element.isConnected
+          ? (edited.element.matches('button,select,input') ? edited.element : edited.element.querySelector<HTMLElement>('button:not(:disabled),select:not(:disabled)'))
+          : null;
+        const target = connected && !connected.matches(':disabled') ? connected : resolveControl(libraryRoot.current, edited.id, edited.label);
+        (target ?? searchRef.current)?.focus();
+      }
       editedControl.current = null;
     }
   }, [filteredGames, editingDisabled]);
+  useLayoutEffect(() => {
+    const anchor = resizeFocus.current;
+    if (!anchor) return;
+    resizeFocus.current = null;
+    if (document.activeElement !== document.body) return;
+    const target = resolveControl(libraryRoot.current, anchor.id, anchor.label);
+    if (target) target.focus();
+    else if (!editingDisabled && !priceDraftRef.current) searchRef.current?.focus();
+  }, [desktopLayout, editingDisabled]);
 
   const statusCell = (game: GameEntry) => !onUpdateGame ? <StatusPill status={game.backlogStatus} lang={lang} /> : (
     <LibrarySelect label={`${t.colStatus}: ${game.name}`} display={getBacklogStatusLabel(game.backlogStatus, lang)} disabled={controlsDisabled} value={game.backlogStatus} onChange={event => {
@@ -431,7 +478,7 @@ export function LibraryView({
   const priceCell = (game: GameEntry, surface: string) => {
     if (!onUpdateGame || hidePrices) return formatPrice(game.boughtPrice, currency, hidePrices);
     const desktop = surface === 'desktop';
-    const active = priceDraft?.id === game.id && desktop === desktopPrice;
+    const active = priceDraft?.id === game.id && desktop === desktopLayout;
     return (
       <InlinePrice name={game.name} gameId={game.id} value={game.boughtPrice} currency={currency} lang={lang} desktop={desktop}
         draft={active ? priceDraft : null} disabled={editingDisabled || (priceDraft !== null && !active)}
@@ -481,7 +528,7 @@ export function LibraryView({
   }
 
   return (
-    <div>
+    <div ref={libraryRoot}>
       <div className="mb-[var(--erra-layout-heading-gap)] flex items-center justify-between gap-3 lg:h-[var(--erra-typography-heading-line)]">
         <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
           {t.library}
@@ -705,8 +752,9 @@ export function LibraryView({
         </section>
       ) : (
         <>
-          {/* Give quick-edit values dedicated columns; group contextual game metadata. */}
-          <section className="mt-[var(--erra-layout-section-gap)] hidden overflow-hidden rounded-3xl border border-hairline bg-surface lg:block">
+          {/* Render only the current breakpoint presentation. Mounting both creates
+              a second set of native option trees and cards for every game. */}
+          {desktopLayout && <section className="mt-[var(--erra-layout-section-gap)] overflow-hidden rounded-3xl border border-hairline bg-surface">
             <div className="overflow-x-auto">
               <table className="w-full table-fixed border-collapse text-left">
                 <caption className="sr-only">{t.library}</caption>
@@ -732,7 +780,7 @@ export function LibraryView({
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {filteredGames.map(game => (
-                    <tr key={game.id} className="transition-colors hover:bg-subtle/60">
+                    <tr key={game.id} data-library-game-id={game.id} className="transition-colors hover:bg-subtle/60">
                       <th scope="row" className="px-5 py-3 align-middle text-ink">
                         <span className="gimerra-game-title block text-sm font-semibold [overflow-wrap:anywhere]">{game.name}</span>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-normal text-muted">
@@ -755,13 +803,14 @@ export function LibraryView({
                 </tbody>
               </table>
             </div>
-          </section>
+          </section>}
 
-          {/* Mobile cards */}
-          <div className="mt-[var(--erra-layout-section-gap)] space-y-[var(--erra-layout-section-gap)] lg:hidden">
+          {/* Mobile cards; the parent retains a price draft across layout changes. */}
+          {!desktopLayout && <div className="mt-[var(--erra-layout-section-gap)] space-y-[var(--erra-layout-section-gap)]">
             {filteredGames.map((game) => (
               <article
                 key={game.id}
+                data-library-game-id={game.id}
                 className="min-h-[56px] w-full min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] text-left"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -806,7 +855,7 @@ export function LibraryView({
                 )}
               </article>
             ))}
-          </div>
+          </div>}
         </>
       )}
     </div>

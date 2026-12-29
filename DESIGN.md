@@ -107,7 +107,7 @@ All `P1`–`P5` pills use `rounded-full border border-hairline bg-elevated` with
 - Read-only demo keeps plain values without editable controls. No per-cell saved claim: only the verified file status communicates success. If a filter removes a changed row, focus moves to search; otherwise preserve keyboard position.
 
 ## Library selected-value readability
-- The desktop Game cell groups title, priority, experience and category metadata; separate Status, Rating, Store, Price and Edit columns retain scanning and sorting/filtering. Table reflows to cards below 1024px. No clipped selected values, forced tiny labels, or whole-page horizontal scrolling.
+- The desktop Game cell groups title, priority, experience and category metadata; separate Status, Rating, Store, Price and Edit columns retain scanning and sorting/filtering. Table reflows to cards below Tailwind `lg` (64rem, 1024px at a 16px default browser font); use the identical media query in rendering, compact control CSS and price blur. Mount only the active presentation (not a hidden duplicate native-option tree). Resolve focus by stable game ID and control name and keep the parent-owned price draft during resize. No clipped selected values, forced tiny labels, or whole-page horizontal scrolling.
 - A real native select covers each quick-edit control and owns focus, accessible name, options and selection. Its visible value wraps next to a fixed chevron, so arbitrary long store names and enum labels remain fully readable. No custom popup or duplicate accessible control. The price trigger also wraps if needed, and the compact input plus error remains inside its cell. Focus/hover/disabled states and 44px touch targets remain meaningful.
 
 ## Scoped adoption exceptions / evidence (29 Dec 2026)

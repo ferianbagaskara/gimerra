@@ -66,4 +66,4 @@ For full typecheck, lint, unit test, anti-slop, JSON validation, and browser reg
 
 ## CI and releases
 
-The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer.
+The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer. See the [release checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), and [reliability evidence and device checklist](docs/RELIABILITY.md). `npm run benchmark:local` measures the built app with synthetic data; elapsed time is diagnostic, not a flaky CI threshold.

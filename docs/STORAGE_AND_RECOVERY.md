@@ -10,7 +10,7 @@ This document covers Gimerra's client-side persistence, IndexedDB working copies
 - **Download recovery JSON** exports the captured raw source, without restamping dates or clearing unsaved state. **Save recovery to new file** uses the captured valid raw bytes, requires an empty target through commit and exact post-write readback. Invalid/future-version sources retain raw export; no silent migration write.
 - IndexedDB remains a safety journal, not a second editable storage mode. Its `active`, `previous`, `recovery`, and legacy records remain preserved. A download request does not prove a file was saved and never authorizes clearing recovery.
 - Mutations pause during saves, on write failure, permission loss, or cross-tab ownership conflict. A failed AI write retains approved changes as unsaved recovery, with no success toast. Retry checks recovery ownership before writing. Confirmed overwrite compares the exact external bytes shown in the conflict; a further external change causes another conflict.
-- JSON files are not automatically synchronized by Gimerra. Use a cloud-synced folder and wait for sync, or transfer the latest JSON. Avoid simultaneous editing on multiple devices. Browser file APIs cannot make an external cloud service finish syncing or provide a cross-device lock.
+- JSON files are not automatically synchronized by Gimerra. Use a cloud-synced folder and wait for sync, or transfer the latest JSON. Avoid simultaneous editing on multiple devices. Browser file APIs cannot make an external cloud service finish syncing or provide a cross-device lock. A stale write is rejected when changed bytes are already visible locally, even at the same JSON revision. Concurrent/offline writes before a sync provider exposes those bytes can still diverge. See [RELIABILITY.md](RELIABILITY.md) for the sequential device handoff and recovery checklist.
 
 ## App-Scoped IndexedDB & Browser Keys
 
@@ -85,17 +85,11 @@ When linked to a disk file via the File System Access API:
 ## Verification Scripts
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
-npm run check:json
-npm run check:slop
-npm run build
-npm run test:browser
+npm run verify:ci
 ```
 
 ## Resumable AI Sync
-The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. After verified recovery commit, apply awaits exact linked-file write/readback and the matching metadata CAS before showing an applied notice; if a transaction committed but readback was superseded/unavailable, pause editing and explicitly reconnect the file. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export.
+The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. After verified recovery commit, apply awaits exact linked-file write/readback and the matching metadata CAS before showing an applied notice; if a transaction committed but readback was superseded/unavailable, pause editing and explicitly reconnect the file. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export. A pending AI-Sync export can resume in the same browser profile with its exact unchanged dataset; it is not a transferable library record. On a different device/browser profile, start a new export instead of applying an old response.
 
 ### Demo and truthful status
 **Try demo** never opens or changes a working copy, file handle or pending AI export. Its session-only marker restores the read-only preview on refresh; exit resumes normal library hydration. With a live library retained in the tab, the original unload guard remains installed. Pending actions, unresolved recovery and unverified drafts block demo entry. There is no editable sample or browser-copy entry path. File-backed status requires exact current revision, a live handle, verified disk bytes and matching recovery metadata. Temporary recovery must be downloaded before leaving. Demo never edits retained data.
