@@ -17,7 +17,7 @@ import type {
   PlayPriority,
 } from '../../types/game';
 import { PriorityBadge, RatingBadge, StatusPill } from '../TierBadge';
-import { InlinePrice, LibraryEditAction, quickControl } from '../LibraryQuickEdit';
+import { InlinePrice, LibraryEditAction, LibrarySelect } from '../LibraryQuickEdit';
 
 type InlineGamePatch = Partial<Pick<GameEntry, 'backlogStatus' | 'myRating' | 'gameStore' | 'boughtPrice'>>;
 
@@ -295,7 +295,7 @@ export function LibraryView({
   }, [filteredGames, editingDisabled]);
 
   const statusCell = (game: GameEntry) => !onUpdateGame ? <StatusPill status={game.backlogStatus} lang={lang} /> : (
-    <select className={quickControl} aria-label={`${t.colStatus}: ${game.name}`} disabled={controlsDisabled} value={game.backlogStatus} onChange={event => {
+    <LibrarySelect label={`${t.colStatus}: ${game.name}`} display={getBacklogStatusLabel(game.backlogStatus, lang)} disabled={controlsDisabled} value={game.backlogStatus} onChange={event => {
       const next = event.target.value as BacklogStatus;
       if (next === game.backlogStatus || controlsDisabled) return;
       if (next === 'N/A — Software' || game.backlogStatus === 'N/A — Software') {
@@ -303,19 +303,19 @@ export function LibraryView({
         onSelectGame?.(game);
       } else patchGame(game, { backlogStatus: next }, event.currentTarget);
     }}>
-      {BACKLOG_STATUSES.map(value => <option key={value} value={value}>{getBacklogStatusLabel(value, lang)}{value === 'N/A — Software' || game.backlogStatus === 'N/A — Software' ? ' · Edit…' : ''}</option>)}
-    </select>
+      {BACKLOG_STATUSES.map(value => <option key={value} value={value}>{getBacklogStatusLabel(value, lang)}{value !== game.backlogStatus && (value === 'N/A — Software' || game.backlogStatus === 'N/A — Software') ? ' · Edit…' : ''}</option>)}
+    </LibrarySelect>
   );
   const ratingCell = (game: GameEntry) => !onUpdateGame ? <RatingBadge rating={game.myRating} lang={lang} compact /> : (
-    <select className={quickControl} aria-label={`${t.colRating}: ${game.name}`} disabled={controlsDisabled || game.backlogStatus === 'N/A — Software'} value={game.myRating} onChange={event => {
+    <LibrarySelect label={`${t.colRating}: ${game.name}`} display={getMyRatingLabel(game.myRating, lang)} disabled={controlsDisabled || game.backlogStatus === 'N/A — Software'} value={game.myRating} onChange={event => {
       const next = event.target.value as MyRating;
       if (!controlsDisabled && next !== game.myRating && next !== 'N/A — Software') patchGame(game, { myRating: next }, event.currentTarget);
-    }}>{MY_RATINGS.map(value => <option key={value} value={value} disabled={value === 'N/A — Software'}>{getMyRatingLabel(value, lang)}</option>)}</select>
+    }}>{MY_RATINGS.map(value => <option key={value} value={value} disabled={value === 'N/A — Software'}>{getMyRatingLabel(value, lang)}</option>)}</LibrarySelect>
   );
-  const storeCell = (game: GameEntry) => !onUpdateGame ? game.gameStore : (
-    <select className={quickControl} aria-label={`${t.colStore}: ${game.name}`} disabled={controlsDisabled} value={game.gameStore} onChange={event => {
+  const storeCell = (game: GameEntry) => !onUpdateGame ? <span className="break-words [overflow-wrap:anywhere]">{game.gameStore}</span> : (
+    <LibrarySelect label={`${t.colStore}: ${game.name}`} display={game.gameStore} disabled={controlsDisabled} value={game.gameStore} onChange={event => {
       if (!controlsDisabled && event.target.value !== game.gameStore) patchGame(game, { gameStore: event.target.value }, event.currentTarget);
-    }}>{Array.from(new Set([game.gameStore, 'N/A', ...storeOptions])).map(value => <option key={value} value={value}>{value || '—'}</option>)}</select>
+    }}>{Array.from(new Set([game.gameStore, 'N/A', ...storeOptions])).map(value => <option key={value} value={value}>{value || '—'}</option>)}</LibrarySelect>
   );
   const priceCell = (game: GameEntry, surface: string) => !onUpdateGame || hidePrices ? formatPrice(game.boughtPrice, currency, hidePrices) : (
     <InlinePrice key={`${surface}:${game.id}:${priceReset}`} name={game.name} value={game.boughtPrice} currency={currency} lang={lang} disabled={editingDisabled || (priceDraft !== null && priceDraft !== `${surface}:${game.id}`)}
@@ -324,13 +324,13 @@ export function LibraryView({
   const editAction = (game: GameEntry) => onSelectGame && <LibraryEditAction name={game.name} disabled={controlsDisabled} onClick={() => onSelectGame(game)} />;
 
   const selectClassName =
-    'h-11 min-w-0 w-full rounded-xl border border-hairline bg-elevated px-2.5 text-base font-medium text-ink focus:border-coral sm:text-xs lg:h-10';
+    'h-[var(--erra-control-height-touch)] min-w-0 w-full rounded-xl border border-control bg-elevated px-2.5 text-base font-medium text-ink focus:border-coral lg:text-xs lg:h-[var(--erra-control-height-desktop)]';
 
   if (games.length === 0) {
     return (
       <div>
-        <div className="mb-3 flex items-center justify-between gap-3 lg:h-[26px]">
-          <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+        <div className="mb-[var(--erra-layout-heading-gap)] flex items-center justify-between gap-3 lg:h-[var(--erra-typography-heading-line)]">
+          <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
             {t.library}
           </h1>
         </div>
@@ -342,7 +342,7 @@ export function LibraryView({
               <button
                 type="button"
                 onClick={onOpenAddGame}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[var(--erra-control-height-desktop)]"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
                 <span>{t.addFirstGame}</span>
@@ -356,18 +356,18 @@ export function LibraryView({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3 lg:h-[26px]">
-        <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+      <div className="mb-[var(--erra-layout-heading-gap)] flex items-center justify-between gap-3 lg:h-[var(--erra-typography-heading-line)]">
+        <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
           {t.library}
         </h1>
       </div>
 
       {priceDraft !== null && <p className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted" role="status">
         {lang === 'id' ? 'Simpan atau batalkan harga sebelum melanjutkan.' : 'Save or cancel the price before continuing.'}
-        <button type="button" className="min-h-11 rounded-lg border border-hairline px-3 text-ink lg:min-h-8" onClick={() => { setPriceDraft(null); setPriceReset(value => value + 1); onPriceDraftChange?.(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>{t.cancel}</button>
+        <button type="button" className="min-h-[var(--erra-control-height-touch)] rounded-lg border border-hairline px-3 text-ink lg:min-h-8" onClick={() => { setPriceDraft(null); setPriceReset(value => value + 1); onPriceDraftChange?.(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>{t.cancel}</button>
       </p>}
       {/* Toolbar & Filters */}
-      <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+      <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
         <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,160px)_minmax(0,180px)_auto]">
           <div className="relative min-w-0">
             <Search
@@ -381,7 +381,7 @@ export function LibraryView({
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchPlaceholder}
-              className="h-11 w-full rounded-xl border border-hairline bg-elevated pl-9 pr-3 text-base text-ink sm:text-sm placeholder:text-muted focus:border-coral lg:h-10"
+              className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated pl-9 pr-3 text-base text-ink lg:text-sm placeholder:text-muted focus:border-coral lg:h-[var(--erra-control-height-desktop)]"
             />
           </div>
 
@@ -421,7 +421,7 @@ export function LibraryView({
             aria-expanded={moreFilters}
             aria-controls="library-more-filters"
             onClick={() => setMoreFilters(!moreFilters)}
-            className="flex min-h-[44px] min-w-0 items-center justify-between gap-2 rounded-xl border border-hairline bg-elevated px-3 text-xs font-semibold text-ink hover:bg-subtle lg:min-h-10"
+            className="flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-between gap-2 rounded-xl border border-control bg-elevated px-3 text-xs font-semibold text-ink hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
           >
             <span>
               {t.moreFilters}
@@ -512,7 +512,7 @@ export function LibraryView({
                 type="button"
                 onClick={() => setUnanalyzedOnly((prev) => !prev)}
                 aria-pressed={unanalyzedOnly}
-                className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-10 ${
+                className={`inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-[var(--erra-control-height-desktop)] ${
                   unanalyzedOnly
                     ? 'bg-active-pill text-active-ink'
                     : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
@@ -525,7 +525,7 @@ export function LibraryView({
                 <button
                   type="button"
                   onClick={onOpenAiSync}
-                  className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-10"
+                  className="inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-[var(--erra-control-height-desktop)]"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-coral" strokeWidth={1.75} />
                   <span>{t.syncJson}</span>
@@ -557,7 +557,7 @@ export function LibraryView({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-hairline lg:min-h-[36px]"
+              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-hairline lg:min-h-[36px]"
             >
               <X className="h-3 w-3" strokeWidth={1.75} />
               <span>{t.clearFilters}</span>
@@ -574,7 +574,7 @@ export function LibraryView({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>{t.clearFilters}</span>
@@ -583,125 +583,68 @@ export function LibraryView({
         </section>
       ) : (
         <>
-          {/* Desktop pure-typography table with native row & button semantics */}
-          <section className="mt-4 hidden overflow-hidden rounded-3xl border border-hairline bg-surface md:block">
+          {/* Give quick-edit values dedicated columns; group contextual game metadata. */}
+          <section className="mt-[var(--erra-layout-section-gap)] hidden overflow-hidden rounded-3xl border border-hairline bg-surface lg:block">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table className="w-full table-fixed border-collapse text-left">
                 <caption className="sr-only">{t.library}</caption>
+                <colgroup>
+                  <col className="w-[26%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[14%]" />
+                  {onSelectGame && <col className="w-[10%]" />}
+                </colgroup>
                 <thead>
                   <tr className="border-b border-hairline text-xs font-medium text-muted">
-                    <th scope="col" className="px-5 py-3.5">
-                      {t.colGame}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5">
-                      {t.colStatus}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5 text-center">
-                      {t.colPriority}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5 text-center">
-                      {t.colRating}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5">
-                      {t.colExperience}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5">
-                      {t.colCategories}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5">
-                      {t.colStore}
-                    </th>
-                    <th scope="col" className="px-3 py-3.5 text-right">
-                      {t.colPrice}
-                    </th>
+                    <th scope="col" className="px-5 py-3.5">{t.colGame}</th>
+                    <th scope="col" className="px-2 py-3.5">{t.colStatus}</th>
+                    <th scope="col" className="px-2 py-3.5">{t.colRating}</th>
+                    <th scope="col" className="px-2 py-3.5">{t.colStore}</th>
+                    <th scope="col" className="px-2 py-3.5 text-right">{t.colPrice}</th>
                     {onSelectGame && (
-                      <th scope="col" className="w-14 px-3 py-3.5 text-right">
-                        <span className="sr-only">{t.editGameTitle}</span>
-                      </th>
+                      <th scope="col" className="px-2 py-3.5 text-right"><span className="sr-only">{t.editGameTitle}</span></th>
                     )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
-                  {filteredGames.map((game) => {
-                    const visibleCategories = game.category.slice(0, 3);
-                    const overflowCount = game.category.length - visibleCategories.length;
-
-                    return (
-                      <tr key={game.id} className="h-[52px] transition-colors hover:bg-subtle/60">
-                        <th scope="row" className="max-w-[240px] px-5 py-3 font-semibold text-ink">
-                          <span className="block max-w-full truncate text-sm font-semibold">{game.name}</span>
-                        </th>
-                        <td className="px-3 py-3">
-                          {statusCell(game)}
-                        </td>
-                        <td className="px-3 py-3 text-center">
+                  {filteredGames.map(game => (
+                    <tr key={game.id} className="transition-colors hover:bg-subtle/60">
+                      <th scope="row" className="px-5 py-3 align-middle text-ink">
+                        <span className="gimerra-game-title block text-sm font-semibold [overflow-wrap:anywhere]">{game.name}</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-normal text-muted">
                           <PriorityBadge priority={game.playPriority} lang={lang} compact />
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          {ratingCell(game)}
-                        </td>
-                        <td className="max-w-[180px] px-3 py-3">
-                          {game.gameplayExperience ? (
-                            <span className="block truncate text-xs text-ink">
-                              {game.gameplayExperience}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-muted">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3">
-                          {game.category.length > 0 ? (
-                            <div
-                              className="flex flex-wrap items-center gap-1"
-                              title={game.category.join(', ')}
-                            >
-                              {visibleCategories.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="inline-flex items-center whitespace-nowrap rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                              {overflowCount > 0 && (
-                                <span className="tabular-nums-clean inline-flex max-w-full break-all items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle">
-                                  +{overflowCount}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted">—</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-3 text-xs text-muted">
-                          {storeCell(game)}
-                        </td>
-                        <td className="tabular-nums-clean whitespace-nowrap px-3 py-3 text-right text-sm font-medium text-ink">
-                          {priceCell(game, 'desktop')}
-                        </td>
-                        {onSelectGame && (
-                          <td className="px-3 py-3 text-right">
-                            {editAction(game)}
-                          </td>
+                          {game.gameplayExperience && <span className="min-w-0 [overflow-wrap:anywhere]">{game.gameplayExperience}</span>}
+                        </div>
+                        {game.category.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1 text-xs font-normal">
+                            {game.category.map(tag => <span key={tag} className="max-w-full rounded-full bg-subtle px-2 py-0.5 text-muted-subtle [overflow-wrap:anywhere]">{tag}</span>)}
+                          </div>
                         )}
-                      </tr>
-                    );
-                  })}
+                      </th>
+                      <td className="px-2 py-3">{statusCell(game)}</td>
+                      <td className="px-2 py-3">{ratingCell(game)}</td>
+                      <td className="px-2 py-3 text-xs text-muted">{storeCell(game)}</td>
+                      <td className="px-2 py-3 text-right text-xs font-medium text-ink tabular-nums-clean [overflow-wrap:anywhere]">{priceCell(game, 'desktop')}</td>
+                      {onSelectGame && <td className="px-2 py-3 text-right">{editAction(game)}</td>}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </section>
 
           {/* Mobile cards */}
-          <div className="mt-4 space-y-4 md:hidden">
+          <div className="mt-[var(--erra-layout-section-gap)] space-y-[var(--erra-layout-section-gap)] lg:hidden">
             {filteredGames.map((game) => (
               <article
                 key={game.id}
-                className="min-h-[56px] w-full rounded-2xl border border-hairline bg-surface p-4 text-left"
+                className="min-h-[56px] w-full min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] text-left"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold leading-snug text-ink">
+                    <h3 className="gimerra-game-title text-sm font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
                       {game.name}
                     </h3>
 
@@ -718,7 +661,7 @@ export function LibraryView({
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <div className="w-full">{t.colStore}<div className="mt-1">{storeCell(game)}</div></div>
                   {game.gameplayExperience && (
-                    <span className="text-ink">{game.gameplayExperience}</span>
+                    <span className="min-w-0 text-ink [overflow-wrap:anywhere]">{game.gameplayExperience}</span>
                   )}
                 </div>
 

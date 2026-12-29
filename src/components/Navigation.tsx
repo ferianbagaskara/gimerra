@@ -23,7 +23,7 @@ export function Navigation({
   return mobile ? (
     <nav
       aria-label={t.primaryNav}
-      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-hairline bg-elevated p-1.5 lg:hidden"
+      className="fixed bottom-[calc(var(--erra-navigation-bottom-offset)+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-fit max-w-[calc(100vw-2*var(--erra-layout-gutter-mobile))] -translate-x-1/2 items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-control bg-elevated p-[var(--erra-navigation-dock-padding-mobile)] lg:hidden"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
@@ -34,7 +34,7 @@ export function Navigation({
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex min-h-[48px] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-full px-4 py-1.5 text-xs font-medium leading-tight transition-colors ${
+            className={`flex min-h-[var(--erra-navigation-item-mobile)] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-full px-4 py-1.5 text-xs font-medium leading-tight transition-colors ${
               active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
             }`}
           >
@@ -47,7 +47,7 @@ export function Navigation({
   ) : (
     <nav
       aria-label={t.primaryNav}
-      className="hidden h-[50px] items-center gap-1 rounded-full border border-hairline bg-elevated p-[4px] lg:flex lg:justify-self-center"
+      className="hidden h-[var(--erra-navigation-dock-desktop)] items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-control bg-elevated p-[var(--erra-navigation-dock-padding-desktop)] lg:flex lg:justify-self-center"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
@@ -57,7 +57,7 @@ export function Navigation({
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => setActiveTab(tab.id)}
-            className={`h-10 whitespace-nowrap rounded-full px-5 text-sm font-medium transition-colors ${
+            className={`h-[var(--erra-navigation-item-desktop)] whitespace-nowrap rounded-full px-5 text-sm font-medium transition-colors ${
               active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
             }`}
           >

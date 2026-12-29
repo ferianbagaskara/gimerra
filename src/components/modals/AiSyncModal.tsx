@@ -399,7 +399,7 @@ export function AiSyncModal({
           <p>{t.aiSyncNewExportHelp}</p>
         </div>
         <button type="button" disabled={busy !== null} onClick={() => void prepareExport(true)}
-          className="min-h-[44px] rounded-full border border-hairline bg-elevated px-3 font-medium text-ink hover:bg-subtle disabled:opacity-40 lg:min-h-[40px]">{t.aiSyncStartNewExport}</button>
+          className="min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-3 font-medium text-ink hover:bg-subtle disabled:opacity-40 lg:min-h-[var(--erra-control-height-desktop)]">{t.aiSyncStartNewExport}</button>
       </div>
 
   </div>;
@@ -417,7 +417,7 @@ export function AiSyncModal({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 shrink-0 text-ink" strokeWidth={1.75} />
-            <h2 id="ai-sync-modal-title" className="break-words text-[16px] font-semibold leading-tight tracking-tight text-ink">
+            <h2 id="ai-sync-modal-title" className="break-words text-[length:var(--erra-typography-subheading-size)] font-semibold leading-tight tracking-tight text-ink">
               {t.aiSyncTitle}
             </h2>
           </div>
@@ -432,7 +432,7 @@ export function AiSyncModal({
               aria-selected={step === 1}
               onClick={() => setStep(1)}
               disabled={busy !== null}
-              className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
+              className={`min-h-[var(--erra-control-height-desktop)] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
                 step === 1 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
               }`}
             >
@@ -444,7 +444,7 @@ export function AiSyncModal({
               aria-selected={step === 2}
               onClick={() => setStep(2)}
               disabled={!available}
-              className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
+              className={`min-h-[var(--erra-control-height-desktop)] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
                 step === 2 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
               }`}
             >
@@ -458,7 +458,7 @@ export function AiSyncModal({
           aria-label={t.cancel}
           onClick={onClose}
           disabled={busy === 'apply'}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-10 lg:w-10"
+          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -472,7 +472,7 @@ export function AiSyncModal({
               {/* Summary card */}
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-elevated p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-subtle text-ink">
+                  <div className="flex h-[var(--erra-control-height-desktop)] w-[var(--erra-control-height-desktop)] shrink-0 items-center justify-center rounded-full border border-hairline bg-subtle text-ink">
                     <FileJson className="h-5 w-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -515,7 +515,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => void handleCopy('prompt')}
                   disabled={!available}
-                  className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated px-2 py-2 text-center text-xs sm:px-4 font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated px-2 py-2 text-center text-xs sm:px-4 font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   {copiedKind === 'prompt' ? (
                     <>
@@ -533,7 +533,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => void handleDownloadTaggedJson()}
                   disabled={!available}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   <Download className="h-4 w-4" strokeWidth={1.75} />
                   <span>{t.downloadJson}</span>
@@ -545,7 +545,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => void handleCopy('bundle')}
                   disabled={!available}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-coral px-4 py-2 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover sm:text-sm lg:min-h-[40px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full bg-coral px-4 py-2 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   {copiedKind === 'bundle' ? (
                     <>
@@ -563,7 +563,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => setStep(2)}
                   disabled={!available}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 sm:text-sm lg:min-h-[40px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   <span>{t.nextImportReview}</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -614,7 +614,7 @@ export function AiSyncModal({
                   }}
                   placeholder={t.pasteJsonPlaceholder}
                   rows={5}
-                  className="w-full resize-y rounded-xl border border-hairline bg-elevated p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted focus:border-ink"
+                  className="w-full resize-y rounded-xl border border-control bg-elevated p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted focus:border-ink"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -632,7 +632,7 @@ export function AiSyncModal({
                     type="button"
                     disabled={!available || !pastedJson.trim()}
                     onClick={() => analyzeJson(pastedJson)}
-                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 disabled:opacity-40 sm:text-sm lg:min-h-[40px]"
+                    className="inline-flex min-h-[var(--erra-control-height-touch)] shrink-0 items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 disabled:opacity-40 sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>{t.analyzeJson}</span>
@@ -889,7 +889,7 @@ export function AiSyncModal({
                 type="button"
                 onClick={() => setStep(1)}
                 disabled={busy !== null}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[40px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
                 <span>{t.backToStep1}</span>
@@ -900,7 +900,7 @@ export function AiSyncModal({
                   type="button"
                   disabled={!available || !pending?.durable || applicableFillCount === 0}
                   onClick={() => void handleApply()}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-coral px-5 py-2 text-xs font-semibold text-ink-fixed tabular-nums-clean transition-colors hover:bg-coral-hover disabled:opacity-40 sm:text-sm lg:min-h-[40px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full bg-coral px-5 py-2 text-xs font-semibold text-ink-fixed tabular-nums-clean transition-colors hover:bg-coral-hover disabled:opacity-40 sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   <Check className="h-4 w-4" strokeWidth={1.75} />
                   <span>{applyLabel}</span>

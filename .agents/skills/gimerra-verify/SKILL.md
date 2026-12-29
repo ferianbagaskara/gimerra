@@ -5,21 +5,16 @@ description: Final Definition-of-Done verification gate for Gimerra before compl
 
 # Gimerra Verification Gate
 
-Run all commands and confirm zero errors:
+Run the shared CI gate and confirm zero errors:
 ```bash
-npm run typecheck
-npm run lint
-npm test
-npm run check:json
-npm run check:slop
-npm run build
-npm run test:browser
+npm run verify:ci
 ```
 
 ## Spot-Check Checklist
+- [ ] `check:erra` verifies exact vendored CSS; `test:erra` measures actual theme/tokens, unclipped selected values, long content, keyboard focus and responsive layout at the production base path. See DESIGN.md for scoped exceptions.
 - [ ] Light Mode & Dark Mode toggle cleanly with `#111111` ink on all bright fills and zero CSP violations.
-- [ ] `320`, `390`, `768`, `960`, and `1440px` layouts show zero horizontal overflow, clean floating bottom dock below `1024px`, and desktop KPIs at `y=128px` (`min-h >= 156px`).
-- [ ] Active tabs use `aria-current="page"`, toggles use `aria-pressed`, Library rows use native `<th scope="row"><button>`, and dialogs trap/restore focus and dismiss on `Escape`.
+- [ ] `320`, `390`, `768`, `960`, `1024`, `1200`, and `1440px` layouts show zero horizontal overflow, clean floating bottom dock below `1024px`, and desktop KPIs at `y=128px` (`min-h >= 156px`).
+- [ ] Active tabs use `aria-current="page"`, toggles use `aria-pressed`, Library uses native `<th scope="row">` with explicit Edit actions, and dialogs trap/restore focus and dismiss on `Escape`.
 - [ ] Refresh requires file reconnection before editing, preserving recovery and last selected tab with clean base URL.
 - [ ] Legacy `gimme:*` and `gimerra:*` drafts migrate into `gimerra-working-copy` IndexedDB only after verified backup, leaving originals and sibling keys intact.
 - [ ] Two-tab stale-close never rolls back newer active IDB data; stale replacement/discard fails closed; single-tab delayed Resume produces zero conflict alerts or version bumps.

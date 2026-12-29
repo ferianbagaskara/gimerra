@@ -1,3 +1,4 @@
+import { systemTheme } from './theme';
 import type { GimerraDataFile, Language, ThemeMode } from '../types/game';
 import { createExampleDataFile } from './storage/fileStorage';
 import {
@@ -6,12 +7,14 @@ import {
   safeSetSessionItem,
   safeRemoveSessionItem,
   STORAGE_KEYS,
+  LEGACY_STORAGE_KEYS,
 } from './storage/safeStorage';
 
 export const DEMO_SESSION_KEY = 'gimerra:demo-preview';
 
 export interface DemoPreferences {
   theme: ThemeMode;
+  themeExplicit: boolean;
   language: Language;
   hidePrices: boolean;
 }
@@ -31,8 +34,11 @@ export function setDemoActive(active: boolean, storage?: Storage | null): boolea
 
 // Read only preference keys, not draft metadata and not the migration/probe path.
 export function readDemoPreferences(): DemoPreferences {
+  const savedTheme = safeGetLocalItem(STORAGE_KEYS.THEME).value ?? safeGetLocalItem(LEGACY_STORAGE_KEYS.THEME).value;
+  const themeExplicit = savedTheme === 'dark' || savedTheme === 'light';
   return {
-    theme: safeGetLocalItem(STORAGE_KEYS.THEME).value === 'dark' ? 'dark' : 'light',
+    theme: themeExplicit ? savedTheme : systemTheme(),
+    themeExplicit,
     language: safeGetLocalItem(STORAGE_KEYS.LANGUAGE).value === 'id' ? 'id' : 'en',
     hidePrices: safeGetLocalItem(STORAGE_KEYS.HIDE_PRICES).value === 'true',
   };

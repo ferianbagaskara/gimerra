@@ -1,4 +1,5 @@
 import type { Language, NavTab, ThemeMode } from '../../types/game';
+import { systemTheme } from '../theme';
 
 export const GIMERRA_STORAGE_PREFIX = 'gimerra:';
 export const LEGACY_GIMME_STORAGE_PREFIX = 'gimme:';
@@ -41,6 +42,7 @@ export interface StorageWriteResult {
 
 export interface ValidatedPreferences {
   theme: ThemeMode;
+  themeExplicit: boolean;
   language: Language;
   hidePrices: boolean;
   activeTab: NavTab;
@@ -232,7 +234,8 @@ export function readValidatedPreferences(storage?: Storage | null): ValidatedPre
   const availability = isLocalStorageAvailable(storage);
   if (!availability.available) {
     return {
-      theme: 'light',
+      theme: systemTheme(),
+      themeExplicit: false,
       language: 'en',
       hidePrices: false,
       activeTab: 'overview',
@@ -243,7 +246,8 @@ export function readValidatedPreferences(storage?: Storage | null): ValidatedPre
   }
 
   const repairedKeys: string[] = [];
-  let theme: ThemeMode = 'light';
+  let theme: ThemeMode = systemTheme();
+  let themeExplicit = false;
   let language: Language = 'en';
   let hidePrices = false;
   let activeTab: NavTab = 'overview';
@@ -260,9 +264,13 @@ export function readValidatedPreferences(storage?: Storage | null): ValidatedPre
     storageError = themeRes.error ?? 'Failed to read theme preference.';
   } else if (themeRes.value === 'dark' || themeRes.value === 'light') {
     theme = themeRes.value;
+    themeExplicit = true;
   } else if (themeRes.value !== null) {
     repairedKeys.push(STORAGE_KEYS.THEME);
-    safeSetLocalItem(STORAGE_KEYS.THEME, 'light', storage);
+    // Preserve repair behavior, but do not pin an invalid value to an arbitrary theme.
+    // The repaired value uses the current system preference.
+    safeSetLocalItem(STORAGE_KEYS.THEME, theme, storage);
+    themeExplicit = true;
   }
 
   const langRes = readLocalItemWithLegacyFallback(
@@ -308,6 +316,7 @@ export function readValidatedPreferences(storage?: Storage | null): ValidatedPre
 
   return {
     theme,
+    themeExplicit,
     language,
     hidePrices,
     activeTab,

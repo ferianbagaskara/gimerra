@@ -578,7 +578,7 @@ try {
       true
     );
     await p.locator('#library-sort').selectOption('price-desc');
-    assert.equal(await p.locator('table tbody th').first().textContent(), "Baldur's Gate 3");
+    assert.equal(await p.locator('table .gimerra-game-title').first().textContent(), "Baldur's Gate 3");
     await p.getByLabel('Status', { exact: true }).selectOption('Playing');
     assert.equal(await p.locator('table tbody tr').count(), 2);
     await close(context);

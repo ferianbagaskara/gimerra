@@ -53,9 +53,9 @@ export function WelcomeScreen({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col justify-center py-6 sm:py-12">
+    <div className="mx-auto flex max-w-[var(--erra-layout-dialog-max-width)] flex-col justify-center py-6 sm:py-12">
       <section className="rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-6">
-        <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.025em] text-ink">
+        <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">
           {t.welcomeTitle}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t.welcomeSubtitle}</p>
@@ -88,7 +88,7 @@ export function WelcomeScreen({
                 type="button"
                 onClick={canResumeLinked ? onResumeRetained : onSaveRecovery}
                 disabled={busy || !fsaSupported}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-active-pill px-4 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full bg-active-pill px-4 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 lg:min-h-[36px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>{canResumeLinked ? t.resumeSessionAction : t.saveRecoveryFile}</span>
@@ -97,7 +97,7 @@ export function WelcomeScreen({
                 type="button"
                 onClick={onDownloadRetainedBackup}
                 disabled={busy}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface lg:min-h-[36px]"
               >
                 <Download className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                 <span>{t.downloadRecovery}</span>
@@ -113,7 +113,7 @@ export function WelcomeScreen({
                   setConfirmDiscard(false);
                   onDiscardRetained();
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:text-ink lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:text-ink lg:min-h-[36px]"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>{confirmDiscard ? t.confirmDiscardLocalCopy : t.discardLocalCopy}</span>
@@ -140,7 +140,7 @@ export function WelcomeScreen({
             type="button"
             onClick={onOpenFile}
             disabled={busy || !fsaSupported}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+            className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[var(--erra-control-height-desktop)]"
           >
             <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
             <span>{t.openFile}</span>
@@ -150,7 +150,7 @@ export function WelcomeScreen({
             type="button"
             onClick={onCreateFile}
             disabled={busy || !fsaSupported}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
+            className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
           >
             <FilePlus2 className="h-4 w-4 text-muted" strokeWidth={1.75} />
             <span>{t.createNewFile}</span>
@@ -165,7 +165,7 @@ export function WelcomeScreen({
             onClick={onTryDemo}
             disabled={demoBlocked}
             aria-describedby="demo-entry-help"
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-subtle px-5 py-2.5 text-sm font-semibold text-ink hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-10"
+            className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-subtle px-5 py-2.5 text-sm font-semibold text-ink hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-[var(--erra-control-height-desktop)]"
           >
             <Play className="h-4 w-4" strokeWidth={1.75} />
             {t.tryDemo}

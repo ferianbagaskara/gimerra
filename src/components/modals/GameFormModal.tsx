@@ -356,28 +356,28 @@ export function GameFormModal({
 
   const labelClassName = 'mb-1.5 block text-xs font-semibold text-ink';
   const inputClassName =
-    'h-11 w-full rounded-xl border border-hairline bg-elevated px-3 text-base text-ink placeholder:text-muted sm:text-sm focus:border-coral disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-10';
+    'h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated px-3 text-base text-ink placeholder:text-muted lg:text-sm focus:border-coral disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-[var(--erra-control-height-desktop)]';
 
   return (
     <AccessibleDialog
       open={open}
       onClose={onClose}
       labelledBy="game-form-modal-title"
-      maxWidthClass="max-w-[560px]"
+      maxWidthClass="max-w-[var(--erra-layout-dialog-max-width)]"
       initialFocusRef={nameInputRef}
       overlayClassName="flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
       panelClassName="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl border border-hairline bg-surface sm:rounded-3xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-hairline px-4 py-4 sm:p-5">
-        <h2 id="game-form-modal-title" className="text-[16px] font-semibold text-ink">
+        <h2 id="game-form-modal-title" className="text-[length:var(--erra-typography-subheading-size)] font-semibold text-ink">
           {mode === 'edit' ? t.editGameTitle : t.addGameTitle}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t.cancel}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-10 lg:w-10"
+          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -477,7 +477,7 @@ export function GameFormModal({
               onClick={() => setPurchaseExpanded(!purchaseExpanded)}
               aria-expanded={purchaseExpanded}
               aria-controls="game-purchase-details"
-              className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-between gap-3 px-4 py-3 text-left"
             >
               <span className="min-w-0">
                 <span className="block text-xs font-semibold text-ink">{t.purchaseDetails}</span>
@@ -500,7 +500,7 @@ export function GameFormModal({
                     <label htmlFor="game-form-price" className={labelClassName}>
                       {t.boughtPrice}
                     </label>
-                    <div className="flex h-11 w-full items-center rounded-xl border border-hairline bg-elevated px-3 focus-within:border-coral lg:h-10">
+                    <div className="erra-field-group flex h-[var(--erra-control-height-touch)] w-full items-center rounded-xl border border-control bg-elevated px-3 focus-within:border-coral lg:h-[var(--erra-control-height-desktop)]">
                       <span
                         aria-hidden="true"
                         className="mr-1.5 shrink-0 select-none text-sm font-medium text-muted"
@@ -519,7 +519,7 @@ export function GameFormModal({
                         onPaste={handlePricePaste}
                         onBlur={handlePriceBlur}
                         placeholder={`0${priceDecimal}00`}
-                        className="h-full w-full min-w-0 bg-transparent text-base sm:text-sm text-ink placeholder:text-muted focus-visible:outline-none tabular-nums-clean"
+                        className="h-full w-full min-w-0 bg-transparent text-base lg:text-sm text-ink placeholder:text-muted focus-visible:outline-none tabular-nums-clean"
                       />
                     </div>
                     <p id="game-price-help" className="mt-1.5 text-xs leading-relaxed text-muted">
@@ -643,7 +643,7 @@ export function GameFormModal({
                             disabled={isSoftware}
                             aria-pressed={selected}
                             onClick={() => toggleCategory(tag)}
-                            className={`min-h-[44px] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
+                            className={`min-h-[var(--erra-control-height-touch)] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
                               selected
                                 ? 'bg-active-pill text-active-ink'
                                 : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
@@ -671,7 +671,7 @@ export function GameFormModal({
                 <button
                   type="button"
                   onClick={handleDeleteClick}
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors lg:min-h-[40px] ${
+                  className={`inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors lg:min-h-[var(--erra-control-height-desktop)] ${
                     confirmingDelete
                       ? 'bg-tier-d text-ink-fixed'
                       : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
@@ -684,7 +684,7 @@ export function GameFormModal({
                   <button
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
-                    className="min-h-[44px] rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink lg:min-h-[40px]"
+                    className="min-h-[var(--erra-control-height-touch)] rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink lg:min-h-[var(--erra-control-height-desktop)]"
                   >
                     {t.cancel}
                   </button>
@@ -697,13 +697,13 @@ export function GameFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-full border border-hairline bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
+              className="min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
             >
               {t.cancel}
             </button>
             <button
               type="submit"
-              className="min-h-[44px] rounded-full bg-coral px-5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+              className="min-h-[var(--erra-control-height-touch)] rounded-full bg-coral px-5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[var(--erra-control-height-desktop)]"
             >
               {mode === 'edit' ? t.saveChanges : t.addGameSubmit}
             </button>

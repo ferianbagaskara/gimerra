@@ -7,7 +7,7 @@ Gimerra is a private, local-first game library tracker for your backlog, ratings
 ## What You Can Track
 
 - **Overview:** Your playable library count, completion rate, unplayed backlog value, and games missing optional details — plus **Currently Playing** (with quick status updates), **Up Next — Must Play** (`P1 — Must Play` games with one-click **Start Playing**), and **Replay Later**.
-- **Library:** Change status, rating and store directly in the table or mobile cards. Click a price to edit it, then **Save** (or Enter) or **Cancel** (or Escape). Software conversions still use **Edit** because they reset game-only details. Your full catalog with search, sorting, and filters for Status, Priority (`P1`–`P5`), Rating (`S`–`D`), Experience, Category, Store, and **Unanalyzed** games.
+- **Library:** Change status, rating and store directly in the table or responsive cards. Full selected values stay readable, including long store names. Click a price to edit it, then **Save** (or Enter) or **Cancel** (or Escape). Software conversions still use **Edit** because they reset game-only details. Your full catalog with search, sorting, and filters for Status, Priority (`P1`–`P5`), Rating (`S`–`D`), Experience, Category, Store, and **Unanalyzed** games.
 - **Insights:** Total spent, average price (overall and paid average), zero-price games count, **Backlog Health**, **Spend by Status**, **Spend by Store**, and your **Taste Profile** (top experiences and categories from `S — Best` and `A — Great` games), with an **Exclude N/A — Software** toggle.
 
 ## How to Use

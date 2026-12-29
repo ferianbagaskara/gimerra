@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Canonical generated Erra bytes are SHA-256 pinned across operating systems.
+src/styles/erra/tokens.css text eol=lf

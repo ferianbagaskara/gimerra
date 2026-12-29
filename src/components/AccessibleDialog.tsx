@@ -37,7 +37,7 @@ export function AccessibleDialog({
   open,
   onClose,
   labelledBy,
-  maxWidthClass = 'max-w-[560px]',
+  maxWidthClass = 'max-w-[var(--erra-layout-dialog-max-width)]',
   panelClassName = '',
   overlayClassName = 'flex items-center justify-center bg-black/40 p-4',
   initialFocusRef,

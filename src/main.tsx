@@ -8,6 +8,7 @@ import './styles/index.css';
 import { App } from './App';
 import { isDemoActive, readDemoPreferences } from './lib/demo';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { applyTheme } from './lib/theme';
 import { readValidatedPreferences } from './lib/storage/safeStorage';
 
 declare global {
@@ -23,7 +24,7 @@ declare global {
 
 // Guard storage access and hydrate validated theme before React mounts (CSP-safe).
 const prefs = isDemoActive() ? readDemoPreferences() : readValidatedPreferences();
-document.documentElement.classList.toggle('dark', prefs.theme === 'dark');
+applyTheme(prefs.theme);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

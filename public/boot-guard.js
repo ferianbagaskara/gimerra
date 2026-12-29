@@ -55,12 +55,13 @@
   }
 
   // Hydrate validated theme before React mounts (CSP-safe external script).
-  var savedTheme = safeGet(getLocal, THEME_KEY) || safeGet(getLocal, LEGACY_THEME_KEY);
-  if (savedTheme === 'dark') {
-    document.documentElement.classList.add('dark');
-  } else if (savedTheme === 'light') {
-    document.documentElement.classList.remove('dark');
+  var savedTheme = safeGet(getLocal, THEME_KEY);
+  if (savedTheme === null) savedTheme = safeGet(getLocal, LEGACY_THEME_KEY);
+  if (savedTheme !== 'dark' && savedTheme !== 'light') {
+    savedTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.classList.toggle('dark', savedTheme === 'dark');
 
   function isAssetFailure(target, message) {
     if (target && target !== window && target.tagName) {

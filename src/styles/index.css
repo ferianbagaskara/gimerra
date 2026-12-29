@@ -1,54 +1,41 @@
 @import "tailwindcss";
+@import "./erra/tokens.css";
 
-:root {
-  color-scheme: light;
-  --bg-canvas: #F6F7F9;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #FFFFFF;
-  --bg-subtle: #EEF0F3;
-  --border-hairline: #E6E8EC;
-  --text-ink: #111111;
-  --text-muted: #6B7280;
-  --text-muted-on-subtle: #626B79;
-  --bg-active-pill: #1F2937;
-  --text-active-ink: #FFFFFF;
+/* App vocabulary aliases; Erra is the immutable source for shared roles. */
+@theme inline {
+  --font-sans: var(--erra-typography-family);
+  --text-xs: var(--erra-typography-meta-size);
+  --text-sm: var(--erra-typography-body-size);
+  --text-base: var(--erra-typography-mobile-input-size);
+  --font-weight-normal: var(--erra-typography-weight-regular);
+  --font-weight-medium: var(--erra-typography-weight-medium);
+  --font-weight-semibold: var(--erra-typography-weight-semibold);
+  --font-weight-bold: var(--erra-typography-weight-bold);
+  --radius-xl: var(--erra-control-input-radius);
+  --radius-2xl: var(--erra-layout-card-radius-mobile);
+  --radius-3xl: var(--erra-layout-card-radius-desktop);
+  --color-canvas: var(--erra-color-canvas);
+  --color-surface: var(--erra-color-surface);
+  --color-elevated: var(--erra-color-elevated);
+  --color-subtle: var(--erra-color-subtle);
+  --color-hairline: var(--erra-color-border);
+  --color-control: var(--erra-color-control-border);
+  --color-ink: var(--erra-color-ink);
+  --color-muted: var(--erra-color-muted);
+  --color-muted-subtle: var(--erra-color-muted);
+  --color-active-pill: var(--erra-color-active);
+  --color-active-ink: var(--erra-color-active-ink);
+  --color-success: var(--erra-color-success);
+  --color-warning: var(--erra-color-warning);
+  --color-danger: var(--erra-color-danger);
+  --color-info: var(--erra-color-info);
+  --color-coral: var(--erra-accent);
+  --color-coral-hover: color-mix(in srgb, var(--erra-accent) 90%, var(--erra-accent-ink));
+  --color-ink-fixed: var(--erra-accent-ink);
 }
 
-.dark {
-  color-scheme: dark;
-  --bg-canvas: #0F1115;
-  --bg-surface: #171A21;
-  --bg-elevated: #1E222B;
-  --bg-subtle: #222731;
-  --border-hairline: #2A303C;
-  --text-ink: #F3F4F6;
-  --text-muted: #9CA3AF;
-  --text-muted-on-subtle: #9CA3AF;
-  --bg-active-pill: #F3F4F6;
-  --text-active-ink: #111111;
-}
-
+/* Gimerra domain tiers: distinct from file-operation semantics. */
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-
-  /* 90% Neutrals */
-  --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
-  --color-elevated: var(--bg-elevated);
-  --color-subtle: var(--bg-subtle);
-  --color-hairline: var(--border-hairline);
-  --color-ink: var(--text-ink);
-  --color-muted: var(--text-muted);
-  --color-muted-subtle: var(--text-muted-on-subtle);
-  --color-active-pill: var(--bg-active-pill);
-  --color-active-ink: var(--text-active-ink);
-
-  /* 2% Primary CTA — Always #111111 Ink */
-  --color-coral: #FF8A4C;
-  --color-coral-hover: #F27A3A;
-  --color-ink-fixed: #111111;
-
-  /* 8% Semantic Tier Accents — Always #111111 Ink */
   --color-tier-s: #FDE047;
   --color-tier-a: #34D399;
   --color-tier-b: #38BDF8;
@@ -62,11 +49,11 @@
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
+    background-color: var(--erra-color-canvas);
+    color: var(--erra-color-ink);
+    font-family: var(--erra-typography-family);
+    font-size: var(--erra-typography-body-size);
+    line-height: var(--erra-typography-line-height);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -91,8 +78,8 @@
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 2px;
+    outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
+    outline-offset: var(--erra-control-focus-offset);
   }
 }
 
@@ -106,28 +93,28 @@
   display: block;
   appearance: none;
   -webkit-appearance: none;
-  background: var(--bg-subtle);
+  background: var(--erra-color-subtle);
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--erra-control-pill-radius);
   overflow: hidden;
 }
 
 .gimerra-meter::-webkit-meter-bar {
-  background: var(--bg-subtle);
+  background: var(--erra-color-subtle);
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--erra-control-pill-radius);
   height: 100%;
 }
 
 .gimerra-meter::-webkit-meter-optimum-value {
   background: var(--meter-fill);
-  border-radius: 9999px;
+  border-radius: var(--erra-control-pill-radius);
   transition: width 250ms ease;
 }
 
 .gimerra-meter::-moz-meter-bar {
   background: var(--meter-fill);
-  border-radius: 9999px;
+  border-radius: var(--erra-control-pill-radius);
 }
 
 .gimerra-meter-tier-a {
@@ -151,13 +138,94 @@
 }
 
 .gimerra-meter-coral {
-  --meter-fill: #FF8A4C;
+  --meter-fill: var(--erra-accent);
 }
 
 .gimerra-meter-muted {
-  --meter-fill: var(--text-muted);
+  --meter-fill: var(--erra-color-muted);
 }
 
 .gimerra-meter-active {
-  --meter-fill: var(--bg-active-pill);
+  --meter-fill: var(--erra-color-active);
+}
+
+/* Focus on the price-input group (the currency prefix is part of the field). */
+.erra-field-group:focus-within {
+  outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
+  outline-offset: var(--erra-control-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The real native select covers its full control; its visible value is a wrapping
+ * sibling, avoiding native single-line text clipping. No custom popup/ARIA role. */
+.gimerra-library-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--erra-control-height-touch);
+  padding: 6px 8px;
+  border: 1px solid var(--erra-color-control-border);
+  border-radius: var(--erra-control-input-radius);
+  background: var(--erra-color-elevated);
+  color: var(--erra-color-ink);
+  font-size: var(--erra-typography-mobile-input-size);
+  line-height: 1.35;
+}
+.gimerra-library-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gimerra-library-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.gimerra-library-select select {
+  position: absolute;
+  /* Cover the border too so the native hit target is the complete 44px/32px box. */
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  opacity: 0;
+  font: inherit;
+  color: var(--erra-color-ink);
+  background: var(--erra-color-elevated);
+}
+.gimerra-library-select:focus-within {
+  outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
+  outline-offset: var(--erra-control-focus-offset);
+}
+.gimerra-library-select[data-disabled] { opacity: 0.6; }
+.gimerra-library-select:not([data-disabled]):hover { background: var(--erra-color-subtle); }
+.gimerra-library-price {
+  max-width: 100%;
+  white-space: normal;
+  text-align: right;
+}
+.gimerra-library-price span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) and (pointer: fine) {
+  .gimerra-library-select { min-height: 32px; font-size: var(--erra-typography-meta-size); }
+}
+
+@media (pointer: coarse) {
+  .gimerra-library-action, .gimerra-library-input { min-height: var(--erra-control-height-touch); }
+  .gimerra-library-input { font-size: var(--erra-typography-mobile-input-size); }
+}
+
+/* Keep the real three-tab dock centered at the narrow desktop shell. Compact
+ * only the labelled Add utility until the full frame fits; its name remains. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .gimerra-add-action { width: var(--erra-control-height-desktop); padding-inline: 0; }
+  .gimerra-add-action span { display: none; }
 }
