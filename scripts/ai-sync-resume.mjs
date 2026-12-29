@@ -90,7 +90,7 @@ async function review(page,raw,expected) {
   else await dialog(page).getByRole('button',{name:/Apply 1 Approved Fills/}).waitFor();
 }
 async function replace(page,data) {
-  await page.getByRole('button',{name:/Local draft/i}).click();
+  await page.getByRole('button',{name:/Saved in browser/i}).click();
   await page.getByRole('menuitem',{name:'Close / Switch file'}).click();
   const safe=page.getByRole('dialog',{name:'Save before switching?'});
   const gate=page.getByText('Saved working copy available');
@@ -101,13 +101,13 @@ async function replace(page,data) {
   await button(page,'Import JSON copy').click();
   await (await chooser).setFiles({name:'synthetic-replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
   await page.getByRole('heading',{name:'Overview',exact:true}).waitFor();
-  await page.getByRole('button',{name:/Local draft/i}).waitFor();
+  await page.getByRole('button',{name:/Saved in browser/i}).waitFor();
 }
 try {
   let a=collect(await context.newPage());
   await a.goto(url);
   await button(a,'Load example library').click();
-  await a.getByRole('button',{name:/Local draft/i}).waitFor();
+  await a.getByRole('button',{name:/Saved in browser/i}).waitFor();
   const original=await stored(a);
   await a.evaluate(()=>{localStorage.setItem('filmerra:test-sibling','keep');localStorage.setItem('finans:test-sibling','keep')});
   await open(a);
@@ -187,7 +187,7 @@ try {
   await button(b,'Settings').click();
   await b.locator('#gimerra-currency-select').selectOption('USD');
   await b.keyboard.press('Escape');
-  await b.getByRole('button',{name:/Local draft/i}).waitFor();
+  await b.getByRole('button',{name:/Saved in browser/i}).waitFor();
   const newer=await stored(b);
   assert.equal(newer.active.data.revision,applied.active.data.revision+1);
   assert.equal(newer.active.data.settings.currency,'USD');

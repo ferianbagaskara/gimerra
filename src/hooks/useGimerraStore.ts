@@ -850,9 +850,9 @@ export function useGimerraStore() {
     );
   }, [recoveryDocument]);
 
-  const discardPreservedRecovery = useCallback(() => {
+  const discardPreservedRecovery = useCallback(async () => {
     const clearCopyToo = dataRef.current === null;
-    void clearRecoveryInDb({ alsoClearWorkingCopy: clearCopyToo });
+    await clearRecoveryInDb({ alsoClearWorkingCopy: clearCopyToo });
     setRecoveryDocument(null);
     if (clearCopyToo) {
       setStorageError(null);
@@ -1211,6 +1211,23 @@ export function useGimerraStore() {
     [updateCurrentData]
   );
 
+  // No preview during an operation or fragile in-memory state. This checks
+  // existing durability refs only, never opens storage or a linked file.
+  const currentDraftDurable = Boolean(dataRef.current && draftPersistedRef.current &&
+    durableDatasetIdRef.current === dataRef.current.datasetId &&
+    durableRevisionRef.current === dataRef.current.revision);
+  const canEnterDemo = () => {
+    if (isLoading || storageBlockedFallback || recoveryDocument || workingCopyConflict ||
+      conflictState || permissionLost || pendingIdbWritesRef.current > 0 ||
+      coordinatorRef.current?.hasPendingWork()) return false;
+    const current = dataRef.current;
+    if (!current) return true;
+    return (saveStatusRef.current === 'saved' || saveStatusRef.current === 'local-draft') &&
+      draftPersistedRef.current &&
+      durableDatasetIdRef.current === current.datasetId &&
+      durableRevisionRef.current === current.revision;
+  };
+
   const retainedWorkingCopy: RetainedWorkingCopySummary | null =
     isSwitchGateOpen && data
       ? {
@@ -1247,8 +1264,10 @@ export function useGimerraStore() {
     permissionLost,
     assetFailureNotice,
     draftPersisted,
+    currentDraftDurable,
     hasUnexportedLocalEdits,
     retainedWorkingCopy,
+    canEnterDemo,
     hidePrices,
     theme,
     language,

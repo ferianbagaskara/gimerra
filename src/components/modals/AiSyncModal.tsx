@@ -33,6 +33,7 @@ export interface AiSyncModalProps {
   data: GimerraDataFile;
   lang: Language;
   onClose: () => void;
+  onPendingActivityChange?: (delta: 1 | -1) => void;
   onApplyData: (source: GimerraDataFile, pending: ActiveAiSyncExport, report: AiSyncDiffReport,
     experiences: Set<string>, categories: Set<string>) => Promise<void>;
 }
@@ -41,6 +42,8 @@ type SyncStep = 1 | 2;
 type CopiedKind = 'prompt' | 'bundle' | null;
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
+  const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const panel = document.querySelector<HTMLElement>('[aria-labelledby="ai-sync-modal-title"]');
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
@@ -50,19 +53,25 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
     // Fallback below when Clipboard API is unavailable or denied.
   }
 
+  // The focus-trapped dialog owns its fallback copy control. Never leave
+  // a stale hidden prompt in the live DOM after the dialog closes.
+  if (!panel?.isConnected) return false;
+  const textarea = document.createElement('textarea');
   try {
-    const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.setAttribute('readonly', '');
-    textarea.className = 'sr-only';
-    document.body.appendChild(textarea);
+    textarea.tabIndex = -1;
+    textarea.className = 'sr-only whitespace-pre';
+    panel.appendChild(textarea);
     textarea.focus();
     textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    textarea.remove();
+    if (trigger?.isConnected && panel.contains(trigger) && !trigger.matches(':disabled')) trigger.focus();
+    else if (panel.isConnected) (panel.querySelector<HTMLElement>('button:not([disabled])') ?? panel).focus();
   }
 }
 
@@ -71,6 +80,7 @@ export function AiSyncModal({
   data,
   lang,
   onClose,
+  onPendingActivityChange,
   onApplyData,
 }: AiSyncModalProps) {
   const t = getStrings(lang);
@@ -129,6 +139,7 @@ export function AiSyncModal({
     if (fileInputRef.current) fileInputRef.current.value = '';
     const isCurrent = () => openRef.current && ticket === operationRef.current &&
       canonicalAiSyncDocument(dataRef.current) === sourceCanonical;
+    onPendingActivityChange?.(1);
     try {
       let next: ActiveAiSyncExport;
       try {
@@ -154,9 +165,10 @@ export function AiSyncModal({
         setInvalidated(true);
       }
     } finally {
+      onPendingActivityChange?.(-1);
       if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
-  }, [clearCopyTimer, resetReview]);
+  }, [clearCopyTimer, resetReview, onPendingActivityChange]);
 
   useEffect(() => {
     if (open) void prepareExport(false);
@@ -236,6 +248,7 @@ export function AiSyncModal({
     const source = dataRef.current, ticket = ++operationRef.current;
     setBusy('copy');
     setStatusError(null);
+    onPendingActivityChange?.(1);
     try {
       await ensureCurrent(source, session);
       if (!isLive(ticket, source, session)) return;
@@ -255,6 +268,7 @@ export function AiSyncModal({
         setStatusError(errorMessage(err));
       }
     } finally {
+      onPendingActivityChange?.(-1);
       if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   };
@@ -265,6 +279,7 @@ export function AiSyncModal({
     const source = dataRef.current, ticket = ++operationRef.current;
     setBusy('copy');
     setStatusError(null);
+    onPendingActivityChange?.(1);
     try {
       await ensureCurrent(source, session);
       if (!isLive(ticket, source, session)) return;
@@ -276,6 +291,7 @@ export function AiSyncModal({
         setStatusError(errorMessage(err));
       }
     } finally {
+      onPendingActivityChange?.(-1);
       if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   };
@@ -286,6 +302,7 @@ export function AiSyncModal({
     const source = dataRef.current, ticket = ++operationRef.current;
     setBusy('review');
     resetReview();
+    onPendingActivityChange?.(1);
     try {
       const raw = await getRaw();
       await ensureCurrent(source, session);
@@ -299,6 +316,7 @@ export function AiSyncModal({
         setError(errorMessage(err));
       }
     } finally {
+      onPendingActivityChange?.(-1);
       if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   }
@@ -346,6 +364,7 @@ export function AiSyncModal({
     const source = dataRef.current, ticket = ++operationRef.current;
     setBusy('apply');
     setError(null);
+    onPendingActivityChange?.(1);
     try {
       await ensureCurrent(source, session, true);
       if (!isLive(ticket, source, session)) return;
@@ -357,6 +376,7 @@ export function AiSyncModal({
         setError(errorMessage(err));
       }
     } finally {
+      onPendingActivityChange?.(-1);
       if (openRef.current && ticket === operationRef.current) setBusy(null);
     }
   };

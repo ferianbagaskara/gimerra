@@ -6,6 +6,45 @@ import type {
 } from '../types/game';
 
 export interface I18nStrings {
+  // UX comfort and demo
+  tryDemo: string;
+  demoTitle: string;
+  demoDescription: string;
+  exitDemo: string;
+  demoBlocked: string;
+  demoStorageError: string;
+  demoExitError: string;
+  demoHint: string;
+  editableExampleHint: string;
+  replaceExampleHint: string;
+  confirmLoadExample: string;
+  temporaryCopy: string;
+  temporaryCopyDetail: string;
+  browserCopyDetail: string;
+  linkedCopyDetail: string;
+  diskCopyDetail: string;
+  browserCopyUnavailable: string;
+  savingFileDetail: string;
+  retainedCopyDetail: string;
+  moreFilters: string;
+  activeFilters: string;
+  missingDetails: string;
+  priorityHelp: string;
+  ratingHelp: string;
+  purchaseDetails: string;
+  purchaseDetailsHint: string;
+  priceHelp: string;
+  aiDetailsCount: string;
+  playableHelp: string;
+  playableGames: string;
+  completionHelp: string;
+  completionUnavailable: string;
+  unplayedHelp: string;
+  aiFillHelp: string;
+  allDetailsSet: string;
+  libraryEmptyHelp: string;
+  zeroPriceHelp: string;
+
   // Navigation tabs
   overview: string;
   library: string;
@@ -16,6 +55,7 @@ export interface I18nStrings {
   saved: string;
   savedToDisk: string;
   localDraft: string;
+  browserCopy: string;
   saving: string;
   unsaved: string;
   unsavedChanges: string;
@@ -234,6 +274,8 @@ export interface I18nStrings {
   reloadNow: string;
   safeCloseTitle: string;
   safeCloseUnsavedDesc: string;
+  safeCloseTemporaryDesc: string;
+  temporaryResumeToast: string;
   safeCloseLocalDraftDesc: string;
   safeCloseConflictDesc: string;
   keepCopyAndSwitch: string;
@@ -265,6 +307,43 @@ export interface I18nStrings {
 
 export const TRANSLATIONS: Record<Language, I18nStrings> = {
   en: {
+    tryDemo: "Try demo",
+    demoTitle: "Read-only demo",
+    demoDescription: "Explore a sample library. Your own library and files stay unchanged.",
+    exitDemo: "Exit demo",
+    demoBlocked: "Finish saving or recovering your own library before trying the demo. Resume your session and download a backup if needed.",
+    demoStorageError: "The demo could not be started safely in this browser. You can still use the editable example.",
+    demoExitError: "The demo could not exit safely. Close this tab to leave it.",
+    demoHint: "Preview the app without opening, creating or changing your own file.",
+    editableExampleHint: "Load a separate, editable sample as your current browser library.",
+    replaceExampleHint: "This switches the current browser library to the editable example. Download a backup of the existing copy first.",
+    confirmLoadExample: "Load editable example",
+    temporaryCopy: "Temporary copy",
+    temporaryCopyDetail: "Not saved in browser. Download a backup before closing.",
+    browserCopyDetail: "Saved in this browser, not to a JSON file. Download a backup to keep it.",
+    linkedCopyDetail: "Browser copy saved. Linked file still needs saving.",
+    diskCopyDetail: "Your linked JSON file is saved.",
+    browserCopyUnavailable: "Browser copy could not be saved safely. Check the recovery message or download a backup.",
+    savingFileDetail: "Saving your changes…",
+    retainedCopyDetail: "Your current library is kept in this browser.",
+    moreFilters: "More filters",
+    activeFilters: "Active filters",
+    missingDetails: "Missing game details",
+    priorityHelp: "P1 is highest priority; P5 is optional. Priority is what you want to play, not your rating.",
+    ratingHelp: "Your enjoyment rating, from S (best) to D (lowest). Leave it unrated if you have not played.",
+    purchaseDetails: "Purchase details",
+    purchaseDetailsHint: "Price and store",
+    priceHelp: "Enter the amount paid. Free and unrecorded prices are both stored as 0 in this version.",
+    aiDetailsCount: "details set",
+    playableHelp: "Games only, excluding software.",
+    playableGames: "playable games",
+    completionHelp: "Completed games out of all playable games.",
+    completionUnavailable: "Add a playable game to see completion.",
+    unplayedHelp: "Recorded purchase cost of Not Started games only.",
+    aiFillHelp: "Optional: priority, experience or categories are blank.",
+    allDetailsSet: "No missing game details.",
+    libraryEmptyHelp: "Start with a game you own. Only its name is required.",
+    zeroPriceHelp: "0 includes both free games and prices not recorded.",
     overview: 'Overview',
     library: 'Library',
     insights: 'Insights',
@@ -272,7 +351,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     saved: 'Saved',
     savedToDisk: 'Saved to disk',
-    localDraft: 'Local draft',
+    localDraft: 'Saved in browser',
+    browserCopy: 'Browser copy',
     saving: 'Saving...',
     unsaved: 'Unsaved',
     unsavedChanges: 'Unsaved changes',
@@ -296,12 +376,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     english: 'English',
     indonesia: 'Indonesia',
     currency: 'Currency',
-    currencyNote: 'Changes display symbol only — numbers stay as-is',
+    currencyNote: 'Sets the display currency for this library. 100 stays 100; no exchange-rate conversion.',
     manageVocabularies: 'Manage Vocabularies',
 
-    welcomeTitle: 'Your local-first game library',
+    welcomeTitle: 'Your game library',
     welcomeSubtitle:
-      'Open an existing gimerra-data.json file, start a fresh library, or explore with sample data. Everything stays on your device.',
+      'Track your game collection, what you want to play and what you enjoy. Your library stays on your device.',
     openFile: 'Open gimerra-data.json',
     createNewFile: 'Create new file',
     importJsonCopy: 'Import JSON copy',
@@ -311,10 +391,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     resumeSessionAction: 'Resume session',
     discardLocalCopy: 'Discard local copy',
     confirmDiscardLocalCopy: 'Confirm discard',
-    localFirstNote: 'Zero backend, zero telemetry. Your JSON file is your database.',
-    fsaSupportedNote: 'Direct disk auto-save is supported in this browser.',
+    localFirstNote: 'No account needed. You control your library and its JSON backups.',
+    fsaSupportedNote: 'This browser can save directly to a linked JSON file.',
     fallbackStorageNote:
-      'Your browser will use localStorage drafts with JSON download and upload.',
+      'Use a browser copy and download JSON backups to keep your library safe.',
     invalidFileError: 'Could not read that JSON file. Check that it matches the Gimerra v1 format.',
 
     vocabTitle: 'Vocabulary Manager',
@@ -351,10 +431,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     currentlyPlayingEmpty: 'Nothing in progress right now. Pick a game from Up Next or your Library.',
     viewAllInLibrary: 'View all in Library',
     upNextMustPlay: 'Up Next — Must Play',
-    upNextEmpty: 'No unplayed P1 Must Play games yet. Run AI Sync to prioritize your backlog.',
+    upNextEmpty: 'No Not Started games marked P1 yet. Set game priority yourself or use AI Sync.',
     startPlaying: 'Start Playing',
     replayLater: 'Replay Later',
-    replayLaterEmpty: 'No games queued for replay yet.',
+    replayLaterEmpty: 'Nothing queued for replay. Mark games you want to revisit as Replay Later.',
 
     searchPlaceholder: 'Search games, stores, tags...',
     allStatuses: 'All Statuses',
@@ -396,13 +476,13 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     boughtPrice: 'Bought Price',
     gameStore: 'Game Store',
     optionalAiTags: 'Optional AI Tags',
-    optionalAiTagsHint: 'Leave blank to let BYO-LLM AI Sync fill these automatically.',
+    optionalAiTagsHint: 'Fill these yourself or use AI Sync later. Only blank fields can be filled, after your review.',
     playPriority: 'Play Priority',
     gameplayExperience: 'Gameplay Experience',
     noneBlank: 'None (Blank)',
     selectCategories: 'Categories',
     softwareAutoSyncNote:
-      'Setting status to N/A — Software auto-sets rating & priority to N/A — Software and clears AI tags.',
+      'Software has no game rating or play priority. Saving this status removes game-only tags.',
     addGameSubmit: 'Add Game',
     saveChanges: 'Save Changes',
     deleteGame: 'Delete',
@@ -412,7 +492,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     softwareHidden: 'software hidden',
     averagePrice: 'Average Price',
     paidAvg: 'Paid avg',
-    freeGames: 'Free Games',
+    freeGames: 'Zero-price Games',
     ofLibrary: 'of library',
     backlogHealth: 'Backlog Health',
     spendBreakdown: 'Spend Breakdown',
@@ -462,7 +542,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     storageBlockedTitle: 'Browser storage is blocked',
     storageBlockedDesc:
-      'Gimerra cannot read or write localStorage in this session. You can still open a JSON file, work in memory, and download backups before closing.',
+      'Browser storage is unavailable. Your current copy may not be saved. Download a JSON backup before closing; file actions may need storage access.',
     recoveryTitle: 'Preserved recovery document',
     recoveryCorruptedDesc:
       'Your stored Gimerra draft contains invalid JSON syntax. It has been preserved intact so you can export or inspect it before discarding.',
@@ -491,6 +571,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
       'A deployment asset failed to load. Automatic reload was paused to protect your unrecovered changes. Download a backup first, then reload.',
     reloadNow: 'Reload page',
     safeCloseTitle: 'Save before switching?',
+    safeCloseTemporaryDesc: 'Your latest changes are not confirmed in browser storage. Download a backup first. Keeping this copy only guarantees access while this tab remains open.',
+    temporaryResumeToast: 'Copy kept in this tab only. Download a backup before closing.',
     safeCloseUnsavedDesc:
       'You have changes that have not finished saving to disk. Download a backup or retry saving before continuing.',
     safeCloseLocalDraftDesc:
@@ -527,6 +609,43 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
       'Recovered your local draft from an interrupted save. Re-open your disk file or download a backup to keep it in sync.',
   },
   id: {
+    tryDemo: "Coba demo",
+    demoTitle: "Demo baca-saja",
+    demoDescription: "Jelajahi pustaka contoh. Pustaka dan file Anda tidak berubah.",
+    exitDemo: "Keluar dari demo",
+    demoBlocked: "Selesaikan penyimpanan atau pemulihan pustaka sebelum mencoba demo. Lanjutkan sesi dan unduh cadangan jika perlu.",
+    demoStorageError: "Demo tidak dapat dibuka dengan aman di browser ini. Anda masih bisa menggunakan contoh yang dapat diedit.",
+    demoExitError: "Demo tidak dapat ditutup dengan aman. Tutup tab ini untuk keluar.",
+    demoHint: "Lihat aplikasi tanpa membuka, membuat, atau mengubah file Anda.",
+    editableExampleHint: "Muat contoh yang dapat diedit sebagai pustaka browser aktif.",
+    replaceExampleHint: "Ini mengganti pustaka browser aktif dengan contoh yang dapat diedit. Unduh cadangan salinan sebelumnya terlebih dahulu.",
+    confirmLoadExample: "Muat contoh yang dapat diedit",
+    temporaryCopy: "Salinan sementara",
+    temporaryCopyDetail: "Belum tersimpan di browser. Unduh cadangan sebelum menutup.",
+    browserCopyDetail: "Tersimpan di browser ini, bukan ke file JSON. Unduh cadangan untuk menyimpannya.",
+    linkedCopyDetail: "Salinan browser tersimpan. File terkait masih perlu disimpan.",
+    diskCopyDetail: "File JSON terkait Anda sudah tersimpan.",
+    browserCopyUnavailable: "Salinan browser tidak dapat disimpan dengan aman. Lihat pesan pemulihan atau unduh cadangan.",
+    savingFileDetail: "Menyimpan perubahan Anda…",
+    retainedCopyDetail: "Pustaka aktif Anda disimpan di browser ini.",
+    moreFilters: "Filter lainnya",
+    activeFilters: "Filter aktif",
+    missingDetails: "Detail game belum lengkap",
+    priorityHelp: "P1 prioritas tertinggi; P5 opsional. Prioritas adalah urutan bermain, bukan rating Anda.",
+    ratingHelp: "Rating kesukaan Anda, dari S (terbaik) hingga D (terendah). Biarkan tanpa rating jika belum bermain.",
+    purchaseDetails: "Detail pembelian",
+    purchaseDetailsHint: "Harga dan toko",
+    priceHelp: "Masukkan harga yang dibayar. Harga gratis dan yang belum dicatat sama-sama disimpan sebagai 0 pada versi ini.",
+    aiDetailsCount: "detail terisi",
+    playableHelp: "Hanya game, tidak termasuk software.",
+    playableGames: "game yang dapat dimainkan",
+    completionHelp: "Game yang tamat dari seluruh game yang dapat dimainkan.",
+    completionUnavailable: "Tambahkan game untuk melihat tingkat tamat.",
+    unplayedHelp: "Harga beli tercatat untuk game berstatus Belum Dimulai saja.",
+    aiFillHelp: "Opsional: prioritas, pengalaman, atau kategori masih kosong.",
+    allDetailsSet: "Tidak ada detail game yang kosong.",
+    libraryEmptyHelp: "Mulai dengan game yang Anda miliki. Hanya nama yang wajib diisi.",
+    zeroPriceHelp: "Nilai 0 mencakup game gratis dan harga yang belum dicatat.",
     overview: 'Ringkasan',
     library: 'Pustaka',
     insights: 'Wawasan',
@@ -534,7 +653,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     saved: 'Tersimpan',
     savedToDisk: 'Tersimpan di disk',
-    localDraft: 'Draf lokal',
+    localDraft: 'Tersimpan di browser',
+    browserCopy: 'Salinan browser',
     saving: 'Menyimpan...',
     unsaved: 'Belum simpan',
     unsavedChanges: 'Perubahan belum disimpan',
@@ -558,12 +678,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     english: 'English',
     indonesia: 'Indonesia',
     currency: 'Mata Uang',
-    currencyNote: 'Hanya mengubah simbol tampilan — angka tetap sama',
+    currencyNote: 'Mengatur mata uang tampilan pustaka ini. 100 tetap 100; tidak ada konversi kurs.',
     manageVocabularies: 'Kelola Kosakata',
 
-    welcomeTitle: 'Pustaka game lokal Anda',
+    welcomeTitle: 'Pustaka game Anda',
     welcomeSubtitle:
-      'Buka file gimerra-data.json yang ada, buat pustaka baru, atau coba data contoh. Semua data tetap tersimpan di perangkat Anda.',
+      'Catat koleksi game, rencana bermain, dan game yang Anda sukai. Pustaka tetap berada di perangkat Anda.',
     openFile: 'Buka gimerra-data.json',
     createNewFile: 'Buat file baru',
     importJsonCopy: 'Impor salinan JSON',
@@ -573,10 +693,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     resumeSessionAction: 'Lanjutkan sesi',
     discardLocalCopy: 'Buang salinan lokal',
     confirmDiscardLocalCopy: 'Konfirmasi buang',
-    localFirstNote: 'Tanpa server, tanpa telemetri. File JSON adalah database Anda.',
-    fsaSupportedNote: 'Simpan otomatis langsung ke disk didukung di browser ini.',
+    localFirstNote: 'Tanpa akun. Anda mengelola pustaka dan cadangan JSON Anda sendiri.',
+    fsaSupportedNote: 'Browser ini dapat menyimpan langsung ke file JSON terkait.',
     fallbackStorageNote:
-      'Browser ini memakai draf localStorage dengan unduh dan unggah JSON.',
+      'Gunakan salinan browser dan unduh cadangan JSON agar pustaka tetap aman.',
     invalidFileError: 'Gagal membaca file JSON. Pastikan formatnya sesuai Gimerra v1.',
 
     vocabTitle: 'Kelola Kosakata',
@@ -613,10 +733,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     currentlyPlayingEmpty: 'Belum ada game yang sedang dimainkan. Pilih dari Wajib Main atau Pustaka.',
     viewAllInLibrary: 'Lihat semua di Pustaka',
     upNextMustPlay: 'Selanjutnya — Wajib Main',
-    upNextEmpty: 'Belum ada game P1 Wajib Main yang belum dimainkan. Jalankan Sinkron AI untuk memprioritaskan.',
+    upNextEmpty: 'Belum ada game berstatus Belum Dimulai dengan prioritas P1. Atur sendiri atau gunakan Sinkron AI.',
     startPlaying: 'Mulai Main',
     replayLater: 'Main Lagi',
-    replayLaterEmpty: 'Belum ada game dalam daftar main ulang.',
+    replayLaterEmpty: 'Belum ada game untuk dimainkan ulang. Tandai game yang ingin Anda mainkan lagi.',
 
     searchPlaceholder: 'Cari game, toko, tag...',
     allStatuses: 'Semua Status',
@@ -658,13 +778,13 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     boughtPrice: 'Harga Beli',
     gameStore: 'Toko Game',
     optionalAiTags: 'Tag AI Opsional',
-    optionalAiTagsHint: 'Biarkan kosong agar Sinkron AI BYO-LLM mengisinya otomatis.',
+    optionalAiTagsHint: 'Isi sendiri atau gunakan Sinkron AI nanti. Hanya kolom kosong yang dapat diisi, setelah Anda meninjau.',
     playPriority: 'Prioritas Main',
     gameplayExperience: 'Pengalaman Bermain',
     noneBlank: 'Kosong',
     selectCategories: 'Kategori',
     softwareAutoSyncNote:
-      'Status N/A — Software otomatis mengatur rating & prioritas ke N/A — Software serta menghapus tag AI.',
+      'Software tidak memiliki rating atau prioritas bermain. Menyimpan status ini akan menghapus tag khusus game.',
     addGameSubmit: 'Tambah Game',
     saveChanges: 'Simpan Perubahan',
     deleteGame: 'Hapus',
@@ -674,7 +794,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     softwareHidden: 'software disembunyikan',
     averagePrice: 'Harga Rata-rata',
     paidAvg: 'Rata-rata berbayar',
-    freeGames: 'Game Gratis',
+    freeGames: 'Game Harga 0',
     ofLibrary: 'dari pustaka',
     backlogHealth: 'Kesehatan Backlog',
     spendBreakdown: 'Rincian Belanja',
@@ -724,7 +844,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     storageBlockedTitle: 'Penyimpanan browser diblokir',
     storageBlockedDesc:
-      'Gimerra tidak dapat membaca atau menulis localStorage di sesi ini. Anda tetap bisa membuka file JSON, mengedit di memori, dan mengunduh cadangan sebelum menutup.',
+      'Penyimpanan browser tidak tersedia. Salinan aktif Anda mungkin belum tersimpan. Unduh cadangan JSON sebelum menutup; tindakan file mungkin memerlukan akses penyimpanan.',
     recoveryTitle: 'Dokumen pemulihan disimpan',
     recoveryCorruptedDesc:
       'Draf Gimerra tersimpan memiliki sintaks JSON tidak valid. Data asli disimpan utuh agar bisa Anda ekspor atau periksa sebelum dibuang.',
@@ -753,6 +873,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
       'File aset gagal dimuat. Muat ulang otomatis ditunda demi melindungi perubahan yang belum tersimpan. Unduh cadangan terlebih dahulu, lalu muat ulang.',
     reloadNow: 'Muat ulang halaman',
     safeCloseTitle: 'Simpan sebelum berpindah?',
+    safeCloseTemporaryDesc: 'Perubahan terbaru belum terkonfirmasi tersimpan di browser. Unduh cadangan dahulu. Salinan ini hanya dijamin tersedia selama tab terbuka.',
+    temporaryResumeToast: 'Salinan hanya ada di tab ini. Unduh cadangan sebelum menutup.',
     safeCloseUnsavedDesc:
       'Ada perubahan yang belum selesai disimpan ke disk. Unduh cadangan atau coba simpan lagi sebelum melanjutkan.',
     safeCloseLocalDraftDesc:

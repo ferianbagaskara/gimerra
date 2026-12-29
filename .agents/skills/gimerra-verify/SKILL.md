@@ -27,3 +27,5 @@ npm run test:browser
 - [ ] Create New refuses non-empty targets through commit; malformed UTF-8 / oversized blobs / dangerous keys / invalid canonical v1 fields are rejected cleanly.
 - [ ] Direct-file save uses `keepExistingData: false`, fails closed on baseline read error, checks exact raw bytes before/during write, and verifies disk bytes after `close()`.
 - [ ] AI Sync exports minimized JSON (omits `boughtPrice`/`gameStore`/`addedAt`/`updatedAt`/`settings`/`vocabularies.stores`), requires `datasetId`/`baseRevision`/`exportId`/`sessionId`, rejects duplicate/dangerous keys and stale sessions, and revalidates blank-only fills at apply time.
+
+- [ ] Read-only preview, same-tab close/exit, refresh isolation, pending saves/AI/picker/volatile/recovery guards, editable example confirmation, exact clipboard fallback, progressive editor, active filter summary/reset, and EN/ID × light/dark × 320/390/1440 UX regressions in `scripts/ux-comfort.mjs` (`npm run test:ux`; included in `npm run test:browser`).

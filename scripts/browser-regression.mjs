@@ -551,7 +551,7 @@ async function runSuite() {
     await page.getByText('Approved AI Sync fills applied.').waitFor();
 
     // Verify Close / Switch retains working copy safely on Welcome
-    await page.getByRole('button', { name: /Local draft/i }).click();
+    await page.getByRole('button', { name: /Saved in browser/i }).click();
     await page.getByRole('menuitem', { name: 'Close / Switch file' }).click();
     const safeClose = page.getByRole('dialog', { name: 'Save before switching?' });
     await safeClose.waitFor();
@@ -857,6 +857,7 @@ async function runSuite() {
 
     // Stale Tab B attempting explicit replacement (Load example) MUST fail closed with conflict
     await tabB.getByRole('button', { name: 'Load example library' }).click();
+    await tabB.getByRole('button', { name: 'Load editable example' }).click();
     await tabB.getByText('Working copy changed in another tab').waitFor();
     const idbAfterStaleReplace = await readIdbState(tabB);
     assert(
@@ -902,8 +903,8 @@ async function runSuite() {
     const afterResume = await readIdbState(singlePage);
     assert(singleAlerts === 0, 'Single-tab delayed Resume produces zero conflict alerts');
     assert(
-      singleStatus?.startsWith('Local draft'),
-      `Single-tab delayed Resume preserves Local draft status (got: ${singleStatus})`
+      singleStatus?.startsWith('Saved in browser'),
+      `Single-tab delayed Resume preserves Saved in browser status (got: ${singleStatus})`
     );
     assert(
       afterResume.active?.version === beforeSwitch.active?.version &&
@@ -931,6 +932,7 @@ async function runSuite() {
     await singleSafeClose.waitFor();
     await singleSafeClose.getByRole('button', { name: 'Keep copy & switch' }).click();
     await singlePage.getByRole('button', { name: 'Load example library' }).click();
+    await singlePage.getByRole('button', { name: 'Load editable example' }).click();
     await singlePage.getByRole('heading', { name: 'Overview' }).waitFor();
     await singlePage.waitForTimeout(250);
     const afterReplace = await readIdbState(singlePage);
