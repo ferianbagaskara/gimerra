@@ -27,11 +27,12 @@ Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared
 - `npm test` — Runs Vitest unit tests (including currency/inline-price validation, diff engine, and reliability).
 - `npm run check:json` — Validates `example-gimerra-data.json` (including duplicate keys & IDs).
 - `npm run check:erra` — Offline pinned Erra CSS byte/provenance/import verification.
+- `npm run test:erra-welcome` — Rendered shared welcome layout and real file/demo/recovery checks; follow the welcome contract in `DESIGN.md`.
 - `npm run test:erra-borders` — Rendered role-boundary and pointer/keyboard-focus regression across the real screens.
 - `npm run test:erra` — Production token, theme/bootstrap, responsive, and selected-value readability measurements (included in `test:browser`).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.
-- `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders, file portability).
+- `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders/welcome, file portability).
 - `npm run verify:ci` — The single required local and hosted release-quality gate. Includes `npm run check:release`, which verifies stable SemVer and package/lock/changelog consistency without bumping versions.
 - Storage, compatibility or performance changes: follow `docs/RELIABILITY.md` for cross-profile portability, genuine prior-build checks, manual devices and nonblocking benchmarks.
 - PR/release work: follow `docs/RELEASE.md`, record Unreleased changes, and keep named releases/version bumps separate from normal main deployment.

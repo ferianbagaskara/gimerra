@@ -242,3 +242,182 @@
 /* No extra ring for pointer-only native-select activation. The keyboard listener
  * clears this marker, including when the same select regains focus after save. */
 select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
+
+/* Shared Erra welcome-only contract (60rem, independent of Library's 64rem
+ * layout). Use auto block margins in the flexible main area: a compact card
+ * centers in the space below the header; long recovery content never gets
+ * clipped or centered above the scroll origin. All sizes use pinned roles. */
+.erra-welcome-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--erra-color-canvas);
+  color: var(--erra-color-ink);
+  --welcome-control-height: var(--erra-control-height-touch);
+}
+.erra-welcome-header, .erra-welcome-main {
+  width: 100%;
+  max-width: var(--erra-layout-max-width);
+  padding-inline: var(--erra-layout-gutter-mobile);
+  margin-inline: auto;
+}
+.erra-welcome-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--erra-layout-header-mobile);
+}
+.erra-welcome-settings {
+  display: flex;
+  width: var(--welcome-control-height);
+  height: var(--welcome-control-height);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--erra-color-control-border);
+  border-radius: var(--erra-control-pill-radius);
+  background: var(--erra-color-elevated);
+  color: var(--erra-color-muted);
+}
+.erra-welcome-settings:hover { color: var(--erra-color-ink); background: var(--erra-color-subtle); }
+.erra-welcome-main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 24px;
+}
+.erra-welcome-stack {
+  width: 100%;
+  max-width: var(--erra-layout-dialog-max-width);
+  min-width: 0;
+  margin-block: auto;
+  overflow-wrap: anywhere;
+}
+.erra-welcome-card {
+  width: 100%;
+  border: 1px solid var(--erra-color-border);
+  border-radius: var(--erra-layout-card-radius-mobile);
+  padding: var(--erra-layout-card-padding-mobile);
+  background: var(--erra-color-surface);
+  box-shadow: none;
+}
+.erra-welcome-title {
+  color: var(--erra-color-ink);
+  font-size: var(--erra-typography-heading-size);
+  font-weight: var(--erra-typography-weight-semibold);
+  line-height: var(--erra-typography-heading-line);
+  letter-spacing: -.025em;
+}
+.erra-welcome-subtitle {
+  margin-top: 8px;
+  color: var(--erra-color-muted);
+  font-size: var(--erra-typography-body-size);
+  line-height: 21px;
+}
+.erra-welcome-actions, .erra-welcome-recovery-actions { display: grid; gap: 8px; }
+.erra-welcome-actions { margin-top: 20px; }
+.erra-welcome-recovery-actions { margin-top: 12px; }
+.erra-welcome-action {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--welcome-control-height);
+  padding: 8px 16px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--erra-control-pill-radius);
+  font-size: var(--erra-typography-body-size);
+  line-height: 21px;
+  font-weight: var(--erra-typography-weight-medium);
+  text-align: center;
+  transition: background-color 150ms, opacity 150ms;
+}
+.erra-welcome-action span { min-width: 0; overflow-wrap: anywhere; }
+.erra-welcome-action svg, .erra-welcome-settings svg, .erra-welcome-privacy svg, .erra-welcome-error svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.erra-welcome-action:disabled { opacity: .6; }
+.erra-welcome-primary {
+  border: 0;
+  background: var(--erra-accent);
+  color: var(--erra-accent-ink);
+  font-weight: var(--erra-typography-weight-semibold);
+}
+.erra-welcome-primary:not(:disabled):hover { background: color-mix(in srgb, var(--erra-accent) 90%, var(--erra-accent-ink)); }
+.erra-welcome-secondary {
+  border: 1px solid var(--erra-color-control-border);
+  background: var(--erra-color-elevated);
+  color: var(--erra-color-ink);
+}
+.erra-welcome-secondary:not(:disabled):hover { background: var(--erra-color-subtle); }
+.erra-welcome-recovery-primary {
+  border: 0;
+  background: var(--erra-color-active);
+  color: var(--erra-color-active-ink);
+  font-weight: var(--erra-typography-weight-semibold);
+}
+.erra-welcome-recovery-primary:not(:disabled):hover { opacity: .9; }
+.erra-welcome-demo, .erra-welcome-privacy {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--erra-color-border);
+}
+.erra-welcome-help, .erra-welcome-demo-error, .erra-welcome-privacy {
+  font-size: var(--erra-typography-meta-size);
+  line-height: 18px;
+  text-align: left;
+}
+.erra-welcome-help { margin-top: 8px; color: var(--erra-color-muted); }
+.erra-welcome-demo-error { margin-top: 8px; padding: 12px; }
+.erra-welcome-privacy {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--erra-color-muted);
+}
+.erra-welcome-privacy-copy { min-width: 0; }
+.erra-welcome-privacy-copy p + p { margin-top: 4px; }
+.erra-welcome-recovery, .erra-welcome-error {
+  margin-top: 20px;
+  border: 1px solid var(--erra-color-border);
+  border-radius: var(--erra-layout-card-radius-mobile);
+  padding: var(--erra-layout-card-padding-mobile);
+  background: var(--erra-color-elevated);
+}
+.erra-welcome-recovery h2 {
+  font-size: var(--erra-typography-subheading-size);
+  line-height: 22px;
+  font-weight: var(--erra-typography-weight-semibold);
+}
+.erra-welcome-recovery-file, .erra-welcome-recovery-detail {
+  margin-top: 4px;
+  font-size: var(--erra-typography-body-size);
+  line-height: 21px;
+  color: var(--erra-color-muted);
+  overflow-wrap: anywhere;
+}
+.erra-welcome-recovery-warning {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 10px;
+  font-size: var(--erra-typography-meta-size);
+  line-height: 18px;
+  font-weight: var(--erra-typography-weight-semibold);
+}
+.erra-welcome-error { display: flex; align-items: flex-start; gap: 8px; }
+.erra-welcome-loading { text-align: center; font-size: var(--erra-typography-body-size); line-height: 21px; color: var(--erra-color-muted); }
+@media (min-width: 60rem) {
+  .erra-welcome-shell { --welcome-control-height: var(--erra-control-height-desktop); }
+  .erra-welcome-header, .erra-welcome-main { padding-inline: var(--erra-layout-gutter-desktop); }
+  .erra-welcome-header { height: var(--erra-layout-header-desktop); }
+  .erra-welcome-main { padding-block: 32px; }
+  .erra-welcome-card { padding: var(--erra-layout-card-padding-desktop); border-radius: var(--erra-layout-card-radius-desktop); }
+}
+@media (pointer: coarse) {
+  .erra-welcome-shell { --welcome-control-height: var(--erra-control-height-touch); }
+}

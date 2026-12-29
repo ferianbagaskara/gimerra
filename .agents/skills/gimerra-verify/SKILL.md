@@ -27,3 +27,5 @@ npm run verify:ci
 
 - [ ] `test:file-portability` verifies native OPFS byte handoff between independent browser contexts, same/newer revision conflicts, unsupported-picker recovery and new-profile AI ticket rejection. `test:erra` checks only one responsive Library presentation mounts.
 - [ ] `check:release` verifies package/lock/changelog metadata. Follow `docs/RELEASE.md` and `docs/RELIABILITY.md`; perform applicable genuine previous-build and manual device checks, distinguish measured limits, and do not use benchmark timings as a CI threshold.
+
+- [ ] `test:erra-welcome`: welcome-only 60rem actual font threshold, 560px safe-centered card, matching border/spacing/controls, short-screen recovery scroll, keyboard, EN/ID, unsupported browser and exact recovery bytes.

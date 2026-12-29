@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs && node scripts/library-inline.mjs && node scripts/erra-adoption.mjs && node scripts/erra-borders.mjs && node scripts/file-portability.mjs",
+    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs && node scripts/library-inline.mjs && node scripts/erra-adoption.mjs && node scripts/erra-borders.mjs && node scripts/file-portability.mjs && node scripts/erra-welcome.mjs",
     "check:slop": "node .agents/skills/ui-unslop/scripts/check-slop.mjs",
     "check:json": "node .agents/skills/gimerra-llm-sync/scripts/validate-gimerra-json.mjs example-gimerra-data.json",
     "test:ux": "node scripts/ux-comfort.mjs",
@@ -23,7 +23,8 @@
     "check:release": "node scripts/check-release.mjs",
     "test:file-portability": "node scripts/file-portability.mjs",
     "test:upgrade": "node scripts/upgrade-from-previous.mjs",
-    "benchmark:local": "node scripts/benchmark-local.mjs"
+    "benchmark:local": "node scripts/benchmark-local.mjs",
+    "test:erra-welcome": "node scripts/erra-welcome.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.1",

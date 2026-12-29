@@ -510,15 +510,15 @@ function LiveApp({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-canvas text-ink">
-        <header className="mx-auto flex h-[var(--erra-layout-header-mobile)] w-full max-w-[var(--erra-layout-max-width)] items-center justify-between px-[var(--erra-layout-gutter-mobile)] lg:px-[var(--erra-layout-gutter-desktop)] lg:h-[var(--erra-layout-header-desktop)]">
+      <div className="erra-welcome-shell">
+        <header className="erra-welcome-header">
           <BrandLogo />
         </header>
-        <main className="mx-auto flex w-full max-w-[var(--erra-layout-max-width)] justify-center px-[var(--erra-layout-gutter-mobile)] py-12 lg:px-[var(--erra-layout-gutter-desktop)]">
+        <main className="erra-welcome-main">
           <div
             role="status"
             aria-live="polite"
-            className="w-full max-w-[var(--erra-layout-dialog-max-width)] rounded-2xl border border-hairline bg-surface p-6 text-center text-sm text-muted md:rounded-3xl"
+            className="erra-welcome-stack erra-welcome-card erra-welcome-loading"
           >
             {t.loadingLibrary}
           </div>
@@ -529,8 +529,8 @@ function LiveApp({
 
   if (!data || isSwitchGateOpen) {
     return (
-      <div className="min-h-screen bg-canvas text-ink">
-        <header className="mx-auto flex h-[var(--erra-layout-header-mobile)] w-full max-w-[var(--erra-layout-max-width)] items-center justify-between px-[var(--erra-layout-gutter-mobile)] lg:px-[var(--erra-layout-gutter-desktop)] lg:h-[var(--erra-layout-header-desktop)]">
+      <div className="erra-welcome-shell">
+        <header className="erra-welcome-header">
           <BrandLogo />
           <div ref={settingsMenuRef} className="relative">
             <button
@@ -539,7 +539,7 @@ function LiveApp({
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
-              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+              className="erra-welcome-settings"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -547,29 +547,31 @@ function LiveApp({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-12 lg:px-[var(--erra-layout-gutter-desktop)]">
-          {renderRecoveryBanner()}
-          <WelcomeScreen
-            lang={language}
-            fsaSupported={fsaSupported}
-            error={null}
-            retainedWorkingCopy={retainedWorkingCopy}
-            retainedCopyDurable={currentDraftDurable}
-            busy={fileActionBusy}
-            demoBlocked={demoBlocked}
-            demoError={demoError}
-            onTryDemo={handleTryDemo}
-            onOpenFile={() => void runFileAction(openFile)}
-            onCreateFile={() => void runFileAction(createFile)}
-            canResumeLinked={canResumeLinked}
-            onSaveRecovery={() => void runFileAction(saveRecoveryToFile)}
-            onResumeRetained={resumeRetainedSession}
-            onDownloadRetainedBackup={() => {
-              downloadRetainedBackup();
-              showToast(t.backupDownloadedToast);
-            }}
-            onDiscardRetained={() => void runFileAction(discardRetainedSession)}
-          />
+        <main className="erra-welcome-main">
+          <div className="erra-welcome-stack">
+            {renderRecoveryBanner()}
+            <WelcomeScreen
+              lang={language}
+              fsaSupported={fsaSupported}
+              error={null}
+              retainedWorkingCopy={retainedWorkingCopy}
+              retainedCopyDurable={currentDraftDurable}
+              busy={fileActionBusy}
+              demoBlocked={demoBlocked}
+              demoError={demoError}
+              onTryDemo={handleTryDemo}
+              onOpenFile={() => void runFileAction(openFile)}
+              onCreateFile={() => void runFileAction(createFile)}
+              canResumeLinked={canResumeLinked}
+              onSaveRecovery={() => void runFileAction(saveRecoveryToFile)}
+              onResumeRetained={resumeRetainedSession}
+              onDownloadRetainedBackup={() => {
+                downloadRetainedBackup();
+                showToast(t.backupDownloadedToast);
+              }}
+              onDiscardRetained={() => void runFileAction(discardRetainedSession)}
+            />
+          </div>
         </main>
         {renderToast()}
       </div>
