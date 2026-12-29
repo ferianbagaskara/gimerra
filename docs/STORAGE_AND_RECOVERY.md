@@ -2,11 +2,22 @@
 
 This document covers Gimerra's client-side persistence, IndexedDB working copies, hardened direct-file saving, schema validation, production CSP, and developer verification scripts.
 
+
+## File-only editing
+
+- Only native **Create new file** and **Open existing file** enter editing. Opening requests read/write permission; inability to verify permission fails closed. Unsupported browsers can use the read-only demo and recovery download, not browser-only editing.
+- Refresh/restart validates recovery and shows a reconnect gate. A clean cached file can reconnect to its current disk version. A dirty or legacy browser-only draft must match the chosen file or be explicitly saved to a new file/discarded first. The app never guesses which differing copy is newer.
+- **Download recovery JSON** exports the captured raw source, without restamping dates or clearing unsaved state. **Save recovery to new file** uses the captured valid raw bytes, requires an empty target through commit and exact post-write readback. Invalid/future-version sources retain raw export; no silent migration write.
+- IndexedDB remains a safety journal, not a second editable storage mode. Its `active`, `previous`, `recovery`, and legacy records remain preserved. A download request does not prove a file was saved and never authorizes clearing recovery.
+- Mutations pause during saves, on write failure, permission loss, or cross-tab ownership conflict. A failed AI write retains approved changes as unsaved recovery, with no success toast. Retry checks recovery ownership before writing. Confirmed overwrite compares the exact external bytes shown in the conflict; a further external change causes another conflict.
+- JSON files are not automatically synchronized by Gimerra. Use a cloud-synced folder and wait for sync, or transfer the latest JSON. Avoid simultaneous editing on multiple devices. Browser file APIs cannot make an external cloud service finish syncing or provide a cross-device lock.
+
 ## App-Scoped IndexedDB & Browser Keys
 
-Gimerra keeps its working copies in a dedicated, app-scoped IndexedDB database (`gimerra-working-copy`, object store `records`) with 4 record keys:
+Gimerra keeps its working copies in a dedicated, app-scoped IndexedDB database (`gimerra-working-copy`, object store `records`) with recovery record keys:
 - `active` — current validated working copy with monotonically increasing CAS `version`, `data` (`GimerraDataFile`), verbatim `rawText`, and `meta` (`DraftMeta`).
 - `previous` — immediately preceding working copy snapshot (including verbatim `rawText`) captured atomically inside the same `readwrite` transaction.
+- `retired-recovery` — last explicitly retired preserved source, archived before exact-document retirement. Retirement never deletes `previous` or a newer active/ticket; a matching corrupt active can be retired in the same transaction.
 - `recovery` — verbatim copy of any corrupted, invalid-schema, or unsupported-version JSON document.
 - `legacy-migration-backup` — verbatim pre-migration backup of any legacy `localStorage` draft (`gimerra:draftData` or `gimme:draftData`) plus `migratedAt` completion marker.
 
@@ -38,7 +49,7 @@ When no `active` IndexedDB record exists and a legacy `localStorage` draft (`gim
   - `writeWorkingCopyAtomic` rejects stale versions inside a single `readwrite` transaction, archives the existing record (with verbatim `rawText`) to `previous`, and verifies readback.
   - `updateWorkingCopyMetaAtomic` verifies `version`, `datasetId`, and `revision` before updating only disk metadata, preventing delayed older disk-save completions from rolling back newer revisions.
   - `clearWorkingCopyAtomic` verifies `expectedVersion` and archives the existing record to `previous` before deleting `active`; stale tabs fail closed.
-- Closing/switching with **Keep copy & switch** is ephemeral UI state (`isSwitchGateOpen`): opening, canceling, or resuming it does **not** mutate IndexedDB, `revision`, or save status. Older v1.2.0 `closedForSwitch: true` records are still honored on boot without writing on Resume.
+- Closing/switching with **Keep recovery & switch** is ephemeral UI state (`isSwitchGateOpen`): opening, canceling, or returning to a still-connected saved file does **not** mutate IndexedDB, `revision`, or save status. Older records retain their data and always enter the recovery/reconnect gate on boot.
 - `openDatabase` attaches `db.onversionchange` to close cleanly during upgrades and enforces a timeout guard so blocked upgrades surface recoverable UI instead of hanging.
 - Failed migration completion marker writes degrade cleanly with a warning instead of throwing or deleting originals.
 
@@ -47,11 +58,13 @@ When no `active` IndexedDB record exists and a legacy `localStorage` draft (`gim
 When linked to a disk file via the File System Access API:
 - **Durable-first edit pipeline:** Every edit is persisted and readback-verified in IndexedDB before scheduling a disk write. `DiskSaveCoordinator` strictly serializes writes across sessions and tags completions with `sessionToken`; `onSaved` ignores superseded sessions/datasets/revisions and updates only matching metadata via `updateWorkingCopyMetaAtomic`.
 - **Safe reload guard:** `canSafeReload()` blocks auto-reload while any IDB write is pending or while the durable `datasetId`/`revision` lags behind live in-memory state.
+- **Activation recheck:** After the awaited journal activation/no-op, recheck exact file bytes, read/write permission and journal ownership before showing an editable session; otherwise detach into the recovery gate.
+- **Ownership checks:** Every scheduled/AI/manual disk write verifies matching session, exact current data and journal version before staging and before close; stale ownership aborts the stream. The file API and browser journal are not one cross-device transaction, so do not claim a cloud lock.
 - **Permission checks:** Checks `readwrite` permission before every write; reports **Unsaved changes** truthfully when denied or prompted.
 - **Exclusive staged write:** Calls `createWritable({ keepExistingData: false })` and aborts on any error or mismatch.
 - **Fail-closed pre-write baseline check:** Checks `Blob.size` before reading, decodes UTF-8 strictly (`TextDecoder('utf-8', { fatal: true })`), and compares exact raw text against `expectedSnapshot.rawText`. Any reread error aborts the save.
 - **Mid-write (pre-close) verification:** Re-verifies exact raw baseline immediately before `writable.close()`; aborts the staged stream on mismatch or read failure.
-- **Post-write byte verification:** Immediately rereads the saved file after `close()` (strict UTF-8) and asserts exact equality with the serialized JSON before reporting **Saved to disk**.
+- **Post-write byte verification:** Immediately rereads the saved file after `close()` (strict UTF-8) and asserts exact equality with the serialized JSON before reporting **Saved to file**.
 - **Safe Create New File:** Uses `requireEmptyBaseline: true` (never `forceOverwrite: true`) to verify an empty target at both `pre-write` and `pre-close`, plus post-write readback verification.
 - **Serialized latest-wins queue:** `DiskSaveCoordinator` guarantees max concurrency of 1.
 
@@ -82,7 +95,7 @@ npm run test:browser
 ```
 
 ## Resumable AI Sync
-The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. Only verified success schedules linked disk save or shows an applied notice; if a transaction committed but readback was superseded/unavailable, explicitly reopen the browser copy. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export.
+The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. After verified recovery commit, apply awaits exact linked-file write/readback and the matching metadata CAS before showing an applied notice; if a transaction committed but readback was superseded/unavailable, pause editing and explicitly reconnect the file. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export.
 
 ### Demo and truthful status
-**Try demo** never opens or changes a working copy, file handle or pending AI export. Its session-only marker restores the read-only preview on refresh; exit resumes normal library hydration. With a live library retained in the tab, the original unload guard remains installed. Pending actions, unresolved recovery and unverified drafts block demo entry. **Load example library** remains editable and explicitly confirms replacing a retained library. Browser copy status applies only to the exact verified current revision and does not imply an exported backup; a temporary copy must be backed up before leaving.
+**Try demo** never opens or changes a working copy, file handle or pending AI export. Its session-only marker restores the read-only preview on refresh; exit resumes normal library hydration. With a live library retained in the tab, the original unload guard remains installed. Pending actions, unresolved recovery and unverified drafts block demo entry. There is no editable sample or browser-copy entry path. File-backed status requires exact current revision, a live handle, verified disk bytes and matching recovery metadata. Temporary recovery must be downloaded before leaving. Demo never edits retained data.

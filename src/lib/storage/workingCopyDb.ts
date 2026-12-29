@@ -42,7 +42,7 @@ const KEY_RECOVERY = 'recovery';
 const KEY_LEGACY_BACKUP = 'legacy-migration-backup';
 
 interface RecoveryRecord {
-  id: 'recovery';
+  id: 'recovery' | 'retired-recovery';
   doc: PreservedDocument;
   updatedAt: string;
 }
@@ -81,6 +81,7 @@ export type LoadAndMigrateResult =
       error: string;
       fallbackDraft: {
         data: GimerraDataFile;
+        rawText: string;
         fileName: string;
         meta: DraftMeta;
       } | null;
@@ -101,6 +102,7 @@ export type LoadAndMigrateResult =
     }
   | {
       kind: 'loaded';
+      rawText: string;
       data: GimerraDataFile;
       fileName: string;
       meta: DraftMeta;
@@ -595,7 +597,7 @@ export async function writeWorkingCopyAtomic(
         conflict: false,
         version: null,
         currentVersion: verified?.version ?? null,
-        error: 'Working copy committed but current readback could not be verified. Reopen the current browser copy before continuing.',
+        error: 'Working copy committed but current readback could not be verified. Check the current recovery and reconnect your file before continuing.',
         committed: true,
       };
     }
@@ -613,7 +615,7 @@ export async function writeWorkingCopyAtomic(
       conflict: false,
       version: null,
       currentVersion: null,
-      error: committed ? 'Working copy committed but current readback could not be verified. Reopen the current browser copy before continuing.' : getErrorMessage(err, 'Failed to save working copy to IndexedDB.'),
+      error: committed ? 'Working copy committed but current readback could not be verified. Check the current recovery and reconnect your file before continuing.' : getErrorMessage(err, 'Failed to save working copy to IndexedDB.'),
       ...(committed ? { committed: true } : {}),
     };
   } finally {
@@ -1021,28 +1023,64 @@ export async function readRecoveryFromDb(
   }
 }
 
+/** Retire only the document the user actually saw. Never clear a newer tab's
+ * active/previous/ticket or blindly reset the working-copy database. */
 export async function clearRecoveryInDb(
-  options?: WorkingCopyDbOptions & { alsoClearWorkingCopy?: boolean }
-): Promise<void> {
-  safeRemoveLocalItem(STORAGE_KEYS.RECOVERY_BACKUP, options?.localStorage);
-  safeRemoveLocalItem(LEGACY_STORAGE_KEYS.RECOVERY_BACKUP, options?.localStorage);
-
+  expected: PreservedDocument,
+  options?: WorkingCopyDbOptions
+): Promise<{ ok: boolean; activeRemains: boolean; error: string | null }> {
   const factory = getIdbFactory(options?.idbFactory);
-  if (!factory) return;
+  if (!factory) return { ok: false, activeRemains: true, error: 'Recovery storage is unavailable. Download the raw JSON before leaving.' };
   let db: IDBDatabase | null = null;
   try {
     db = await openDatabase(factory, options?.openTimeoutMs);
-    await deleteRecord(db, KEY_RECOVERY);
-    if (options?.alsoClearWorkingCopy) {
-      await deleteRecord(db, KEY_ACTIVE);
-      await deleteRecord(db, KEY_PREVIOUS);
-      await deleteRecord(db, AI_SYNC_PENDING_KEY);
+    const activeRemains = await new Promise<boolean>((resolve, reject) => {
+      const tx = db!.transaction(GIMERRA_STORE_NAME, 'readwrite');
+      const store = tx.objectStore(GIMERRA_STORE_NAME);
+      const recoveryReq = store.get(KEY_RECOVERY);
+      const activeReq = store.get(KEY_ACTIVE);
+      let ready = 0;
+      let remains = false;
+      let mismatch = false;
+      const prepare = () => {
+        if (++ready !== 2) return;
+        const recovery = recoveryReq.result as RecoveryRecord | undefined;
+        const active = activeReq.result as WorkingCopyRecord | undefined;
+        if (recovery && canonicalJson(recovery.doc) !== canonicalJson(expected)) {
+          mismatch = true;
+          tx.abort();
+          return;
+        }
+        // Preserve the explicitly retired source. Previous and legacy originals
+        // remain untouched, including when a different tab installed new data.
+        store.put({ id: 'retired-recovery', doc: expected, updatedAt: new Date().toISOString() });
+        if (recovery) store.delete(KEY_RECOVERY);
+        const activeRaw = active?.rawText ?? (active?.data ? serializeCanonical(active.data) : null);
+        if (active && activeRaw === expected.rawText) {
+          store.delete(KEY_ACTIVE);
+          store.delete(AI_SYNC_PENDING_KEY);
+        } else remains = Boolean(active);
+      };
+      recoveryReq.onsuccess = prepare;
+      activeReq.onsuccess = prepare;
+      tx.oncomplete = () => resolve(remains);
+      tx.onabort = () => reject(new Error(mismatch ? 'The preserved recovery changed in another tab. Reload before discarding it.' : 'Recovery retirement did not complete. Nothing was discarded.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Recovery retirement failed.'));
+    });
+    // Only the exact selected recovery mirror can be retired. Library legacy
+    // keys are never removed. The raw source remains in the archive above.
+    for (const key of [STORAGE_KEYS.RECOVERY_BACKUP, LEGACY_STORAGE_KEYS.RECOVERY_BACKUP]) {
+      const mirror = safeGetLocalItem(key, options?.localStorage);
+      if (mirror.ok && mirror.value) {
+        try {
+          if (canonicalJson(JSON.parse(mirror.value)) === canonicalJson(expected)) safeRemoveLocalItem(key, options?.localStorage);
+        } catch { /* Preserve an unrecognized mirror. */ }
+      }
     }
-  } catch {
-    // Ignore cleanup errors.
-  } finally {
-    closeSafe(db);
-  }
+    return { ok: true, activeRemains, error: null };
+  } catch (error) {
+    return { ok: false, activeRemains: true, error: getErrorMessage(error, 'Recovery retirement failed.') };
+  } finally { closeSafe(db); }
 }
 
 export async function clearWorkingCopyFromDb(options?: WorkingCopyDbOptions): Promise<void> {
@@ -1059,6 +1097,38 @@ export async function clearWorkingCopyFromDb(options?: WorkingCopyDbOptions): Pr
   } finally {
     closeSafe(db);
   }
+}
+
+/** Reconnecting exactly the same clean file is a read-only operation. A stale
+ * expected version is never rebased, even when the document looks identical. */
+export async function canReuseCleanFileSession(data: GimerraDataFile, meta: DraftMeta, expectedVersion: number): Promise<boolean> {
+  const factory = getIdbFactory();
+  if (!factory) return false;
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDatabase(factory);
+    const active = await readRecord<WorkingCopyRecord>(db, KEY_ACTIVE);
+    return Boolean(active && active.version === expectedVersion && active.meta.hasDiskTarget &&
+      !active.meta.hasUnsavedDiskChanges && canonicalJson(active.data) === canonicalJson(data) &&
+      active.meta.fileName === meta.fileName &&
+      active.meta.lastDiskModified === meta.lastDiskModified &&
+      active.meta.lastDiskSize === meta.lastDiskSize &&
+      active.meta.lastDiskContentHash === meta.lastDiskContentHash);
+  } catch { return false; }
+  finally { closeSafe(db); }
+}
+
+export async function matchesWorkingCopyVersion(data: GimerraDataFile, version: number): Promise<boolean> {
+  const factory = getIdbFactory();
+  if (!factory) return false;
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDatabase(factory);
+    const active = await readRecord<WorkingCopyRecord>(db, KEY_ACTIVE);
+    return Boolean(active && active.version === version &&
+      canonicalJson(active.data) === canonicalJson(data));
+  } catch { return false; }
+  finally { closeSafe(db); }
 }
 
 export async function readWorkingCopyRawForExport(
@@ -1157,12 +1227,12 @@ export async function loadAndMigrateWorkingCopy(
 
   if (!factory) {
     const legacy = readLegacyLocalDraftNonDestructive(local);
-    let fallbackDraft: { data: GimerraDataFile; fileName: string; meta: DraftMeta } | null = null;
+    let fallbackDraft: { data: GimerraDataFile; rawText: string; fileName: string; meta: DraftMeta } | null = null;
     if (legacy) {
       try {
         const parsed = parseAndMigrateGimerraDocument(legacy.rawText);
         const meta = parseDraftMeta(legacy.metaRaw, legacy.fileName);
-        fallbackDraft = { data: parsed.data, fileName: meta.fileName, meta };
+        fallbackDraft = { data: parsed.data, rawText: legacy.rawText, fileName: meta.fileName, meta };
       } catch {
         fallbackDraft = null;
       }
@@ -1179,12 +1249,12 @@ export async function loadAndMigrateWorkingCopy(
     db = await openDatabase(factory, options?.openTimeoutMs);
   } catch (err) {
     const legacy = readLegacyLocalDraftNonDestructive(local);
-    let fallbackDraft: { data: GimerraDataFile; fileName: string; meta: DraftMeta } | null = null;
+    let fallbackDraft: { data: GimerraDataFile; rawText: string; fileName: string; meta: DraftMeta } | null = null;
     if (legacy) {
       try {
         const parsed = parseAndMigrateGimerraDocument(legacy.rawText);
         const meta = parseDraftMeta(legacy.metaRaw, legacy.fileName);
-        fallbackDraft = { data: parsed.data, fileName: meta.fileName, meta };
+        fallbackDraft = { data: parsed.data, rawText: legacy.rawText, fileName: meta.fileName, meta };
       } catch {
         fallbackDraft = null;
       }
@@ -1229,6 +1299,7 @@ export async function loadAndMigrateWorkingCopy(
         }
         return {
           kind: 'loaded',
+          rawText: rawActive,
           data: parsed.data,
           fileName: active.meta.fileName || 'gimerra-data.json',
           meta: active.meta,
@@ -1387,6 +1458,7 @@ export async function loadAndMigrateWorkingCopy(
 
     return {
       kind: 'loaded',
+      rawText: legacy.rawText,
       data: parsed.data,
       fileName: migratedMeta.fileName,
       meta: migratedMeta,

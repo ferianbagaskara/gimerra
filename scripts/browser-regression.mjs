@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {installFileHarness, openFile, waitSaved} from './file-test-helpers.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
@@ -126,12 +127,13 @@ async function runSuite() {
     // ------------------------------------------------------------------
     console.log('Running responsive & theme matrix...');
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await installFileHarness(ctx);
     const page = await ctx.newPage();
     const errors = attachErrorCollectors(page);
     await page.goto(url, { waitUntil: 'networkidle' });
 
     // Load example library
-    await page.getByRole('button', { name: 'Load example library' }).click();
+    await openFile(page);
     await page.getByRole('heading', { name: 'Overview' }).waitFor();
 
     const widths = [320, 390, 768, 960, 1440];
@@ -360,6 +362,9 @@ async function runSuite() {
     // ------------------------------------------------------------------
     console.log('Running refresh & tab restoration checks...');
     await page.reload({ waitUntil: 'networkidle' });
+    await page.getByText('Recovery copy available', {exact:true}).waitFor();
+    assert(await page.getByRole('button', {name:'Add Game',exact:true}).count() === 0, 'Reload never resumes browser-only editing');
+    await openFile(page);
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     const urlInfo = await page.evaluate(() => ({
       hash: window.location.hash,
@@ -551,13 +556,10 @@ async function runSuite() {
     await page.getByText('Approved AI Sync fills applied.').waitFor();
 
     // Verify Close / Switch retains working copy safely on Welcome
-    await page.getByRole('button', { name: /Saved in browser/i }).click();
+    await page.getByRole('button', { name: /Saved to file/i }).click();
     await page.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    const safeClose = page.getByRole('dialog', { name: 'Save before switching?' });
-    await safeClose.waitFor();
-    await safeClose.getByRole('button', { name: 'Keep copy & switch' }).click();
-    await page.getByText('Saved working copy available').waitFor();
-    assert(true, 'Close / Switch retains working copy and shows Resume card on Welcome');
+    await page.getByText('Recovery copy available', {exact:true}).waitFor();
+    assert(true, 'Close / Switch retains recovery without browser-only editing');
 
     assert(errors.length === 0, `Zero console/page errors in main session (${errors.join('; ')})`);
     assert(
@@ -606,7 +608,8 @@ async function runSuite() {
       localStorage.setItem('gimme:draftFileName', 'old-gimme.json');
     });
     await migPage.goto(url, { waitUntil: 'networkidle' });
-    await migPage.getByText('Legacy Migrated Game').waitFor();
+    await migPage.getByText('Recovery copy available', {exact:true}).waitFor();
+    assert(await migPage.getByRole('button',{name:'Add Game',exact:true}).count()===0, 'Migrated legacy copy cannot be edited without a file');
 
     const migState = await migPage.evaluate(async () => {
       const darkApplied = document.documentElement.classList.contains('dark');
@@ -753,7 +756,7 @@ async function runSuite() {
       window.showSaveFilePicker = async () => mockHandle;
     });
     await fsaPage.goto(url, { waitUntil: 'networkidle' });
-    await fsaPage.getByRole('button', { name: 'Open gimerra-data.json' }).click();
+    await fsaPage.getByRole('button', { name: 'Open existing file' }).click();
     await fsaPage.getByText('Mock Disk Game').waitFor();
 
     // Failed baseline reread -> fails closed, status becomes Unsaved
@@ -771,9 +774,8 @@ async function runSuite() {
       window.__MOCK_FSA__.content = '{"external":true}\n';
       window.__MOCK_FSA__.lastModified += 500;
     });
-    await fsaPage.getByRole('button', { name: 'Add Game' }).click();
-    await fsaPage.locator('#game-form-name').fill('Trigger Conflict');
-    await fsaPage.getByRole('dialog', { name: 'Add Game' }).getByRole('button', { name: 'Add Game' }).click();
+    assert(await fsaPage.getByRole('button', {name:'Add Game',exact:true}).isDisabled(), 'Failed write pauses edits');
+    await fsaPage.getByRole('button', {name:'Retry save to disk',exact:true}).click();
     await fsaPage.getByText('External file conflict detected').waitFor();
     assert(true, 'External disk modification triggers Conflict banner');
 
@@ -823,19 +825,23 @@ async function runSuite() {
       );
 
     const tabCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await installFileHarness(tabCtx);
     const tabA = await tabCtx.newPage();
     attachErrorCollectors(tabA);
     await tabA.goto(url, { waitUntil: 'networkidle' });
-    await tabA.getByRole('button', { name: 'Load example library' }).click();
+    await openFile(tabA);
     await tabA.getByRole('heading', { name: 'Overview' }).waitFor();
     await tabA.waitForTimeout(250);
 
+    const beforeExactReconnect = await readIdbState(tabA);
     const tabB = await tabCtx.newPage();
     attachErrorCollectors(tabB);
     await tabB.goto(url, { waitUntil: 'networkidle' });
+    await openFile(tabB);
     await tabB.getByRole('heading', { name: 'Overview' }).waitFor();
     await tabB.waitForTimeout(150);
 
+    assert(JSON.stringify(await readIdbState(tabB)) === JSON.stringify(beforeExactReconnect), 'Exact clean reconnect leaves active/previous records unchanged');
     // Tab A adds a 5th game
     await tabA.getByRole('button', { name: 'Add Game' }).click();
     await tabA.locator('#game-form-name').fill('Hades II');
@@ -847,7 +853,7 @@ async function runSuite() {
     // Stale Tab B selects Close / Switch file -> Keep copy & switch
     await tabB.locator('header button[aria-label*="example-gimerra-data.json"]').click();
     await tabB.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    await tabB.getByRole('button', { name: /Resume session/i }).waitFor();
+    await tabB.getByRole('button', { name: /Return to connected file/i }).waitFor();
     await tabB.waitForTimeout(350);
     const idbAfterStaleB = await readIdbState(tabB);
     assert(
@@ -856,8 +862,7 @@ async function runSuite() {
     );
 
     // Stale Tab B attempting explicit replacement (Load example) MUST fail closed with conflict
-    await tabB.getByRole('button', { name: 'Load example library' }).click();
-    await tabB.getByRole('button', { name: 'Load editable example' }).click();
+    await tabB.getByRole('button', { name: 'Open existing file' }).click();
     await tabB.getByText('Working copy changed in another tab').waitFor();
     const idbAfterStaleReplace = await readIdbState(tabB);
     assert(
@@ -866,7 +871,7 @@ async function runSuite() {
     );
 
     // Stale Tab B attempting Discard local copy MUST fail closed with conflict
-    await tabB.getByRole('button', { name: /Discard local copy/i }).click();
+    await tabB.getByRole('button', { name: /Discard recovery copy/i }).click();
     await tabB.getByRole('button', { name: /Confirm discard/i }).click();
     await tabB.waitForTimeout(250);
     const idbAfterStaleDiscard = await readIdbState(tabB);
@@ -880,19 +885,20 @@ async function runSuite() {
     // 9. Single-Tab Delayed Resume (Zero False Conflict) & Non-Stale Replace
     // ------------------------------------------------------------------
     const singleCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await installFileHarness(singleCtx);
     const singlePage = await singleCtx.newPage();
     const singleErrors = attachErrorCollectors(singlePage);
     await singlePage.goto(url, { waitUntil: 'networkidle' });
-    await singlePage.getByRole('button', { name: 'Load example library' }).click();
+    await openFile(singlePage);
     await singlePage.getByRole('heading', { name: 'Overview' }).waitFor();
     await singlePage.waitForTimeout(250);
     const beforeSwitch = await readIdbState(singlePage);
 
     await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
     await singlePage.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    await singlePage.getByRole('button', { name: /Resume session/i }).waitFor();
+    await singlePage.getByRole('button', { name: /Return to connected file/i }).waitFor();
     await singlePage.waitForTimeout(450);
-    await singlePage.getByRole('button', { name: /Resume session/i }).click();
+    await singlePage.getByRole('button', { name: /Return to connected file/i }).click();
     await singlePage.getByRole('heading', { name: 'Overview' }).waitFor();
     await singlePage.waitForTimeout(300);
 
@@ -903,7 +909,7 @@ async function runSuite() {
     const afterResume = await readIdbState(singlePage);
     assert(singleAlerts === 0, 'Single-tab delayed Resume produces zero conflict alerts');
     assert(
-      singleStatus?.startsWith('Saved in browser'),
+      singleStatus?.startsWith('Saved to file'),
       `Single-tab delayed Resume preserves Saved in browser status (got: ${singleStatus})`
     );
     assert(
@@ -912,35 +918,19 @@ async function runSuite() {
       'Single-tab Close/Switch + Resume does not bump IDB version or revision'
     );
 
-    // Non-stale explicit replacement succeeds and preserves previous copy
+    // A completed linked save can switch without a misleading browser-only warning.
     await singlePage.getByRole('button', { name: 'Add Game' }).click();
     await singlePage.locator('#game-form-name').fill('Before Replace');
     await singlePage.getByRole('dialog').getByRole('button', { name: 'Add Game' }).click();
-    await singlePage.waitForTimeout(250);
+    await waitSaved(singlePage);
     await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
     await singlePage.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    const singleSafeClose = singlePage.getByRole('dialog', { name: 'Save before switching?' });
-    await singleSafeClose.waitFor();
-    await singleSafeClose.getByRole('button', { name: 'Cancel' }).last().click();
-    assert(
-      (await singlePage.getByRole('heading', { name: 'Overview' }).isVisible()) &&
-        (await readIdbState(singlePage)).active?.games === 5,
-      'Canceling switch gate leaves active library untouched'
-    );
-    await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
-    await singlePage.getByRole('menuitem', { name: 'Close / Switch file' }).click();
-    await singleSafeClose.waitFor();
-    await singleSafeClose.getByRole('button', { name: 'Keep copy & switch' }).click();
-    await singlePage.getByRole('button', { name: 'Load example library' }).click();
-    await singlePage.getByRole('button', { name: 'Load editable example' }).click();
-    await singlePage.getByRole('heading', { name: 'Overview' }).waitFor();
-    await singlePage.waitForTimeout(250);
+    assert((await readIdbState(singlePage)).active?.games===5, 'Safe switch retains actual latest file-backed snapshot');
+    await openFile(singlePage, JSON.parse(fs.readFileSync('example-gimerra-data.json','utf8')));
     const afterReplace = await readIdbState(singlePage);
-    assert(
-      afterReplace.active?.games === 4 && afterReplace.previous?.games === 5,
-      'Non-stale replacement switches active to 4 games and preserves 5-game previous copy'
-    );
-    assert(singleErrors.length === 0, 'Zero errors in single-tab Resume/replace flow');
+    assert(afterReplace.active?.games === 4 && afterReplace.previous?.games === 5,
+      'Clean linked replacement preserves prior 5-game recovery');
+    assert(singleErrors.length === 0, 'Zero errors in single-tab file return/replace flow');
     await singleCtx.close();
 
     // ------------------------------------------------------------------
@@ -1042,7 +1032,7 @@ async function runSuite() {
     assert(true, 'Create new file refuses to overwrite a non-empty target');
 
     // Open race.json, stall first save close, add second game, then release first save
-    await racePage.getByRole('button', { name: 'Open gimerra-data.json' }).click();
+    await racePage.getByRole('button', { name: 'Open existing file' }).click();
     await racePage.getByText('Race Base').waitFor();
     await racePage.evaluate(() => {
       window.__RACE_FSA__.delayNextCloseMs = 1;
@@ -1059,12 +1049,9 @@ async function runSuite() {
     }
     assert(suspended, 'First disk save write entered suspended in-flight state');
 
-    // Add second edit while first save is still in-flight
-    await racePage.getByRole('button', { name: 'Add Game' }).click();
-    await racePage.locator('#game-form-name').fill('Second Newer Edit');
-    await racePage.getByRole('dialog').getByRole('button', { name: 'Add Game' }).click();
-    await racePage.waitForTimeout(150);
-
+    // File-only contract pauses editing until the verified first save settles.
+    assert(await racePage.getByRole('button', {name:'Add Game',exact:true}).isDisabled(),
+      'Delayed disk completion pauses newer mutations instead of silently creating a browser draft');
     // Release older first close
     await racePage.evaluate(() => {
       window.__RACE_FSA__.releaseClose?.();
@@ -1072,6 +1059,11 @@ async function runSuite() {
     });
     await racePage.waitForTimeout(600);
 
+    await waitSaved(racePage);
+    await racePage.getByRole('button', { name: 'Add Game' }).click();
+    await racePage.locator('#game-form-name').fill('Second Newer Edit');
+    await racePage.getByRole('dialog').getByRole('button', { name: 'Add Game' }).click();
+    await waitSaved(racePage);
     const raceIdb = await readIdbState(racePage);
     const raceDisk = await racePage.evaluate(() => JSON.parse(window.__RACE_FSA__.content));
     const raceStatus = await racePage
@@ -1082,7 +1074,7 @@ async function runSuite() {
       'Delayed older disk save does NOT roll back newer 3-game IDB or disk state'
     );
     assert(
-      raceStatus?.startsWith('Saved to disk'),
+      raceStatus?.startsWith('Saved to file'),
       `Final status is Saved to disk after newer edit commits (got: ${raceStatus})`
     );
     await raceCtx.close();
@@ -1103,22 +1095,27 @@ async function runSuite() {
       });
     });
     await blockedPage.goto(url, { waitUntil: 'networkidle' });
-    await blockedPage.getByRole('button', { name: 'Load example library' }).waitFor();
+    await blockedPage.getByRole('button', { name: 'Try demo' }).waitFor();
     await blockedPage.getByText(/Browser storage is blocked|unavailable/i).first().waitFor();
     assert(true, 'Blocked IndexedDB renders recoverable Welcome UI instead of infinite loading');
 
-    // Malformed UTF-8 import rejected cleanly
-    const [chooser] = await Promise.all([
-      blockedPage.waitForEvent('filechooser'),
-      blockedPage.getByRole('button', { name: 'Import JSON copy' }).click(),
-    ]);
-    await chooser.setFiles({
-      name: 'bad-utf8.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from([0x7b, 0xff, 0xfe, 0x7d]),
+    // Native open still rejects malformed UTF-8 before creating an editing session.
+    await blockedPage.evaluate(() => {
+      const handle = {name:'bad-utf8.json', createWritable:async()=>{throw new Error('Unexpected write')}, queryPermission:async()=> 'granted', requestPermission:async()=> 'granted',
+        getFile:async()=>new File([new Uint8Array([0x7b,0xff,0xfe,0x7d])],'bad-utf8.json')};
+      window.showOpenFilePicker=async()=>[handle];
+      window.showSaveFilePicker=async()=>handle;
     });
+    // Capability is read at mount, so install picker before reload.
+    await blockedPage.addInitScript(() => {
+      const handle = {name:'bad-utf8.json', createWritable:async()=>{throw new Error('Unexpected write')}, queryPermission:async()=> 'granted', requestPermission:async()=> 'granted',
+        getFile:async()=>new File([new Uint8Array([0x7b,0xff,0xfe,0x7d])],'bad-utf8.json')};
+      window.showOpenFilePicker=async()=>[handle]; window.showSaveFilePicker=async()=>handle;
+    });
+    await blockedPage.reload();
+    await blockedPage.getByRole('button', {name:'Open existing file'}).click();
     await blockedPage.getByText(/Invalid UTF-8/i).waitFor();
-    assert(true, 'Malformed UTF-8 JSON import is rejected cleanly');
+    assert(true, 'Malformed UTF-8 JSON file rejected cleanly');
     await blockedCtx.close();
   } finally {
     await browser.close();

@@ -12,6 +12,7 @@ import {
 } from './fileStorage';
 
 export interface SaveCoordinatorCallbacks {
+  verifyOwnership?: (data: GimerraDataFile, sessionToken: number) => Promise<void>;
   onSaving: () => void;
   onSaved: (snapshot: DiskSnapshot, data: GimerraDataFile, sessionToken: number) => void;
   onConflict: (conflict: ExternalConflictState) => void;
@@ -185,6 +186,7 @@ export class DiskSaveCoordinator {
         expectedSnapshot: this.snapshot,
         forceOverwrite: this.pendingOptions.forceOverwrite,
         requestPermission: this.pendingOptions.requestPermission,
+        verifyOwnership: () => this.callbacks.verifyOwnership?.(dataToWrite, ownerToken) ?? Promise.resolve(),
       };
       this.pendingData = null;
       this.pendingOptions = {};

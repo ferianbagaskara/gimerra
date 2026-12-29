@@ -1,7 +1,7 @@
 # PRD.md — Gimerra
 
 ## 1. Product Summary
-**Gimerra** is a local-first, zero-backend web application for tracking a personal video game library across any platform (Steam, EGS, PS Store, Nintendo Store, GOG, Xbox Store, etc.). All user data lives in a single portable `gimerra-data.json` file with an app-scoped IndexedDB working copy (`gimerra-working-copy`) for durable local drafts, atomic updates, and safe recovery.
+**Gimerra** is a local-first, zero-backend web application for tracking a personal video game library across any platform (Steam, EGS, PS Store, Nintendo Store, GOG, Xbox Store, etc.). All user data lives in a single portable `gimerra-data.json` file with an app-scoped IndexedDB working copy (`gimerra-working-copy`) for emergency recovery and atomic safety checks. Editing requires a directly writable file; browser-only creation, import, editing and resume are not product modes.
 
 Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users log minimal details manually (`Name`, `Backlog Status`, `My Rating`; optional purchase price and store), then export or copy a strict versioned schema prompt + JSON to any LLM. The LLM studies the user's rated games and fills **only blank** `Play Priority`, `Gameplay Experience`, and `Category` fields. When re-imported, Gimerra validates the export identity (`contractVersion`, `datasetId`, `baseRevision`, `exportId`), rejects duplicate keys/IDs or stale revisions, blocks read-only field mutations, and revalidates every still-blank field before applying approved changes.
 
@@ -36,17 +36,17 @@ Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users 
 
 ## 3. Navigation, Welcome & Clean URLs
 - **Welcome Screen (Centered `560px` Panel):** Standardized real actions:
-  1. `Open gimerra-data.json` (Coral CTA)
+  1. `Open existing file` (Coral CTA)
   2. `Create new file` (refuses non-empty target files)
-  3. `Import JSON copy` (non-linking file copy import)
-  4. `Load example library`
-  - When a retained working copy exists (e.g., after `Close / Switch file`), displays an inline **Saved working copy available** card with **Resume session**, **Download backup JSON**, and **Discard local copy**.
+  3. `Try demo` (read-only; no file or recovery writes)
+  - Retained recovery: download raw JSON, save to a new empty file, or confirm discard. Reconnect the actual file before editing.
+  - Retained content appears as **Recovery copy available**, with **Download recovery JSON**, **Save recovery to new file**, and explicit discard. Same-tab **Return to connected file** is limited to a still-writable saved file.
 - **Header (`82px` desktop / `76px` mobile):**
   - Left: Pill Controller SVG logo + `Gimerra` wordmark (no subtitle).
   - Center (`>= 1024px`): `50px` pill dock with `40px` tabs (`Overview`, `Library`, `Insights`) using `aria-current="page"`.
-  - Right: Adaptive File status pill (`Saved to disk`, `Local draft`, `Saving...`, `Unsaved changes`, `File conflict`), Eye privacy toggle (`aria-pressed`), Settings popover (`Appearance`, `Language`, display-only `Currency`, `Manage Vocabularies`), and Coral `+ Add Game` CTA.
+  - Right: Adaptive File status pill (`Saved to file`, `Recovery copy`, `Saving...`, `Unsaved changes`, `File conflict`), Eye privacy toggle (`aria-pressed`), Settings popover (`Appearance`, `Language`, display-only `Currency`, `Manage Vocabularies`), and Coral `+ Add Game` CTA.
 - **Mobile (`< 1024px`):** Centered floating bottom icon-over-label dock with safe-area clearance and zero overflow at `320px`.
-- **Clean Base URL & Refresh Resume:** No hash or query routing. On refresh, Gimerra validates and restores the prior working copy and last selected tab (`gimerra:activeTab`) when safe, or shows a recovery/resume gate if user action is needed.
+- **Clean Base URL & Refresh Resume:** No hash or query routing. On refresh, Gimerra validates retained recovery but always requires opening the actual file before editing. The last selected tab (`gimerra:activeTab`) is retained. Same-tab Close/Switch may return to a still-connected, saved file without a write; it never makes a detached draft editable.
 
 ## 4. Core Views
 1. **Overview:** 4 KPI cards (`Playable Library`, `Completion Rate`, `Unplayed Backlog`, `Missing game details` with `Sync JSON →` shortcut), `Currently Playing`, `Up Next — Must Play` (`P1 — Must Play` unplayed picks), and compact `Replay Later` strip.
@@ -64,3 +64,10 @@ Reachable from File menu → `AI Sync (Prompt & Merge)`, Overview's `Needs AI Fi
 - Game editor presents name, status and rating first; optional purchase details and AI-curated tags are collapsible and retain unsaved inputs. Only game name is required. Software normalization remains identical at save; switching back before save restores in-form game fields. Unchanged imported price values must not be rounded by hidden fields.
 - Library presents search, status and sort first; **More filters** retains all existing advanced filters including the unanalyzed toggle and AI Sync shortcut. Selected filters and counts remain visible when closed. Clear filters restores focus to search without changing sort.
 - Overview retains four KPIs and existing gaming sections. Explain completion denominator, Not Started recorded cost, and optional blank-only enrichment. No playable data means no completion rate; don't imply unknown price can be distinguished from zero. Display currency selection changes the library's stored denomination and formatting only, not pricing arithmetic.
+
+## File-only editing and recovery contract
+- Native **Create new file** / **Open existing file** are the only editable entry points. Unsupported browsers expose a read-only demo and recovery export, not editable fallback storage.
+- No account or automatic cross-device sync is promised. Users transfer their latest JSON or use one cloud-synced file and wait for that service to finish. Concurrent device editing is discouraged.
+- Every mutation requires a verified current file session. Saving, failed permission, disk mismatch, unverified recovery and cross-tab conflict pause mutation controls and store actions.
+- Recovery download keeps captured raw bytes and does not clear unsaved status. Save recovery uses a new empty target with exact readback, leaving original/previous/legacy recovery retained. Different dirty recovery and file content cannot silently replace one another.
+- AI approval remains explicit. Its guarded recovery transaction and exact file write must both verify before success. If disk save fails after recovery commit, report recoverable unsaved changes, not successful apply.

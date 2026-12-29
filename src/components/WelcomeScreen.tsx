@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   AlertCircle,
-  Database,
   Download,
   FilePlus2,
   FolderOpen,
@@ -9,7 +8,6 @@ import {
   RotateCcw,
   Play,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import { getStrings } from '../lib/i18n';
 import type { Language, RetainedWorkingCopySummary } from '../types/game';
@@ -26,8 +24,8 @@ interface WelcomeScreenProps {
   onTryDemo: () => void;
   onOpenFile: () => void;
   onCreateFile: () => void;
-  onImportFile: () => void;
-  onLoadExample: () => void;
+  canResumeLinked: boolean;
+  onSaveRecovery: () => void;
   onResumeRetained: () => void;
   onDownloadRetainedBackup: () => void;
   onDiscardRetained: () => void;
@@ -45,15 +43,14 @@ export function WelcomeScreen({
   onTryDemo,
   onOpenFile,
   onCreateFile,
-  onImportFile,
-  onLoadExample,
+  canResumeLinked,
+  onSaveRecovery,
   onResumeRetained,
   onDownloadRetainedBackup,
   onDiscardRetained,
 }: WelcomeScreenProps) {
   const t = getStrings(lang);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmExample, setConfirmExample] = useState(false);
 
   return (
     <div className="mx-auto flex max-w-[560px] flex-col justify-center py-6 sm:py-12">
@@ -89,12 +86,12 @@ export function WelcomeScreen({
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={onResumeRetained}
-                disabled={busy}
+                onClick={canResumeLinked ? onResumeRetained : onSaveRecovery}
+                disabled={busy || !fsaSupported}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-active-pill px-4 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 lg:min-h-[36px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>{t.resumeSessionAction}</span>
+                <span>{canResumeLinked ? t.resumeSessionAction : t.saveRecoveryFile}</span>
               </button>
               <button
                 type="button"
@@ -103,7 +100,7 @@ export function WelcomeScreen({
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface lg:min-h-[36px]"
               >
                 <Download className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
-                <span>{t.downloadBackup}</span>
+                <span>{t.downloadRecovery}</span>
               </button>
               <button
                 type="button"
@@ -142,7 +139,7 @@ export function WelcomeScreen({
           <button
             type="button"
             onClick={onOpenFile}
-            disabled={busy}
+            disabled={busy || !fsaSupported}
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
           >
             <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -152,22 +149,13 @@ export function WelcomeScreen({
           <button
             type="button"
             onClick={onCreateFile}
-            disabled={busy}
+            disabled={busy || !fsaSupported}
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
           >
             <FilePlus2 className="h-4 w-4 text-muted" strokeWidth={1.75} />
             <span>{t.createNewFile}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onImportFile}
-            disabled={busy}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
-          >
-            <Upload className="h-4 w-4 text-muted" strokeWidth={1.75} />
-            <span>{t.importJsonCopy}</span>
-          </button>
         </div>
 
         <div className="mt-5 space-y-2 border-t border-hairline pt-4">
@@ -192,55 +180,6 @@ export function WelcomeScreen({
             >
               {t.demoStorageError}
             </p>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (retainedWorkingCopy) setConfirmExample(true);
-              else onLoadExample();
-            }}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-medium text-muted hover:bg-subtle hover:text-ink lg:min-h-9"
-          >
-            <Database className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-            {t.loadExample}
-          </button>
-          <p className="text-xs leading-relaxed text-muted">{t.editableExampleHint}</p>
-          {confirmExample && (
-            <div
-              role="alert"
-              className="rounded-xl border border-hairline bg-subtle p-3 text-xs text-ink"
-            >
-              <p>{t.replaceExampleHint}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onDownloadRetainedBackup}
-                  className="min-h-[44px] rounded-full border border-hairline bg-elevated px-3 lg:min-h-9"
-                >
-                  {t.downloadBackup}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmExample(false);
-                    onLoadExample();
-                  }}
-                  className="min-h-[44px] rounded-full bg-active-pill px-3 text-active-ink lg:min-h-9"
-                >
-                  {t.confirmLoadExample}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmExample(false)}
-                  className="min-h-[44px] rounded-full px-3 lg:min-h-9"
-                >
-                  {t.cancel}
-                </button>
-              </div>
-            </div>
           )}
         </div>
 
