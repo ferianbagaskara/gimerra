@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { installFileHarness, openFile, waitSaved, diskData, example } from './file-test-helpers.mjs';
+import { waitForPriceHandoff } from './responsive-test-helpers.mjs';
 
 const server = await preview({ base: '/gimerra/', preview: { host: '127.0.0.1', port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -181,10 +182,10 @@ try {
     const price = p.getByRole('button', { name: 'Price: Normal game', exact: true });
     const input = p.getByRole('textbox', { name: 'Price: Normal game', exact: true });
     await price.click(); await input.fill('88,25');
-    await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true); await input.waitFor();
-    assert.equal(await input.inputValue(), '88,25'); assert(await input.evaluate(el => el === document.activeElement));
-    await p.setViewportSize({ width: 1100, height: 900 }); await checkLayout(false); await input.waitFor();
-    assert.equal(await input.inputValue(), '88,25'); assert(await input.evaluate(el => el === document.activeElement));
+    await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true);
+    await waitForPriceHandoff(p, true, 'Price: Normal game', '88,25');
+    await p.setViewportSize({ width: 1100, height: 900 }); await checkLayout(false);
+    await waitForPriceHandoff(p, false, 'Price: Normal game', '88,25');
     assert.deepEqual(await diskData(p), before, 'Breakpoint crossings never commit a price draft');
     await input.press('Enter'); await waitSaved(p);
     const afterPrice = await diskData(p);
