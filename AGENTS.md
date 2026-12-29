@@ -27,6 +27,7 @@ Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared
 - `npm test` — Runs Vitest unit tests (including currency/inline-price validation, diff engine, and reliability).
 - `npm run check:json` — Validates `example-gimerra-data.json` (including duplicate keys & IDs).
 - `npm run check:erra` — Offline pinned Erra CSS byte/provenance/import verification.
+- `npm run test:erra-borders` — Rendered role-boundary and pointer/keyboard-focus regression across the real screens.
 - `npm run test:erra` — Production token, theme/bootstrap, responsive, and selected-value readability measurements (included in `test:browser`).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.

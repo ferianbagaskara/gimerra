@@ -11,7 +11,7 @@ import { LibraryView } from './views/LibraryView';
 import { InsightsView } from './views/InsightsView';
 
 const utility =
-  'flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-elevated text-muted hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]';
+  'flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]';
 
 export function DemoPreview({
   preferences,
@@ -105,7 +105,7 @@ export function DemoPreview({
             onClick={() => {
               if (!onExit()) setExitError(true);
             }}
-            className="min-h-[var(--erra-control-height-touch)] shrink-0 rounded-full border border-hairline bg-elevated px-4 text-sm font-medium text-ink hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+            className="min-h-[var(--erra-control-height-touch)] shrink-0 rounded-full border border-control bg-elevated px-4 text-sm font-medium text-ink hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
           >
             {t.exitDemo}
           </button>

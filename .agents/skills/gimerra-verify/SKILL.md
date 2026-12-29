@@ -11,7 +11,7 @@ npm run verify:ci
 ```
 
 ## Spot-Check Checklist
-- [ ] `check:erra` verifies exact vendored CSS; `test:erra` measures actual theme/tokens, unclipped selected values, long content, keyboard focus and responsive layout at the production base path. See DESIGN.md for scoped exceptions.
+- [ ] `check:erra` verifies exact vendored CSS; `test:erra` measures actual theme/tokens, unclipped selected values, long content, keyboard focus and responsive layout; `test:erra-borders` measures shared border roles and pointer versus keyboard focus at the production base path. See DESIGN.md for scoped exceptions.
 - [ ] Light Mode & Dark Mode toggle cleanly with `#111111` ink on all bright fills and zero CSP violations.
 - [ ] `320`, `390`, `768`, `960`, `1024`, `1200`, and `1440px` layouts show zero horizontal overflow, clean floating bottom dock below `1024px`, and desktop KPIs at `y=128px` (`min-h >= 156px`).
 - [ ] Active tabs use `aria-current="page"`, toggles use `aria-pressed`, Library uses native `<th scope="row">` with explicit Edit actions, and dialogs trap/restore focus and dismiss on `Escape`.

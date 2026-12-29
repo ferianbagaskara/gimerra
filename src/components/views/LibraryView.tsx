@@ -1,5 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
+import { formatNumberForPriceInput } from '../../lib/currencyInput';
+import { parseInlinePrice } from '../../lib/inlinePrice';
 import { formatPrice, needsAiFill } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
@@ -17,7 +19,7 @@ import type {
   PlayPriority,
 } from '../../types/game';
 import { PriorityBadge, RatingBadge, StatusPill } from '../TierBadge';
-import { InlinePrice, LibraryEditAction, LibrarySelect } from '../LibraryQuickEdit';
+import { InlinePrice, LibraryEditAction, LibrarySelect, type PriceFinish, type VisiblePriceDraft } from '../LibraryQuickEdit';
 
 type InlineGamePatch = Partial<Pick<GameEntry, 'backlogStatus' | 'myRating' | 'gameStore' | 'boughtPrice'>>;
 
@@ -27,7 +29,7 @@ export interface LibraryViewProps {
   currency: CurrencyCode;
   hidePrices: boolean;
   lang: Language;
-  onUpdateGame?: (id: string, patch: InlineGamePatch) => void;
+  onUpdateGame?: (id: string, patch: InlineGamePatch) => boolean;
   editingDisabled?: boolean;
   onPriceDraftChange?: (editing: boolean) => void;
   onSelectGame?: (game: GameEntry) => void;
@@ -138,18 +140,127 @@ export function LibraryView({
   const [unanalyzedOnly, setUnanalyzedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('updated');
   const [moreFilters, setMoreFilters] = useState(false);
-  const [priceDraft, setPriceDraft] = useState<string | null>(null);
-  const [priceReset, setPriceReset] = useState(0);
+  // One draft across the two responsive presentations. Only the visible surface
+  // owns an input; resize cannot strand or accidentally save a hidden edit.
+  type PriceDraft = VisiblePriceDraft & { id: string; original: number; edited: boolean };
+  const [priceDraft, setPriceDraft] = useState<PriceDraft | null>(null);
+  const priceDraftRef = useRef<PriceDraft | null>(null);
+  const finishingPrice = useRef(false);
+  const [desktopPrice, setDesktopPrice] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const editedControl = useRef<{ id: string; element: HTMLElement } | null>(null);
-  useLayoutEffect(() => {
-    if (hidePrices) setPriceDraft(null);
-  }, [hidePrices]);
-  const controlsDisabled = editingDisabled || priceDraft !== null;
-  const patchGame = (game: GameEntry, patch: InlineGamePatch, element: HTMLElement) => {
-    if (editingDisabled || !onUpdateGame) return;
-    editedControl.current = { id: game.id, element };
-    onUpdateGame(game.id, patch);
+  const setPriceSession = (next: PriceDraft | null) => {
+    const hadDraft = priceDraftRef.current !== null;
+    priceDraftRef.current = next;
+    setPriceDraft(next);
+    if (hadDraft !== (next !== null)) onPriceDraftChange?.(next !== null);
   };
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setDesktopPrice(media.matches);
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', sync);
+      return () => media.removeEventListener('change', sync);
+    }
+    media.addListener?.(sync);
+    return () => media.removeListener?.(sync);
+  }, []);
+  useLayoutEffect(() => {
+    if (hidePrices && priceDraftRef.current) {
+      priceDraftRef.current = null;
+      setPriceDraft(null);
+      onPriceDraftChange?.(false);
+    }
+  }, [hidePrices, onPriceDraftChange]);
+  const controlsDisabled = editingDisabled || priceDraft !== null;
+  const patchGame = (game: GameEntry, patch: InlineGamePatch, element: HTMLElement | null, restore = true): boolean => {
+    if (editingDisabled || !onUpdateGame) return false;
+    if (restore && element) editedControl.current = { id: game.id, element };
+    const accepted = onUpdateGame(game.id, patch);
+    if (!accepted && restore) editedControl.current = null;
+    return accepted;
+  };
+  const visiblePriceShell = (gameId: string) => Array.from(document.querySelectorAll<HTMLElement>('.gimerra-price-shell'))
+    .find(el => el.dataset.gameId === gameId && el.getClientRects().length > 0) ?? null;
+  const finishPrice = (reason: PriceFinish, shell: HTMLElement | null) => {
+    const current = priceDraftRef.current;
+    if (!current || finishingPrice.current) return;
+    finishingPrice.current = true;
+    const focusTrigger = () => requestAnimationFrame(() => visiblePriceShell(current.id)?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus());
+    try {
+      if (reason === 'escape' || reason === 'privacy') {
+        setPriceSession(null);
+        if (reason === 'escape') focusTrigger();
+        return;
+      }
+      const game = games.find(item => item.id === current.id);
+      if (editingDisabled || hidePrices || !game || !onUpdateGame) {
+        setPriceSession({ ...current, error: 'blocked' });
+        return;
+      }
+      const parsed = parseInlinePrice(current.text, current.original, currency, current.edited);
+      if (parsed === null) {
+        setPriceSession({ ...current, error: 'invalid' });
+        return;
+      }
+      if (parsed !== game.boughtPrice && !patchGame(game, { boughtPrice: parsed }, shell, reason === 'enter')) {
+        setPriceSession({ ...current, error: 'blocked' });
+        return;
+      }
+      setPriceSession(null);
+      // Only keyboard submission restores the trigger; pointer/Tab blur must not steal focus.
+      if (reason === 'enter' && parsed === game.boughtPrice) focusTrigger();
+    } finally {
+      finishingPrice.current = false;
+    }
+  };
+  // Disabled controls may not deliver blur. Fall back to completed click-away
+  // gestures (not drags/scrolls), and cancel privacy before blur can commit.
+  const finishPriceRef = useRef(finishPrice);
+  useLayoutEffect(() => { finishPriceRef.current = finishPrice; });
+  const draftId = priceDraft?.id;
+  useEffect(() => {
+    if (!draftId) return;
+    let outsidePress: { id: number; x: number; y: number } | null = null;
+    const activeShell = () => Array.from(document.querySelectorAll<HTMLElement>('.gimerra-price-shell[data-price-editing="true"]')).find(el => el.getClientRects().length > 0) ?? null;
+    const pointerDown = (event: PointerEvent) => {
+      outsidePress = null;
+      if (!priceDraftRef.current || !(event.target instanceof Element) || !event.isPrimary || event.button !== 0) return;
+      const shell = activeShell();
+      if (event.target.closest('[data-gimerra-cancel-price]')) {
+        finishPriceRef.current('privacy', shell);
+        return;
+      }
+      if (!shell?.contains(event.target)) outsidePress = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const pointerMove = (event: PointerEvent) => {
+      if (outsidePress?.id === event.pointerId && Math.hypot(event.clientX - outsidePress.x, event.clientY - outsidePress.y) > 8) outsidePress = null;
+    };
+    const pointerUp = (event: PointerEvent) => {
+      const press = outsidePress;
+      outsidePress = null;
+      if (!priceDraftRef.current || !press || press.id !== event.pointerId || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) return;
+      const shell = activeShell();
+      if (event.target instanceof Element && !shell?.contains(event.target)) finishPriceRef.current('blur', shell);
+    };
+    const pointerCancel = () => { outsidePress = null; };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !priceDraftRef.current || event.defaultPrevented) return;
+      event.preventDefault();
+      finishPriceRef.current('escape', null);
+    };
+    document.addEventListener('pointerdown', pointerDown, true);
+    document.addEventListener('pointermove', pointerMove, true);
+    document.addEventListener('pointerup', pointerUp, true);
+    document.addEventListener('pointercancel', pointerCancel, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', pointerDown, true);
+      document.removeEventListener('pointermove', pointerMove, true);
+      document.removeEventListener('pointerup', pointerUp, true);
+      document.removeEventListener('pointercancel', pointerCancel, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [draftId]);
 
 
   const unanalyzedCount = useMemo(() => games.filter((game) => needsAiFill(game)).length, [games]);
@@ -317,14 +428,29 @@ export function LibraryView({
       if (!controlsDisabled && event.target.value !== game.gameStore) patchGame(game, { gameStore: event.target.value }, event.currentTarget);
     }}>{Array.from(new Set([game.gameStore, 'N/A', ...storeOptions])).map(value => <option key={value} value={value}>{value || '—'}</option>)}</LibrarySelect>
   );
-  const priceCell = (game: GameEntry, surface: string) => !onUpdateGame || hidePrices ? formatPrice(game.boughtPrice, currency, hidePrices) : (
-    <InlinePrice key={`${surface}:${game.id}:${priceReset}`} name={game.name} value={game.boughtPrice} currency={currency} lang={lang} disabled={editingDisabled || (priceDraft !== null && priceDraft !== `${surface}:${game.id}`)}
-      onDraftChange={editing => { setPriceDraft(editing ? `${surface}:${game.id}` : null); onPriceDraftChange?.(editing); }} onCommit={(value, element) => patchGame(game, { boughtPrice: value }, element)} />
-  );
+  const priceCell = (game: GameEntry, surface: string) => {
+    if (!onUpdateGame || hidePrices) return formatPrice(game.boughtPrice, currency, hidePrices);
+    const desktop = surface === 'desktop';
+    const active = priceDraft?.id === game.id && desktop === desktopPrice;
+    return (
+      <InlinePrice name={game.name} gameId={game.id} value={game.boughtPrice} currency={currency} lang={lang} desktop={desktop}
+        draft={active ? priceDraft : null} disabled={editingDisabled || (priceDraft !== null && !active)}
+        onBegin={() => {
+          if (editingDisabled || priceDraftRef.current) return;
+          setPriceSession({ id: game.id, original: game.boughtPrice, text: formatNumberForPriceInput(game.boughtPrice, currency), edited: false, error: null });
+        }}
+        onChange={text => {
+          const current = priceDraftRef.current;
+          if (current?.id === game.id) setPriceSession({ ...current, text, edited: true, error: null });
+        }}
+        onFinish={finishPrice}
+      />
+    );
+  };
   const editAction = (game: GameEntry) => onSelectGame && <LibraryEditAction name={game.name} disabled={controlsDisabled} onClick={() => onSelectGame(game)} />;
 
   const selectClassName =
-    'h-[var(--erra-control-height-touch)] min-w-0 w-full rounded-xl border border-control bg-elevated px-2.5 text-base font-medium text-ink focus:border-coral lg:text-xs lg:h-[var(--erra-control-height-desktop)]';
+    'h-[var(--erra-control-height-touch)] min-w-0 w-full rounded-xl border border-control bg-elevated px-2.5 text-base font-medium text-ink lg:text-xs lg:h-[var(--erra-control-height-desktop)]';
 
   if (games.length === 0) {
     return (
@@ -362,10 +488,6 @@ export function LibraryView({
         </h1>
       </div>
 
-      {priceDraft !== null && <p className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted" role="status">
-        {lang === 'id' ? 'Simpan atau batalkan harga sebelum melanjutkan.' : 'Save or cancel the price before continuing.'}
-        <button type="button" className="min-h-[var(--erra-control-height-touch)] rounded-lg border border-hairline px-3 text-ink lg:min-h-8" onClick={() => { setPriceDraft(null); setPriceReset(value => value + 1); onPriceDraftChange?.(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>{t.cancel}</button>
-      </p>}
       {/* Toolbar & Filters */}
       <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
         <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,160px)_minmax(0,180px)_auto]">
@@ -381,7 +503,7 @@ export function LibraryView({
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchPlaceholder}
-              className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated pl-9 pr-3 text-base text-ink lg:text-sm placeholder:text-muted focus:border-coral lg:h-[var(--erra-control-height-desktop)]"
+              className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated pl-9 pr-3 text-base text-ink lg:text-sm placeholder:text-muted lg:h-[var(--erra-control-height-desktop)]"
             />
           </div>
 
@@ -515,7 +637,7 @@ export function LibraryView({
                 className={`inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-[var(--erra-control-height-desktop)] ${
                   unanalyzedOnly
                     ? 'bg-active-pill text-active-ink'
-                    : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
+                    : 'border border-control bg-elevated text-ink hover:bg-subtle'
                 }`}
               >
                 <span>{t.unanalyzed}</span>
@@ -525,7 +647,7 @@ export function LibraryView({
                 <button
                   type="button"
                   onClick={onOpenAiSync}
-                  className="inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-[var(--erra-control-height-desktop)]"
+                  className="inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-control bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-[var(--erra-control-height-desktop)]"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-coral" strokeWidth={1.75} />
                   <span>{t.syncJson}</span>
@@ -557,7 +679,7 @@ export function LibraryView({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-hairline lg:min-h-[36px]"
+              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 rounded-full border border-control bg-subtle px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-hairline lg:min-h-[36px]"
             >
               <X className="h-3 w-3" strokeWidth={1.75} />
               <span>{t.clearFilters}</span>
@@ -574,7 +696,7 @@ export function LibraryView({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-control bg-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>{t.clearFilters}</span>

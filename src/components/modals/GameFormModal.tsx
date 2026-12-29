@@ -356,7 +356,7 @@ export function GameFormModal({
 
   const labelClassName = 'mb-1.5 block text-xs font-semibold text-ink';
   const inputClassName =
-    'h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated px-3 text-base text-ink placeholder:text-muted lg:text-sm focus:border-coral disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-[var(--erra-control-height-desktop)]';
+    'h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated px-3 text-base text-ink placeholder:text-muted lg:text-sm disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-[var(--erra-control-height-desktop)]';
 
   return (
     <AccessibleDialog
@@ -377,7 +377,7 @@ export function GameFormModal({
           type="button"
           onClick={onClose}
           aria-label={t.cancel}
-          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-transparent bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -500,7 +500,7 @@ export function GameFormModal({
                     <label htmlFor="game-form-price" className={labelClassName}>
                       {t.boughtPrice}
                     </label>
-                    <div className="erra-field-group flex h-[var(--erra-control-height-touch)] w-full items-center rounded-xl border border-control bg-elevated px-3 focus-within:border-coral lg:h-[var(--erra-control-height-desktop)]">
+                    <div className="erra-field-group flex h-[var(--erra-control-height-touch)] w-full items-center rounded-xl border border-control bg-elevated px-3 lg:h-[var(--erra-control-height-desktop)]">
                       <span
                         aria-hidden="true"
                         className="mr-1.5 shrink-0 select-none text-sm font-medium text-muted"
@@ -646,7 +646,7 @@ export function GameFormModal({
                             className={`min-h-[var(--erra-control-height-touch)] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
                               selected
                                 ? 'bg-active-pill text-active-ink'
-                                : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
+                                : 'border border-control bg-elevated text-ink hover:bg-subtle'
                             }`}
                           >
                             {tag}
@@ -674,7 +674,7 @@ export function GameFormModal({
                   className={`inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors lg:min-h-[var(--erra-control-height-desktop)] ${
                     confirmingDelete
                       ? 'bg-tier-d text-ink-fixed'
-                      : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
+                      : 'border border-control bg-elevated text-ink hover:bg-subtle'
                   }`}
                 >
                   <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -697,7 +697,7 @@ export function GameFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+              className="min-h-[var(--erra-control-height-touch)] rounded-full border border-control bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
             >
               {t.cancel}
             </button>

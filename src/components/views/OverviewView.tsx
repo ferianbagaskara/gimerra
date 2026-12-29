@@ -199,7 +199,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={onOpenAiSync}
-                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
               >
                 <span>{t.syncJson}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -243,7 +243,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={games.length === 0 && onOpenAddGame ? onOpenAddGame : onOpenLibrary}
-              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
+              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-control bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
             >
               {games.length === 0 && onOpenAddGame ? t.addFirstGame : t.viewAllInLibrary}
             </button>
@@ -290,7 +290,7 @@ export function OverviewView({
                             backlogStatus: event.target.value as BacklogStatus,
                           })
                         }
-                        className="h-[var(--erra-control-height-touch)] rounded-xl border border-hairline bg-surface px-2.5 text-xs font-medium text-ink focus:border-ink lg:h-9"
+                        className="h-[var(--erra-control-height-touch)] rounded-xl border border-control bg-surface px-2.5 text-xs font-medium text-ink lg:h-9"
                       >
                         {ALL_BACKLOG_STATUSES.map((status) => (
                           <option key={status} value={status}>
@@ -326,7 +326,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={onOpenLibrary}
-              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
+              className="mt-2 min-h-[var(--erra-control-height-touch)] rounded-full border border-control bg-elevated px-4 text-xs font-medium text-ink hover:bg-subtle lg:min-h-9"
             >
               {t.viewAllInLibrary}
             </button>
@@ -386,7 +386,7 @@ export function OverviewView({
                       <button
                         type="button"
                         onClick={() => onUpdateGame(game.id, { backlogStatus: 'Playing' })}
-                        className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                        className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full border border-control bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                       >
                         <Play className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                         <span>{t.startPlaying}</span>
@@ -423,7 +423,7 @@ export function OverviewView({
                   key={game.id}
                   type="button"
                   onClick={() => onSelectGame(game)}
-                  className="inline-flex min-h-[var(--erra-control-height-touch)] max-w-full items-center gap-2 rounded-full border border-hairline bg-elevated py-1 pl-3.5 pr-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] max-w-full items-center gap-2 rounded-full border border-control bg-elevated py-1 pl-3.5 pr-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   <span className="truncate">{game.name}</span>
                   <RatingBadge rating={game.myRating} lang={lang} compact />

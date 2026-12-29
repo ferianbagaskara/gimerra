@@ -206,6 +206,7 @@ try {
     await price.click(); const editor = cell.locator('form'); await editor.waitFor();
     assert(await editor.evaluate(el => { const r = el.getBoundingClientRect(), c = el.closest('td').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; }));
     assert.equal(Math.round((await cell.boundingBox()).width), Math.round(cellBefore.width), 'Price edit does not resize table columns');
+    assert.equal(await editor.getByRole('button').count(),0, 'No inline Save/Cancel');
     await editor.getByRole('textbox').press('Escape'); assert.deepEqual(await diskData(p), before);
     await button(p, lang === 'id' ? 'Sembunyikan harga' : 'Hide prices').click();
     assert.equal(await p.locator('.gimerra-library-price:visible').count(), 0);

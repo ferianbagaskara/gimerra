@@ -23,7 +23,7 @@ export function Navigation({
   return mobile ? (
     <nav
       aria-label={t.primaryNav}
-      className="fixed bottom-[calc(var(--erra-navigation-bottom-offset)+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-fit max-w-[calc(100vw-2*var(--erra-layout-gutter-mobile))] -translate-x-1/2 items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-control bg-elevated p-[var(--erra-navigation-dock-padding-mobile)] lg:hidden"
+      className="fixed bottom-[calc(var(--erra-navigation-bottom-offset)+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-fit max-w-[calc(100vw-2*var(--erra-layout-gutter-mobile))] -translate-x-1/2 items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-hairline bg-elevated p-[var(--erra-navigation-dock-padding-mobile)] lg:hidden"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
@@ -47,7 +47,7 @@ export function Navigation({
   ) : (
     <nav
       aria-label={t.primaryNav}
-      className="hidden h-[var(--erra-navigation-dock-desktop)] items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-control bg-elevated p-[var(--erra-navigation-dock-padding-desktop)] lg:flex lg:justify-self-center"
+      className="hidden h-[var(--erra-navigation-dock-desktop)] items-center gap-[var(--erra-navigation-item-gap)] rounded-[var(--erra-control-pill-radius)] border-[length:var(--erra-navigation-dock-border)] border-hairline bg-elevated p-[var(--erra-navigation-dock-padding-desktop)] lg:flex lg:justify-self-center"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;

@@ -227,7 +227,7 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
           className={`inline-flex min-h-[var(--erra-control-height-touch)] w-fit items-center gap-2.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors lg:-my-[7px] lg:h-[var(--erra-control-height-desktop)] lg:min-h-[var(--erra-control-height-desktop)] ${
             excludeSoftware
               ? 'border-active-pill bg-active-pill text-active-ink'
-              : 'border-hairline bg-surface text-muted hover:bg-subtle hover:text-ink'
+              : 'border-control bg-surface text-muted hover:bg-subtle hover:text-ink'
           }`}
         >
           <span

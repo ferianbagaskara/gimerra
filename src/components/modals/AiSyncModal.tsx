@@ -399,7 +399,7 @@ export function AiSyncModal({
           <p>{t.aiSyncNewExportHelp}</p>
         </div>
         <button type="button" disabled={busy !== null} onClick={() => void prepareExport(true)}
-          className="min-h-[var(--erra-control-height-touch)] rounded-full border border-hairline bg-elevated px-3 font-medium text-ink hover:bg-subtle disabled:opacity-40 lg:min-h-[var(--erra-control-height-desktop)]">{t.aiSyncStartNewExport}</button>
+          className="min-h-[var(--erra-control-height-touch)] rounded-full border border-control bg-elevated px-3 font-medium text-ink hover:bg-subtle disabled:opacity-40 lg:min-h-[var(--erra-control-height-desktop)]">{t.aiSyncStartNewExport}</button>
       </div>
 
   </div>;
@@ -458,7 +458,7 @@ export function AiSyncModal({
           aria-label={t.cancel}
           onClick={onClose}
           disabled={busy === 'apply'}
-          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-transparent bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -515,7 +515,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => void handleCopy('prompt')}
                   disabled={!available}
-                  className="inline-flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated px-2 py-2 text-center text-xs sm:px-4 font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-center gap-1.5 rounded-full border border-control bg-elevated px-2 py-2 text-center text-xs sm:px-4 font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   {copiedKind === 'prompt' ? (
                     <>
@@ -533,7 +533,7 @@ export function AiSyncModal({
                   type="button"
                   onClick={() => void handleDownloadTaggedJson()}
                   disabled={!available}
-                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-control bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
                   <Download className="h-4 w-4" strokeWidth={1.75} />
                   <span>{t.downloadJson}</span>
@@ -596,7 +596,7 @@ export function AiSyncModal({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={!available}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                     >
                       <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                       <span>{t.uploadJsonFile}</span>
@@ -614,7 +614,7 @@ export function AiSyncModal({
                   }}
                   placeholder={t.pasteJsonPlaceholder}
                   rows={5}
-                  className="w-full resize-y rounded-xl border border-control bg-elevated p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted focus:border-ink"
+                  className="w-full resize-y rounded-xl border border-control bg-elevated p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -723,14 +723,14 @@ export function AiSyncModal({
                           <button
                             type="button"
                             onClick={handleApproveAllTags}
-                            className="rounded-full border border-hairline bg-surface px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                            className="rounded-full border border-control bg-surface px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                           >
                             {t.approveAll}
                           </button>
                           <button
                             type="button"
                             onClick={handleClearAllTags}
-                            className="rounded-full border border-hairline bg-surface px-3 py-1 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink"
+                            className="rounded-full border border-control bg-surface px-3 py-1 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink"
                           >
                             {t.clearAll}
                           </button>
@@ -752,7 +752,7 @@ export function AiSyncModal({
                                   className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                                     isApproved
                                       ? 'border border-tier-a bg-tier-a text-ink-fixed'
-                                      : 'border border-dashed border-hairline bg-surface text-muted hover:text-ink'
+                                      : 'border border-control bg-surface text-muted hover:text-ink'
                                   }`}
                                 >
                                   {isApproved && <Check className="h-3 w-3" strokeWidth={1.75} />}
@@ -779,7 +779,7 @@ export function AiSyncModal({
                                   className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                                     isApproved
                                       ? 'border border-tier-a bg-tier-a text-ink-fixed'
-                                      : 'border border-dashed border-hairline bg-surface text-muted hover:text-ink'
+                                      : 'border border-control bg-surface text-muted hover:text-ink'
                                   }`}
                                 >
                                   {isApproved && <Check className="h-3 w-3" strokeWidth={1.75} />}
@@ -889,7 +889,7 @@ export function AiSyncModal({
                 type="button"
                 onClick={() => setStep(1)}
                 disabled={busy !== null}
-                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
+                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-control bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
                 <span>{t.backToStep1}</span>

@@ -9,6 +9,7 @@ import { App } from './App';
 import { isDemoActive, readDemoPreferences } from './lib/demo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { applyTheme } from './lib/theme';
+import { installSelectFocusModality } from './lib/selectFocus';
 import { readValidatedPreferences } from './lib/storage/safeStorage';
 
 declare global {
@@ -25,6 +26,7 @@ declare global {
 // Guard storage access and hydrate validated theme before React mounts (CSP-safe).
 const prefs = isDemoActive() ? readDemoPreferences() : readValidatedPreferences();
 applyTheme(prefs.theme);
+installSelectFocusModality(document);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
