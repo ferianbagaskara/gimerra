@@ -10,11 +10,13 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs",
+    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs && node scripts/library-inline.mjs",
     "check:slop": "node .agents/skills/ui-unslop/scripts/check-slop.mjs",
     "check:json": "node .agents/skills/gimerra-llm-sync/scripts/validate-gimerra-json.mjs example-gimerra-data.json",
     "test:ux": "node scripts/ux-comfort.mjs",
-    "test:file-only": "node scripts/file-only.mjs"
+    "test:file-only": "node scripts/file-only.mjs",
+    "verify:ci": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run build && npm run test:browser",
+    "test:library-inline": "node scripts/library-inline.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.1",
@@ -37,5 +39,6 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^6.0.7",
     "vitest": "^4.1.12"
-  }
+  },
+  "packageManager": "npm@10.9.9"
 }

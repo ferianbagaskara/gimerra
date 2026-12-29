@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Pencil, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
 import { formatPrice, needsAiFill } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
@@ -17,6 +17,9 @@ import type {
   PlayPriority,
 } from '../../types/game';
 import { PriorityBadge, RatingBadge, StatusPill } from '../TierBadge';
+import { InlinePrice, LibraryEditAction, quickControl } from '../LibraryQuickEdit';
+
+type InlineGamePatch = Partial<Pick<GameEntry, 'backlogStatus' | 'myRating' | 'gameStore' | 'boughtPrice'>>;
 
 export interface LibraryViewProps {
   games: GameEntry[];
@@ -24,6 +27,9 @@ export interface LibraryViewProps {
   currency: CurrencyCode;
   hidePrices: boolean;
   lang: Language;
+  onUpdateGame?: (id: string, patch: InlineGamePatch) => void;
+  editingDisabled?: boolean;
+  onPriceDraftChange?: (editing: boolean) => void;
   onSelectGame?: (game: GameEntry) => void;
   onOpenAddGame?: () => void;
   onOpenAiSync?: () => void;
@@ -113,6 +119,9 @@ export function LibraryView({
   hidePrices,
   lang,
   onSelectGame,
+  onUpdateGame,
+  editingDisabled = false,
+  onPriceDraftChange,
   onOpenAddGame,
   onOpenAiSync,
 }: LibraryViewProps) {
@@ -129,6 +138,19 @@ export function LibraryView({
   const [unanalyzedOnly, setUnanalyzedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('updated');
   const [moreFilters, setMoreFilters] = useState(false);
+  const [priceDraft, setPriceDraft] = useState<string | null>(null);
+  const [priceReset, setPriceReset] = useState(0);
+  const editedControl = useRef<{ id: string; element: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    if (hidePrices) setPriceDraft(null);
+  }, [hidePrices]);
+  const controlsDisabled = editingDisabled || priceDraft !== null;
+  const patchGame = (game: GameEntry, patch: InlineGamePatch, element: HTMLElement) => {
+    if (editingDisabled || !onUpdateGame) return;
+    editedControl.current = { id: game.id, element };
+    onUpdateGame(game.id, patch);
+  };
+
 
   const unanalyzedCount = useMemo(() => games.filter((game) => needsAiFill(game)).length, [games]);
 
@@ -259,6 +281,48 @@ export function LibraryView({
     sortBy,
   ]);
 
+  // A filter can remove the changed row. Never leave keyboard users on the body.
+  useLayoutEffect(() => {
+    const edited = editedControl.current;
+    if (!edited) return;
+    if (!filteredGames.some(game => game.id === edited.id)) {
+      searchRef.current?.focus();
+      editedControl.current = null;
+    } else if (!editingDisabled) {
+      if (document.activeElement === document.body && edited.element.isConnected) (edited.element.matches('button,select,input') ? edited.element : edited.element.querySelector<HTMLElement>('button:not(:disabled), select:not(:disabled)'))?.focus();
+      editedControl.current = null;
+    }
+  }, [filteredGames, editingDisabled]);
+
+  const statusCell = (game: GameEntry) => !onUpdateGame ? <StatusPill status={game.backlogStatus} lang={lang} /> : (
+    <select className={quickControl} aria-label={`${t.colStatus}: ${game.name}`} disabled={controlsDisabled} value={game.backlogStatus} onChange={event => {
+      const next = event.target.value as BacklogStatus;
+      if (next === game.backlogStatus || controlsDisabled) return;
+      if (next === 'N/A — Software' || game.backlogStatus === 'N/A — Software') {
+        // Software conversion also clears rating/AI tags. Require explicit full-form Save.
+        onSelectGame?.(game);
+      } else patchGame(game, { backlogStatus: next }, event.currentTarget);
+    }}>
+      {BACKLOG_STATUSES.map(value => <option key={value} value={value}>{getBacklogStatusLabel(value, lang)}{value === 'N/A — Software' || game.backlogStatus === 'N/A — Software' ? ' · Edit…' : ''}</option>)}
+    </select>
+  );
+  const ratingCell = (game: GameEntry) => !onUpdateGame ? <RatingBadge rating={game.myRating} lang={lang} compact /> : (
+    <select className={quickControl} aria-label={`${t.colRating}: ${game.name}`} disabled={controlsDisabled || game.backlogStatus === 'N/A — Software'} value={game.myRating} onChange={event => {
+      const next = event.target.value as MyRating;
+      if (!controlsDisabled && next !== game.myRating && next !== 'N/A — Software') patchGame(game, { myRating: next }, event.currentTarget);
+    }}>{MY_RATINGS.map(value => <option key={value} value={value} disabled={value === 'N/A — Software'}>{getMyRatingLabel(value, lang)}</option>)}</select>
+  );
+  const storeCell = (game: GameEntry) => !onUpdateGame ? game.gameStore : (
+    <select className={quickControl} aria-label={`${t.colStore}: ${game.name}`} disabled={controlsDisabled} value={game.gameStore} onChange={event => {
+      if (!controlsDisabled && event.target.value !== game.gameStore) patchGame(game, { gameStore: event.target.value }, event.currentTarget);
+    }}>{Array.from(new Set([game.gameStore, 'N/A', ...storeOptions])).map(value => <option key={value} value={value}>{value || '—'}</option>)}</select>
+  );
+  const priceCell = (game: GameEntry, surface: string) => !onUpdateGame || hidePrices ? formatPrice(game.boughtPrice, currency, hidePrices) : (
+    <InlinePrice key={`${surface}:${game.id}:${priceReset}`} name={game.name} value={game.boughtPrice} currency={currency} lang={lang} disabled={editingDisabled || (priceDraft !== null && priceDraft !== `${surface}:${game.id}`)}
+      onDraftChange={editing => { setPriceDraft(editing ? `${surface}:${game.id}` : null); onPriceDraftChange?.(editing); }} onCommit={(value, element) => patchGame(game, { boughtPrice: value }, element)} />
+  );
+  const editAction = (game: GameEntry) => onSelectGame && <LibraryEditAction name={game.name} disabled={controlsDisabled} onClick={() => onSelectGame(game)} />;
+
   const selectClassName =
     'h-11 min-w-0 w-full rounded-xl border border-hairline bg-elevated px-2.5 text-base font-medium text-ink focus:border-coral sm:text-xs lg:h-10';
 
@@ -298,8 +362,12 @@ export function LibraryView({
         </h1>
       </div>
 
+      {priceDraft !== null && <p className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted" role="status">
+        {lang === 'id' ? 'Simpan atau batalkan harga sebelum melanjutkan.' : 'Save or cancel the price before continuing.'}
+        <button type="button" className="min-h-11 rounded-lg border border-hairline px-3 text-ink lg:min-h-8" onClick={() => { setPriceDraft(null); setPriceReset(value => value + 1); onPriceDraftChange?.(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>{t.cancel}</button>
+      </p>}
       {/* Toolbar & Filters */}
-      <section className="rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
+      <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
         <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,160px)_minmax(0,180px)_auto]">
           <div className="relative min-w-0">
             <Search
@@ -478,7 +546,7 @@ export function LibraryView({
 
         {/* Meta strip: count + clear filters */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted" aria-live="polite">
             {t.showingCount}{' '}
             <span className="tabular-nums-clean font-semibold text-ink">
               {filteredGames.length} / {games.length}
@@ -496,7 +564,7 @@ export function LibraryView({
             </button>
           )}
         </div>
-      </section>
+      </fieldset>
 
       {/* Filtered empty state */}
       {filteredGames.length === 0 ? (
@@ -561,28 +629,16 @@ export function LibraryView({
                     return (
                       <tr key={game.id} className="h-[52px] transition-colors hover:bg-subtle/60">
                         <th scope="row" className="max-w-[240px] px-5 py-3 font-semibold text-ink">
-                          {onSelectGame ? (
-                            <button
-                              type="button"
-                              onClick={() => onSelectGame(game)}
-                              className="block max-w-full truncate rounded text-left text-sm font-semibold text-ink transition-colors hover:underline"
-                            >
-                              {game.name}
-                            </button>
-                          ) : (
-                            <span className="block max-w-full truncate text-sm font-semibold">
-                              {game.name}
-                            </span>
-                          )}
+                          <span className="block max-w-full truncate text-sm font-semibold">{game.name}</span>
                         </th>
                         <td className="px-3 py-3">
-                          <StatusPill status={game.backlogStatus} lang={lang} />
+                          {statusCell(game)}
                         </td>
                         <td className="px-3 py-3 text-center">
                           <PriorityBadge priority={game.playPriority} lang={lang} compact />
                         </td>
                         <td className="px-3 py-3 text-center">
-                          <RatingBadge rating={game.myRating} lang={lang} compact />
+                          {ratingCell(game)}
                         </td>
                         <td className="max-w-[180px] px-3 py-3">
                           {game.gameplayExperience ? (
@@ -618,21 +674,14 @@ export function LibraryView({
                           )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-xs text-muted">
-                          {game.gameStore}
+                          {storeCell(game)}
                         </td>
                         <td className="tabular-nums-clean whitespace-nowrap px-3 py-3 text-right text-sm font-medium text-ink">
-                          {formatPrice(game.boughtPrice, currency, hidePrices)}
+                          {priceCell(game, 'desktop')}
                         </td>
                         {onSelectGame && (
                           <td className="px-3 py-3 text-right">
-                            <button
-                              type="button"
-                              aria-label={`${t.editGameTitle}: ${game.name}`}
-                              onClick={() => onSelectGame(game)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
-                            >
-                              <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            </button>
+                            {editAction(game)}
                           </td>
                         )}
                       </tr>
@@ -653,42 +702,21 @@ export function LibraryView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold leading-snug text-ink">
-                      {onSelectGame ? (
-                        <button
-                          type="button"
-                          onClick={() => onSelectGame(game)}
-                          className="max-w-full rounded text-left break-words text-sm font-semibold leading-snug text-ink hover:underline"
-                        >
-                          {game.name}
-                        </button>
-                      ) : (
-                        game.name
-                      )}
+                      {game.name}
                     </h3>
-                    <span className="tabular-nums-clean mt-0.5 block text-sm font-semibold text-ink">
-                      {formatPrice(game.boughtPrice, currency, hidePrices)}
-                    </span>
+
                   </div>
-                  {onSelectGame && (
-                    <button
-                      type="button"
-                      aria-label={`${t.editGameTitle}: ${game.name}`}
-                      onClick={() => onSelectGame(game)}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
-                    >
-                      <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                  )}
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <StatusPill status={game.backlogStatus} lang={lang} />
+                <div className="mt-3 space-y-2">
+                  <div className="text-xs text-muted">{t.colPrice}<div className="mt-1 text-sm text-ink">{priceCell(game, 'mobile')}</div></div>
+                  <div className="text-xs text-muted">{t.colStatus}<div className="mt-1">{statusCell(game)}</div></div>
+                  <div className="text-xs text-muted">{t.colRating}<div className="mt-1">{ratingCell(game)}</div></div>
                   <PriorityBadge priority={game.playPriority} lang={lang} compact />
-                  <RatingBadge rating={game.myRating} lang={lang} compact />
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                  <span>{game.gameStore}</span>
+                  <div className="w-full">{t.colStore}<div className="mt-1">{storeCell(game)}</div></div>
                   {game.gameplayExperience && (
                     <span className="text-ink">{game.gameplayExperience}</span>
                   )}
@@ -704,6 +732,11 @@ export function LibraryView({
                         {tag}
                       </span>
                     ))}
+                  </div>
+                )}
+                {onSelectGame && (
+                  <div className="mt-3 flex justify-end border-t border-hairline pt-3">
+                    {editAction(game)}
                   </div>
                 )}
               </article>

@@ -529,7 +529,7 @@ try {
     assert.deepEqual(await snapshot(p), before);
     await button(p, 'Return to connected file').click();
     await nav(p, 'Library').click();
-    await button(p.locator('table'), 'Kept recovery entry').waitFor();
+    await button(p.locator('table'), 'Edit Kept recovery entry').waitFor();
     await close(context);
     done('removed browser edit routes and cancelled picker preserve the retained library');
   }
@@ -578,7 +578,7 @@ try {
       true
     );
     await p.locator('#library-sort').selectOption('price-desc');
-    assert.equal(await p.locator('table tbody th button').first().textContent(), "Baldur's Gate 3");
+    assert.equal(await p.locator('table tbody th').first().textContent(), "Baldur's Gate 3");
     await p.getByLabel('Status', { exact: true }).selectOption('Playing');
     assert.equal(await p.locator('table tbody tr').count(), 2);
     await close(context);
@@ -625,7 +625,7 @@ try {
     assert.equal(saved.myRating, 'A — Great');
     assert.deepEqual(saved.category, ['RPG']);
     await nav(p, 'Library').click();
-    await button(p.locator('table'), 'UX synthetic').click();
+    await button(p.locator('table'), 'Edit UX synthetic').click();
     await dialog(p).locator('#game-form-status').selectOption('N/A — Software');
     await button(dialog(p), 'Save Changes').click();
     await waitSaved(p);
@@ -656,7 +656,7 @@ try {
     await openFile(p, precise);
     await waitSaved(p);
     await nav(p, 'Library').click();
-    await button(p.locator('table'), precise.games[0].name).click();
+    await button(p.locator('table'), `Edit ${precise.games[0].name}`).click();
     const form = dialog(p);
     await form.getByRole('button', { name: /Purchase details/ }).click();
     await form.locator('#game-form-name').fill('Renamed precise price');
@@ -672,7 +672,7 @@ try {
       .waitFor();
     await button(p, 'Hide prices').click();
     await nav(p, 'Library').click();
-    await button(p.locator('table'), 'Renamed precise price').click();
+    await button(p.locator('table'), 'Edit Renamed precise price').click();
     const purchase = dialog(p).getByRole('button', { name: /Purchase details/ });
     assert.equal(await purchase.getAttribute('aria-expanded'), 'false');
     assert((await purchase.textContent()).includes('••••••'));

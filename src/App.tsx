@@ -154,6 +154,29 @@ function LiveApp({
   }>({ open: false, mode: 'add', game: null });
 
   const [demoError, setDemoError] = useState(false);
+  const [inlineDraftActive, setInlineDraftActive] = useState(false);
+  const inlineDraftRef = useRef(false);
+  const trackInlineDraft = (active: boolean) => {
+    inlineDraftRef.current = active;
+    setInlineDraftActive(active);
+  };
+  const guardInlineDraft = () => {
+    if (!inlineDraftRef.current) return false;
+    showToast(
+      language === 'id' ? 'Simpan atau batalkan harga terlebih dahulu.' : 'Save or cancel the price first.',
+      'warning'
+    );
+    return true;
+  };
+  useEffect(() => {
+    if (!inlineDraftActive) return;
+    const preventUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', preventUnload);
+    return () => window.removeEventListener('beforeunload', preventUnload);
+  }, [inlineDraftActive]);
   const [fileActionBusy, setFileActionBusy] = useState(false);
   const fileActionRef = useRef(false);
   const [pendingAiActivity, setPendingAiActivity] = useState(0);
@@ -163,7 +186,7 @@ function LiveApp({
     setPendingAiActivity(pendingAiActivityRef.current);
   }, []);
   const runFileAction = async (action: () => Promise<unknown>) => {
-    if (fileActionRef.current) return;
+    if (guardInlineDraft() || fileActionRef.current) return;
     fileActionRef.current = true;
     setFileActionBusy(true);
     try {
@@ -173,9 +196,9 @@ function LiveApp({
       setFileActionBusy(false);
     }
   };
-  const demoBlocked = fileActionBusy || pendingAiActivity > 0 || !canEnterDemo();
+  const demoBlocked = inlineDraftActive || fileActionBusy || pendingAiActivity > 0 || !canEnterDemo();
   const handleTryDemo = () => {
-    if (fileActionRef.current || pendingAiActivityRef.current > 0 || !canEnterDemo()) {
+    if (guardInlineDraft() || fileActionRef.current || pendingAiActivityRef.current > 0 || !canEnterDemo()) {
       showToast(t.demoBlocked, 'warning');
       return;
     }
@@ -337,8 +360,8 @@ function LiveApp({
     </>
   );
 
-  const openAddGameModal = () => setGameModal({ open: true, mode: 'add', game: null });
-  const openEditGameModal = (game: GameEntry) => setGameModal({ open: true, mode: 'edit', game });
+  const openAddGameModal = () => { if (!guardInlineDraft()) setGameModal({ open: true, mode: 'add', game: null }); };
+  const openEditGameModal = (game: GameEntry) => { if (!guardInlineDraft()) setGameModal({ open: true, mode: 'edit', game }); };
   const closeGameModal = () => setGameModal((prev) => ({ ...prev, open: false }));
 
   const renderSettingsPopover = (includeLibrarySettings: boolean) => (
@@ -513,7 +536,7 @@ function LiveApp({
               type="button"
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
-              onClick={() => setOpenMenu((cur) => (cur === 'settings' ? null : 'settings'))}
+              onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
               className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-10 lg:w-10"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
@@ -558,7 +581,7 @@ function LiveApp({
           <BrandLogo />
         </div>
 
-        <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={language} />
+        <Navigation activeTab={activeTab} setActiveTab={tab => { if (!guardInlineDraft()) setActiveTab(tab); }} lang={language} />
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:justify-self-end">
           <div ref={fileMenuRef} className="relative">
@@ -567,7 +590,7 @@ function LiveApp({
               type="button"
               aria-label={`${statusLabel} — ${fileName}`}
               aria-expanded={openMenu === 'file'}
-              onClick={() => setOpenMenu((cur) => (cur === 'file' ? null : 'file'))}
+              onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'file' ? null : 'file')); }}
               className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated text-sm font-medium text-ink transition-colors hover:bg-subtle sm:w-auto sm:gap-2 sm:px-3.5 lg:h-10"
             >
               <span
@@ -658,7 +681,7 @@ function LiveApp({
             type="button"
             aria-label={hidePrices ? t.showPrices : t.hidePrices}
             aria-pressed={hidePrices}
-            onClick={toggleHidePrices}
+            onClick={() => { trackInlineDraft(false); toggleHidePrices(); }}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-10 lg:w-10"
           >
             {hidePrices ? (
@@ -674,7 +697,7 @@ function LiveApp({
               type="button"
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
-              onClick={() => setOpenMenu((cur) => (cur === 'settings' ? null : 'settings'))}
+              onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
               className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-10 lg:w-10"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
@@ -719,7 +742,10 @@ function LiveApp({
             currency={data.settings.currency}
             hidePrices={hidePrices}
             lang={language}
-            onSelectGame={canEdit ? openEditGameModal : undefined}
+            onSelectGame={openEditGameModal}
+            onUpdateGame={updateGame}
+            onPriceDraftChange={trackInlineDraft}
+            editingDisabled={!canEdit || gameModal.open || aiSyncOpen || vocabModalOpen || fileActionBusy}
             onOpenAddGame={canEdit ? openAddGameModal : undefined}
             onOpenAiSync={canEdit ? () => setAiSyncOpen(true) : undefined}
           />
@@ -735,7 +761,7 @@ function LiveApp({
         )}
       </main>
 
-      <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={language} mobile />
+      <Navigation activeTab={activeTab} setActiveTab={tab => { if (!guardInlineDraft()) setActiveTab(tab); }} lang={language} mobile />
 
       {renderToast()}
 
