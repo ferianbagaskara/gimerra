@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { installFileHarness, openFile, waitSaved, diskData, example } from './file-test-helpers.mjs';
+import { waitForPriceHandoff } from './responsive-test-helpers.mjs';
 
 const server = await preview({ base: '/gimerra/', preview: { host: '127.0.0.1', port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -16,7 +17,7 @@ const data = () => ({ ...structuredClone(example), games: [{ ...example.games[0]
 const library = (p, lang = 'en') => button(p.locator('nav:visible'), lang === 'id' ? 'Pustaka' : 'Library').click();
 const control = (p, label, gameName = name) => p.locator('.gimerra-library-select:visible').getByRole('combobox', { name: `${label}: ${gameName}`, exact: true });
 async function page(options = {}) {
-  const { width = 1440, height = 900, os = 'light', preference, lang = 'en', touch = false, initial = data() } = options;
+  const { width = 1440, height = 900, os = 'light', preference, lang = 'en', touch = false, initial = data(), defaultFontSize } = options;
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: os, hasTouch: touch, acceptDownloads: true, reducedMotion: 'reduce' });
   await installFileHarness(context, initial);
   await context.addInitScript(({ preference, lang }) => {
@@ -34,6 +35,11 @@ async function page(options = {}) {
     document.addEventListener('securitypolicyviolation', e => window.__erraCsp.push(e.violatedDirective));
   }, { preference, lang });
   const p = await context.newPage();
+  if (defaultFontSize !== undefined) {
+    // Actual renderer default font setting (not author styling or a mocked MQ).
+    const session = await context.newCDPSession(p);
+    await session.send('Page.setFontSizes', { fontSizes: { standard: defaultFontSize, fixed: defaultFontSize } });
+  }
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('request', r => { if (!r.url().startsWith(new URL(url).origin + '/')) errors.push(`Unexpected outbound request ${r.url()}`); });
@@ -128,6 +134,74 @@ async function assertLabels(p, width, touch = false) {
   await assertBounded(p);
 }
 try {
+  {
+    const { p, context } = await page({ width: 900, defaultFontSize: 12, os: 'dark' });
+    assert.deepEqual(await p.evaluate(() => ({ pixels: matchMedia('(min-width: 1024px)').matches, rem: matchMedia('(min-width: 64rem)').matches })), { pixels: false, rem: true });
+    await openFile(p); await library(p);
+    await p.locator('table:visible').waitFor();
+    assert.equal(await p.locator('.gimerra-game-title:visible').count(), 2);
+    assert.equal(await p.locator('.gimerra-game-title').count(), 2);
+    await assertBounded(p);
+    const before = await diskData(p);
+    await p.setViewportSize({ width: 767, height: 900 }); await p.locator('main article:visible').first().waitFor();
+    assert.equal(await p.locator('.gimerra-game-title:visible').count(), 2);
+    await p.setViewportSize({ width: 768, height: 900 }); await p.locator('table:visible').waitFor();
+    assert.equal(await p.locator('.gimerra-game-title:visible').count(), 2);
+    assert.equal(await p.locator('.gimerra-game-title').count(), 2);
+    assert.deepEqual(await diskData(p), before);
+    await assertBounded(p);
+    await context.close(); done('12px renderer default font: converse pixel/rem mismatch and real 767↔768px breakpoint remain visible');
+  }
+  {
+    const { p, context } = await page({ width: 1100, defaultFontSize: 20 });
+    const query = await p.evaluate(() => ({ pixels: matchMedia('(min-width: 1024px)').matches, rem: matchMedia('(min-width: 64rem)').matches }));
+    assert.deepEqual(query, { pixels: true, rem: false }, 'Chromium must actually use the larger default font in media queries');
+    await openFile(p); await library(p);
+    assert.equal(await p.locator('.gimerra-game-title:visible').count(), 2, 'Library remains visible at 1100px/20px default font');
+    const checkLayout = async desktop => {
+      if (desktop) await p.locator('table:visible').waitFor();
+      else await p.locator('main article:visible').first().waitFor();
+      assert.equal(await p.locator('.gimerra-game-title').count(), 2);
+      assert.equal(await p.locator('.gimerra-game-title:visible').count(), 2);
+      assert.equal(await p.locator('table:visible').count(), desktop ? 1 : 0);
+      assert.equal(await p.locator('main article:visible').count(), desktop ? 0 : 2);
+      const size = await control(p, 'Status', 'Normal game').evaluate(el => el.getBoundingClientRect().height);
+      assert(size >= (desktop ? 32 : 44), 'Native targets follow actual breakpoint');
+      await assertBounded(p);
+    };
+    await checkLayout(false);
+    const before = await diskData(p);
+    const field = () => control(p, 'Status', 'Normal game');
+    await field().focus(); await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
+    await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true);
+    await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Status: Normal game');
+    assert(await field().evaluate(el => el.matches(':focus-visible')));
+    await p.setViewportSize({ width: 1279, height: 900 }); await checkLayout(false);
+    await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Status: Normal game');
+    assert.deepEqual(await diskData(p), before, 'Ordinary focus transfers without writes');
+    const price = p.getByRole('button', { name: 'Price: Normal game', exact: true });
+    const input = p.getByRole('textbox', { name: 'Price: Normal game', exact: true });
+    await price.click(); await input.fill('88,25');
+    await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true);
+    await waitForPriceHandoff(p, true, 'Price: Normal game', '88,25');
+    await p.setViewportSize({ width: 1100, height: 900 }); await checkLayout(false);
+    await waitForPriceHandoff(p, false, 'Price: Normal game', '88,25');
+    assert.deepEqual(await diskData(p), before, 'Breakpoint crossings never commit a price draft');
+    await input.press('Enter'); await waitSaved(p);
+    const afterPrice = await diskData(p);
+    assert.equal(afterPrice.revision, before.revision + 1);
+    assert.equal(afterPrice.games.find(g => g.name === 'Normal game').boughtPrice, 88.25);
+    await field().focus(); await p.evaluate(() => window.__fileTest.holdClose = true);
+    await field().selectOption('Playing'); await p.waitForFunction(() => typeof window.__fileTest.releaseClose === 'function');
+    await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true);
+    assert(await field().isDisabled()); assert.deepEqual(await diskData(p), afterPrice);
+    await p.evaluate(() => window.__fileTest.releaseClose()); await waitSaved(p);
+    await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Status: Normal game');
+    const afterStatus = await diskData(p);
+    assert.equal(afterStatus.revision, afterPrice.revision + 1);
+    assert.equal(afterStatus.games.find(g => g.name === 'Normal game').backlogStatus, 'Playing');
+    await context.close(); done('20px renderer default font: real 64rem breakpoint, ordinary/price focus handoff, pending-save protection and no duplicate writes');
+  }
   // First visit follows OS continuously; explicit choice persists on reload and isolates demo.
   {
     const { p, context } = await page({ os: 'dark' });
@@ -157,6 +231,7 @@ try {
     await assertShell(p, width, theme); await library(p, lang);
     await assertLabels(p, width);
     assert.equal(await p.locator('table:visible').count(), width >= 1024 ? 1 : 0);
+    assert.equal(await p.locator('.gimerra-game-title').count(), 2, 'Mount a single responsive presentation, not duplicate rows and cards');
     const label = lang === 'id' ? 'Toko' : 'Store';
     const normalStore = control(p, label, 'Normal game');
     await normalStore.focus(); await p.keyboard.press('Home');

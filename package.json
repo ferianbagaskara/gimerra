@@ -10,16 +10,20 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs && node scripts/library-inline.mjs && node scripts/erra-adoption.mjs && node scripts/erra-borders.mjs",
+    "test:browser": "node scripts/browser-regression.mjs && node scripts/ai-sync-resume.mjs && node scripts/ux-comfort.mjs && node scripts/file-only.mjs && node scripts/library-inline.mjs && node scripts/erra-adoption.mjs && node scripts/erra-borders.mjs && node scripts/file-portability.mjs",
     "check:slop": "node .agents/skills/ui-unslop/scripts/check-slop.mjs",
     "check:json": "node .agents/skills/gimerra-llm-sync/scripts/validate-gimerra-json.mjs example-gimerra-data.json",
     "test:ux": "node scripts/ux-comfort.mjs",
     "test:file-only": "node scripts/file-only.mjs",
-    "verify:ci": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run check:erra && npm run build && npm run test:browser",
+    "verify:ci": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run check:erra && npm run check:release && npm run build && npm run test:browser",
     "test:library-inline": "node scripts/library-inline.mjs",
     "check:erra": "node scripts/check-erra-tokens.mjs",
     "test:erra": "node scripts/erra-adoption.mjs",
-    "test:erra-borders": "node scripts/erra-borders.mjs"
+    "test:erra-borders": "node scripts/erra-borders.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "test:file-portability": "node scripts/file-portability.mjs",
+    "test:upgrade": "node scripts/upgrade-from-previous.mjs",
+    "benchmark:local": "node scripts/benchmark-local.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.1",

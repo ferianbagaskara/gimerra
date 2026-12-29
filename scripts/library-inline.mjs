@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { installFileHarness, openFile, waitSaved, diskData, example } from './file-test-helpers.mjs';
+import { waitForPriceHandoff } from './responsive-test-helpers.mjs';
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -57,8 +58,13 @@ try {
     await button(p.locator('nav:visible'), 'Overview').click(); assert.equal(await priceInput(p).inputValue(), '-12', 'Navigation preserves invalid draft');
     await button(p, 'Settings').click(); assert.equal(await priceInput(p).inputValue(), '-12');
     await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
-    await priceButton(p).click(); await priceInput(p).fill('88'); await p.setViewportSize({ width: 390, height: 844 });
-    await priceInput(p).waitFor(); assert.equal(await priceInput(p).inputValue(),'88','Responsive handoff preserves draft'); assert.equal(await raw(p), before, 'Resize alone does not save');
+    await priceButton(p).click(); await priceInput(p).fill('88');
+    for (const [width, height, desktop] of [[390, 844, false], [1440, 900, true], [390, 844, false]]) {
+      await p.setViewportSize({ width, height });
+      await waitForPriceHandoff(p, desktop, 'Price: Inline test', '88');
+      assert.equal(await p.locator('.gimerra-game-title').count(), 1, 'Only the new responsive presentation is mounted');
+      assert.equal(await raw(p), before, 'Repeated breakpoint crossings alone do not save');
+    }
     await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
     await priceButton(p).click(); await priceInput(p).fill('99');
     await button(p, 'Hide prices').click(); assert.equal(await raw(p), before, 'Privacy immediately cancels pointer draft before blur'); assert.equal(await priceButton(p).count(), 0); assert.equal(await priceInput(p).count(), 0); assert.equal(await p.locator('main').getByText(/12\.34567|12,35/).count(), 0);

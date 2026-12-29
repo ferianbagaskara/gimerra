@@ -214,7 +214,8 @@
   text-align: right;
 }
 .gimerra-library-price span { min-width: 0; overflow-wrap: anywhere; }
-@media (min-width: 1024px) and (pointer: fine) {
+/* Same 64rem as Tailwind lg and LIBRARY_DESKTOP_MEDIA_QUERY. */
+@media (min-width: 64rem) and (pointer: fine) {
   .gimerra-library-select { min-height: 32px; font-size: var(--erra-typography-meta-size); }
 }
 
@@ -225,7 +226,7 @@
 
 /* Keep the real three-tab dock centered at the narrow desktop shell. Compact
  * only the labelled Add utility until the full frame fits; its name remains. */
-@media (min-width: 1024px) and (max-width: 1199px) {
+@media (min-width: 64rem) and (width < 75rem) {
   .gimerra-add-action { width: var(--erra-control-height-desktop); padding-inline: 0; }
   .gimerra-add-action span { display: none; }
 }

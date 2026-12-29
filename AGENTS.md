@@ -31,7 +31,10 @@ Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared
 - `npm run test:erra` — Production token, theme/bootstrap, responsive, and selected-value readability measurements (included in `test:browser`).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.
-- `npm run test:browser` — Runs Playwright Chromium regression suites (original browser checks, resumable AI Sync, and `scripts/ux-comfort.mjs`).
+- `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders, file portability).
+- `npm run verify:ci` — The single required local and hosted release-quality gate. Includes `npm run check:release`, which verifies stable SemVer and package/lock/changelog consistency without bumping versions.
+- Storage, compatibility or performance changes: follow `docs/RELIABILITY.md` for cross-profile portability, genuine prior-build checks, manual devices and nonblocking benchmarks.
+- PR/release work: follow `docs/RELEASE.md`, record Unreleased changes, and keep named releases/version bumps separate from normal main deployment.
 - `npm run test:library-inline` — Focused Library quick-edit file-byte, invalid-input, recovery, privacy, keyboard, mobile, and demo checks (also in `test:browser`).
 - `npm run test:ux` — Runs focused comfort and isolated-demo checks against the production bundle.
 

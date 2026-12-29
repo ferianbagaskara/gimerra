@@ -1,0 +1,74 @@
+# Gimerra reliability checks
+
+Use [CI.md](CI.md) and [RELEASE.md](RELEASE.md) as the release gate, and [STORAGE_AND_RECOVERY.md](STORAGE_AND_RECOVERY.md) for the data model and recovery contract. These checks use synthetic data, not a user's collection. Physical devices and actual cloud-provider synchronization are separate manual tests.
+
+## Automated coverage
+
+`npm run verify:ci` includes the existing unit, JSON safety, anti-slop, pinned Erra tokens, production build, and all browser suites, plus `check:release` and `test:file-portability`. CI keeps the same pinned workflow, PR verification, trusted-main-only deploy of the verified artifact, and separate owner-managed merge protection.
+
+- **Cross-device handoff (simulated):** `/gimerra/` in independent Chromium contexts has separate IndexedDB/storage. A real Chromium OPFS `FileSystemFileHandle` supplies native reads/writes; only picker responses are scripted. Download verified JSON in one context, copy the exact bytes to a fresh context, reopen on a different-size/dark-mode viewport, then save and download an edited version. Stable IDs, revisions, Unicode, numeric precision, settings and vocabularies remain portable. A pending AI export is browser-profile metadata, not part of the library file; another profile starts a new export and rejects the old response.
+- **Stale file safety:** once newer bytes are present on the stale context's native file, its edit fails closed and keeps newer bytes intact. This also works for different bytes at the same revision. Explicit recovery download contains the proposed candidate. Unsupported-picker mode allows recovery download but no editing or false saved status; a supported explicit save-as uses a separate empty file and preserves original and recovery bytes. Existing injected failures, permission loss, same-browser multi-tab journal conflicts, native inline saves, and AI resume/restart remain covered.
+- **Responsive/UX:** original, comfort, inline, adoption and border suites cover 320/390/768/960/1024/1200/1440px as applicable, light and dark, English/Indonesia, welcome and reconnect gates, keyboard focus, dialogs, no page overflow/clipped labels, single presentation per entry, privacy and price-draft breakpoint handoff. Chromium’s actual `Page.setFontSizes` renderer setting (20px default, not author CSS or mocked media queries) checks 1100px and the real 1279↔1280px breakpoint, ordinary keyboard focus, price draft, pending save and exact one-revision commit. A 12px renderer default exercises the converse pixel/rem mismatch at 900px and the actual 767↔768px boundary. Resize checks synchronize on the requested rendered table/card and the actual focused draft input after media-query/React updates; a viewport command alone does not prove that the responsive remount has finished. The tests never focus the replacement editor for the app and still verify exact unchanged file bytes during the handoff. The legacy migration suite seeds genuine historical formats and verifies raw recovery and sibling isolation.
+- **Limits:** OPFS is an actual browser file-stream implementation, not an OS picker or the user's local/cloud folder. Separate contexts emulate separate device journals; the test copies bytes explicitly, not through Google Drive/OneDrive/iCloud. It demonstrates detection of bytes already visible locally, not a distributed lock or safe concurrent/offline edits. No native OS picker, physical Windows/macOS/Android/iOS devices, actual Safari/Firefox, storage-provider synchronization or screen reader was exercised. Unsupported-picker simulation is not a compatibility claim for every mobile browser.
+
+## Actual prior-build upgrade
+
+For a storage/schema or session change, run the actual old application and upgrade its same browser storage into the current production build. The default CI suite includes seeded migration checks; this additional test is deliberately optional because it needs a real historical artifact.
+
+The 29 December 2026 reliability pass built the verified pre-file-only commit `3a1edff5d101ebf4d20356663ce85d4353f6a0dd` using that commit's lockfile. `test:upgrade` loaded its real editable example, added a synthetic game in the old UI, then served current production assets at the same origin/path. Current UI opened the recovery-only gate; prior raw working-copy bytes were unchanged, downloadable, saved to a separate native file through the current UI, and the edited title and sibling preferences survived. This does not test every historic release or browser cache shape.
+
+From a clone with that known commit (see the Node/npm/Chromium setup in CI.md):
+
+```sh
+git worktree add --detach ../gimerra-pre-file-only 3a1edff5d101ebf4d20356663ce85d4353f6a0dd
+(cd ../gimerra-pre-file-only && npm ci && npm run build)
+npm run build
+GIMERRA_PRE_FILE_ONLY_DIST="$(cd ../gimerra-pre-file-only/dist && pwd)" npm run test:upgrade
+```
+
+Keep the older artifact and current `dist` genuinely distinct. The script checks their HTML hashes, exercises the old UI rather than fabricating old storage, and fails if either step cannot complete. Supply another verified matching pre-file-only artifact if necessary. Never use current `dist` for both.
+
+## Local performance diagnostics
+
+```sh
+npm run build
+npm run benchmark:local
+# Optional: GIMERRA_BENCHMARK_SIZES=100,500,1000 GIMERRA_BENCHMARK_TRIALS=3 npm run benchmark:local
+```
+
+The script prints platform/browser/build asset bytes, individual samples and median/min/max in milliseconds for welcome startup, native file open, full Library render, search-to-one-result, one verified edit and Insights. It asserts data integrity and no page overflow/errors, not elapsed-time thresholds. Use the exact matching toolchain/environment variable defined in CI.md. Do not treat localhost results as download latency or physical/cloud-disk performance.
+
+### Observed before/after (29 December 2026)
+
+Base `29f15eb39458f5373003d7714090ab578ed8b2bf` versus this pass. Linux x64, AMD EPYC 9V45 cloud host (9 logical CPUs available, about 10 GiB reported), Node 22.24.0/npm 10.9.9, official Chromium headless shell 161.0.8219.4, fresh browser context per trial in one browser process, 1440×900 light mode, local Vite preview with synthetic OPFS JSON and scripted picker. Three runs each; shared host load was not controlled. Times include automation and two animation frames after each visible UI operation. These are representative observations, not guaranteed speedups or a maximum supported library size.
+
+| Games / fixture size | Welcome median ms before → after | File open | Full Library (range before → after) | Search | Verified edit | Insights | Mounted DOM elements |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 / 40,554 B | 170 → 134 | 127 → 126 | 298 (280–554) → 255 (163–261) | 101 → 87 | 344 → 329 | 77 → 78 | 12,208 → 5,868 |
+| 500 / 199,201 B | 145 → 150 | 154 → 136 | 1,156 (1,120–1,792) → 709 (590–882) | 256 → 156 | 844 → 837 | 73 → 68 | 60,538 → 28,833 |
+| 1,000 / 397,474 B | 142 → 138 | 148 → 142 | 1,787 (1,703–2,100) → 1,469 (1,432–1,537) | 489 → 322 | 861 → 854 | 68 → 69 | 120,944 → 57,536 |
+
+The measurable defect was duplicate mounted desktop/table and mobile/card trees, each with native select options. The fix mounts exactly one responsive presentation and reduces DOM size by roughly half without changing the UI, data schema, write path or price-draft ownership. In these trials, search and Library rendering improved; open/save/other timings varied and do not justify weakening file verification. At 1,000 entries full render still takes noticeable time. Re-measure on real devices before considering pagination/virtualization or other broader changes; do not claim smooth interaction at the 50,000-entry validation cap.
+
+The resulting `dist/assets` totals: JS 504,213 raw / 139,024 gzip bytes, CSS 51,644 raw / 9,814 gzip bytes, WOFF2 fonts 112,928 raw bytes (sums of matching assets, not all requested at startup). After the breakpoint/focus reliability correction, JS is 1,247 raw bytes above the measured base. A warm `npm run build` took 6.188 seconds wall time (Vite reported 1.78 seconds), with the existing minified JS chunk-size warning. Startup and compressed assets do not justify an unrelated chunking redesign from this run. Build measurements are local diagnostics; CI has no timing-based acceptance threshold.
+
+## Manual Windows, macOS, mobile and cloud-folder checklist
+
+Use a **new synthetic JSON file and distinct backup/recovery names**, never an actual collection during failure or conflict tests. Record date, OS/browser/version, device, optional cloud provider, actual results and known limitations. Keep two backups. Do not select an occupied file for Create New or Save Recovery.
+
+| Environment | What to verify |
+| --- | --- |
+| Windows desktop Chrome/Edge | Native Create/Open dialogs and permission, save edited game/status/rating/store/price after `Saved to file`, close/restart/refresh and reconnect the same file, backup download, keyboard and pointer/scroll behavior. Also resize with a changed browser default font (e.g. 20px), not only author text or browser zoom. |
+| macOS desktop supporting direct file access | Open exact latest transferred bytes, same IDs/values/currency, verified edit/download/close, transfer back. Test native permission revocation/reconnect. If the browser lacks direct file access, verify the fallback instead. |
+| Android and iPhone/iPad (actual browser capabilities) | Welcome, 320–390px responsive cards, light/dark, touch/keyboard, full dropdown labels, dialog/inline price controls. If writable picker exists, verify native linked file and actual bytes; otherwise verify Open/Create/Save Recovery disabled, read-only demo available when safe, and recovery download only when a retained copy exists. No browser-only editing or misleading saved label. |
+| Other engines/private mode | Check supported versus unsupported capability, permission/storage failure handling, keyboard/screen-reader focus and no accidental data mutation. Do not assume a browser supports editing from its name alone. |
+
+Sequential handoff:
+
+1. On the first supported device, create a new file in a test folder, add/modify a game and wait for **Saved to file**. Close/switch or close the app. Download a separate backup if desired; a download alone does not update the linked file.
+2. Transfer the actual latest JSON or wait for the cloud provider to finish syncing both devices. Compare file bytes/hash where possible (`Get-FileHash -Algorithm SHA256` on Windows PowerShell, `shasum -a 256` on macOS). Inspect dataset ID/revision and a known edited value. Reopen that exact latest file on the other supported device; verify every sampled value, precision, currency and category before editing.
+3. Make another edit on the second device, wait for **Saved to file**, close it and transfer/sync back. Only then reopen on the first device. Prefer **Open existing file** for the current file instead of restoring an older recovery copy. After refresh, the reconnect/recovery gate is intentional; it is not another editable browser copy.
+4. In throwaway test files only, leave a stale session open and make a newer change from an independent profile/device. Ensure the newer bytes are visibly present in the stale session's local file before attempting a stale edit. Verify conflict, no false saved status and intact newer file. Download the proposed recovery and save it to a different empty file if needed, then reconnect the current source. Do not use overwrite to resolve the test blindly.
+5. For AI Sync, start an export, close/reopen the dialog and browser on the same unchanged profile/file, and verify the export ID resumes. On a different profile, start a fresh export; do not apply an old device's response. Test with synthetic data only and never send protected price/store details with the minimized prompt.
+
+If two devices write before one sees the other update, their files may diverge. No browser-file app can guarantee synchronization or an external provider's distributed lock; wait for sync and use one writer at a time. Keep conflict/recovery copies separately and never clear browser storage as a first troubleshooting step.

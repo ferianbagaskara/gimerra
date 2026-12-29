@@ -24,3 +24,6 @@ npm run verify:ci
 - [ ] AI Sync exports minimized JSON (omits `boughtPrice`/`gameStore`/`addedAt`/`updatedAt`/`settings`/`vocabularies.stores`), requires `datasetId`/`baseRevision`/`exportId`/`sessionId`, rejects duplicate/dangerous keys and stale sessions, and revalidates blank-only fills at apply time.
 
 - [ ] Read-only preview, same-tab close/exit, refresh isolation, pending saves/AI/picker/volatile/recovery guards, unsupported browser edit blocking, exact raw recovery download/save-as, no editable sample/import bypass, exact clipboard fallback, progressive editor, active filter summary/reset, and EN/ID × light/dark × 320/390/1440 UX regressions in `scripts/ux-comfort.mjs` (`npm run test:ux`; included in `npm run test:browser`).
+
+- [ ] `test:file-portability` verifies native OPFS byte handoff between independent browser contexts, same/newer revision conflicts, unsupported-picker recovery and new-profile AI ticket rejection. `test:erra` checks only one responsive Library presentation mounts.
+- [ ] `check:release` verifies package/lock/changelog metadata. Follow `docs/RELEASE.md` and `docs/RELIABILITY.md`; perform applicable genuine previous-build and manual device checks, distinguish measured limits, and do not use benchmark timings as a CI threshold.

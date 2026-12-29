@@ -47,9 +47,9 @@ builds a deliberately different baseline under `.local`, not another deployment.
 
 | App | `verify:ci` preserves |
 | --- | --- |
-| Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites (original, UX, file-only) |
-| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library) |
-| Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 15 `check:shell` scripts, including migration/upgrade, file safety and inline Library editing |
+| Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites; see its current `verify:ci` script for additions |
+| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption and borders, cross-profile file portability) |
+| Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all `check:shell` scripts, including migration/upgrade, file safety and inline Library editing; see its current `verify:ci` script for additions |
 
 No existing test or safety assertion is removed. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.
@@ -63,12 +63,9 @@ the retained **pre-file-only browser-editing build**, not today's PR base. Filme
 also retains its `FILMERRA_V1_DIST`, `FILMERRA_PRE_STANDARD_DIST`,
 `FILMERRA_PRE_SAFETY_DIST`, `FILMERRA_PRE_FILE_ONLY_DIST` and
 `FILMERRA_PRE_INLINE_DIST` options for the matching
-historical fixtures. Run applicable actual-old-build checks for storage/schema
-releases; never manufacture a passing baseline or remove these scripts.
+historical fixtures. Gimerra uses `GIMERRA_PRE_FILE_ONLY_DIST=/path/to/old/dist npm run test:upgrade` for a genuine production build from before browser-only editing was removed. See [RELIABILITY.md](RELIABILITY.md) for the actual verified baseline, command and limitations. Run applicable actual-old-build checks for storage/schema releases; never manufacture a passing baseline or remove these scripts.
 
-Browser tests use synthetic records and scripted handles. Native OS picker prompts,
-physical devices, other browser engines and external cloud-folder synchronization
-remain manual checks. A local pass does not prove a GitHub-hosted run succeeded.
+Browser tests use synthetic records and scripted pickers. Gimerra also uses native Chromium OPFS file handles and streams, with isolated browser contexts and explicit byte transfer. OS file-picker prompts, physical devices, other browser engines and external cloud-folder synchronization remain manual checks. No local check implies cloud locks or simultaneous cross-device write safety. A local pass does not prove a GitHub-hosted run succeeded.
 
 ## Deployment safety
 
@@ -107,8 +104,6 @@ its own; after expiry rerun **all jobs** to regenerate and reverify the artifact
 6. After merge, confirm the main push's `verify` and `deploy` both pass and open the
    existing Pages URL. Do not change Pages source, environment or secrets here.
 
-Until these settings are applied, CI reports failures but cannot prevent a maintainer
-from pushing/merging directly. This change intentionally does not apply protection,
-merge a PR, or change live Pages settings.
+Repository protection is an owner setting, not a workflow or documentation change. Until applicable protection is verified in the repository, CI reports failures but cannot by itself prevent a maintainer from pushing/merging directly. This reliability pass does not apply protection, merge a PR, or change live Pages settings. See [RELEASE.md](RELEASE.md) for the shared release checklist.
 
 Reference: [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
