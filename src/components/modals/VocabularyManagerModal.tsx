@@ -96,7 +96,7 @@ export function VocabularyManagerModal({
           type="button"
           aria-label={t.cancel}
           onClick={onClose}
-          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+          className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] shrink-0 items-center justify-center rounded-full border border-transparent bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -141,7 +141,7 @@ export function VocabularyManagerModal({
             onChange={(event) => setNewItem(event.target.value)}
             placeholder={t.addPlaceholder}
             aria-label={t.addPlaceholder}
-            className="h-[var(--erra-control-height-touch)] min-w-0 flex-1 rounded-xl border border-control bg-elevated px-3 text-sm text-ink placeholder:text-muted focus:border-coral lg:h-[var(--erra-control-height-desktop)]"
+            className="h-[var(--erra-control-height-touch)] min-w-0 flex-1 rounded-xl border border-control bg-elevated px-3 text-sm text-ink placeholder:text-muted lg:h-[var(--erra-control-height-desktop)]"
           />
           <button
             type="submit"
@@ -187,7 +187,7 @@ export function VocabularyManagerModal({
                             cancelEdit();
                           }
                         }}
-                        className="h-[var(--erra-control-height-touch)] min-w-0 flex-1 rounded-xl border border-hairline bg-surface px-3 text-sm text-ink focus:border-coral lg:h-[var(--erra-control-height-desktop)]"
+                        className="h-[var(--erra-control-height-touch)] min-w-0 flex-1 rounded-xl border border-control bg-surface px-3 text-sm text-ink lg:h-[var(--erra-control-height-desktop)]"
                       />
                       <button
                         type="button"
@@ -201,7 +201,7 @@ export function VocabularyManagerModal({
                         type="button"
                         aria-label={t.cancel}
                         onClick={cancelEdit}
-                        className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-surface text-muted hover:text-ink lg:h-9 lg:w-9"
+                        className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-surface text-muted hover:text-ink lg:h-9 lg:w-9"
                       >
                         <X className="h-4 w-4" strokeWidth={1.75} />
                       </button>

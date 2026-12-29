@@ -115,7 +115,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleReload}
-              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-control bg-elevated px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
             >
               <RefreshCw className="h-4 w-4 text-muted" strokeWidth={1.75} />
               <span>{t.reloadNow}</span>
@@ -124,7 +124,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleDownloadDraft}
-              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-hairline bg-subtle px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[var(--erra-control-height-desktop)]"
+              className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-center gap-2 rounded-full border border-control bg-subtle px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[var(--erra-control-height-desktop)]"
             >
               <Download className="h-4 w-4 text-muted" strokeWidth={1.75} />
               <span>{t.downloadRawData}</span>

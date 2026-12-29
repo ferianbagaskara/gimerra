@@ -110,6 +110,7 @@ function LiveApp({
     openFile,
     saveRecoveryToFile,
     canEdit,
+    canEditNow,
     canResumeLinked,
     createFile,
     resumeRetainedSession,
@@ -164,7 +165,7 @@ function LiveApp({
   const guardInlineDraft = () => {
     if (!inlineDraftRef.current) return false;
     showToast(
-      language === 'id' ? 'Simpan atau batalkan harga terlebih dahulu.' : 'Save or cancel the price first.',
+      language === 'id' ? 'Perbaiki harga atau tekan Escape untuk membatalkan.' : 'Correct the price or press Escape to cancel.',
       'warning'
     );
     return true;
@@ -318,7 +319,7 @@ function LiveApp({
               <button
                 type="button"
                 onClick={() => void runFileAction(reloadLocalWorkingCopy)}
-                className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
               >
                 <RefreshCw className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                 <span>{t.reloadLocalCopy}</span>
@@ -361,8 +362,8 @@ function LiveApp({
     </>
   );
 
-  const openAddGameModal = () => { if (!guardInlineDraft()) setGameModal({ open: true, mode: 'add', game: null }); };
-  const openEditGameModal = (game: GameEntry) => { if (!guardInlineDraft()) setGameModal({ open: true, mode: 'edit', game }); };
+  const openAddGameModal = () => { if (!guardInlineDraft() && canEditNow()) setGameModal({ open: true, mode: 'add', game: null }); };
+  const openEditGameModal = (game: GameEntry) => { if (!guardInlineDraft() && canEditNow()) setGameModal({ open: true, mode: 'edit', game }); };
   const closeGameModal = () => setGameModal((prev) => ({ ...prev, open: false }));
 
   const renderSettingsPopover = (includeLibrarySettings: boolean) => (
@@ -448,7 +449,7 @@ function LiveApp({
                 disabled={!canEdit}
                 value={data.settings.currency}
                 onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
-                className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-hairline bg-surface px-3 text-sm font-medium text-ink focus:border-ink lg:h-[var(--erra-control-height-desktop)]"
+                className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-surface px-3 text-sm font-medium text-ink lg:h-[var(--erra-control-height-desktop)]"
               >
                 {CURRENCY_CODES.map((code) => (
                   <option key={code} value={code}>
@@ -464,9 +465,9 @@ function LiveApp({
                 type="button"
                 onClick={() => {
                   setOpenMenu(null);
-                  if (canEdit) setVocabModalOpen(true);
+                  if (canEditNow()) setVocabModalOpen(true);
                 }}
-                className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-between rounded-xl border border-hairline bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+                className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-between rounded-xl border border-control bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
               >
                 <span className="flex items-center gap-2">
                   <BookMarked className="h-4 w-4 text-muted" strokeWidth={1.75} />
@@ -538,7 +539,7 @@ function LiveApp({
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
-              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -592,7 +593,7 @@ function LiveApp({
               aria-label={`${statusLabel} — ${fileName}`}
               aria-expanded={openMenu === 'file'}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'file' ? null : 'file')); }}
-              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated text-sm font-medium text-ink transition-colors hover:bg-subtle sm:w-auto sm:gap-2 sm:px-3.5 lg:h-[var(--erra-control-height-desktop)]"
+              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 rounded-full border border-control bg-elevated text-sm font-medium text-ink transition-colors hover:bg-subtle sm:w-auto sm:gap-2 sm:px-3.5 lg:h-[var(--erra-control-height-desktop)]"
             >
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${statusDot}`}
@@ -655,7 +656,7 @@ function LiveApp({
                   role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);
-                    if (canEdit) setAiSyncOpen(true);
+                    if (canEditNow()) setAiSyncOpen(true);
                   }}
                   className="flex min-h-[var(--erra-control-height-touch)] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
                 >
@@ -681,9 +682,10 @@ function LiveApp({
           <button
             type="button"
             aria-label={hidePrices ? t.showPrices : t.hidePrices}
+            data-gimerra-cancel-price
             aria-pressed={hidePrices}
             onClick={() => { trackInlineDraft(false); toggleHidePrices(); }}
-            className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+            className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
           >
             {hidePrices ? (
               <EyeOff className="h-4 w-4" strokeWidth={1.75} />
@@ -699,7 +701,7 @@ function LiveApp({
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
-              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
+              className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -730,7 +732,7 @@ function LiveApp({
             hidePrices={hidePrices}
             lang={language}
             onUpdateGame={canEdit ? updateGame : undefined}
-            onOpenAiSync={canEdit ? () => setAiSyncOpen(true) : undefined}
+            onOpenAiSync={canEdit ? () => { if (canEditNow()) setAiSyncOpen(true); } : undefined}
             onSelectGame={canEdit ? openEditGameModal : undefined}
             onOpenLibrary={() => setActiveTab('library')}
             onOpenAddGame={canEdit ? openAddGameModal : undefined}
@@ -749,7 +751,7 @@ function LiveApp({
             onPriceDraftChange={trackInlineDraft}
             editingDisabled={!canEdit || gameModal.open || aiSyncOpen || vocabModalOpen || fileActionBusy}
             onOpenAddGame={canEdit ? openAddGameModal : undefined}
-            onOpenAiSync={canEdit ? () => setAiSyncOpen(true) : undefined}
+            onOpenAiSync={canEdit ? () => { if (canEditNow()) setAiSyncOpen(true); } : undefined}
           />
         )}
 

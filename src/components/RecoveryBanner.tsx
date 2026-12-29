@@ -140,7 +140,7 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={() => void handleCopyRaw()}
-                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   {copiedRaw ? (
                     <Check className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
@@ -159,7 +159,7 @@ export function RecoveryBanner({
                     setConfirmDiscard(false);
                     onDiscardPreserved();
                   }}
-                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                   <span>{confirmDiscard ? t.confirmDiscardDraft : t.discardDraft}</span>
@@ -192,14 +192,14 @@ export function RecoveryBanner({
                 <button
                   type="button"
                   onClick={onConflictKeepMine}
-                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
                 >
                   <span>{t.keepMineOverwrite}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onConflictReloadDisk}
-                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
+                  className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-subtle px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-elevated lg:min-h-[36px]"
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
                   <span>{t.reloadFromDisk}</span>
@@ -236,7 +236,7 @@ export function RecoveryBanner({
               <button
                 type="button"
                 onClick={onDownloadMyCopy}
-                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
+                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
               >
                 {t.downloadBackup}
               </button>
@@ -325,7 +325,7 @@ export function RecoveryBanner({
               <button
                 type="button"
                 onClick={onRetrySave}
-                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-hairline bg-elevated px-3 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
+                className="min-h-[var(--erra-control-height-desktop)] rounded-full border border-control bg-elevated px-3 text-xs font-medium text-ink hover:bg-subtle lg:min-h-[36px]"
               >
                 {t.retrySave}
               </button>

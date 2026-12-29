@@ -150,7 +150,7 @@
 }
 
 /* Focus on the price-input group (the currency prefix is part of the field). */
-.erra-field-group:focus-within {
+.erra-field-group:has(input:focus-visible) {
   outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
   outline-offset: var(--erra-control-focus-offset);
 }
@@ -202,7 +202,7 @@
   color: var(--erra-color-ink);
   background: var(--erra-color-elevated);
 }
-.gimerra-library-select:focus-within {
+.gimerra-library-select:has(> select:focus-visible:not([data-gimerra-pointer-focus])) {
   outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
   outline-offset: var(--erra-control-focus-offset);
 }
@@ -229,3 +229,15 @@
   .gimerra-add-action { width: var(--erra-control-height-desktop); padding-inline: 0; }
   .gimerra-add-action span { display: none; }
 }
+
+/* Older clients must retain an accessible focus ring even without :has support. */
+@supports not selector(:has(> select:focus-visible)) {
+  .gimerra-library-select:focus-within, .erra-field-group:focus-within {
+    outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
+    outline-offset: var(--erra-control-focus-offset);
+  }
+}
+
+/* No extra ring for pointer-only native-select activation. The keyboard listener
+ * clears this marker, including when the same select regains focus after save. */
+select[data-gimerra-pointer-focus]:focus-visible { outline: none; }

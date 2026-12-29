@@ -547,7 +547,7 @@ export function useGimerraStore(themeActive = true) {
       // Never turn a failed/disconnected file session into browser-only editing.
       if (!fileHandleRef.current || editBlockedRef.current || fileOperationRef.current) {
         showToast('Open or reconnect a writable JSON file before editing.', 'warning');
-        return;
+        return false;
       }
       editBlockedRef.current = true;
       recoveryRequiredRef.current = true;
@@ -604,6 +604,7 @@ export function useGimerraStore(themeActive = true) {
           },
         }
       );
+      return true; // Accepted for the existing verified file-save pipeline, not saved yet.
     },
     [queueWorkingCopyWrite, showToast]
   );
@@ -611,10 +612,10 @@ export function useGimerraStore(themeActive = true) {
   const updateCurrentData = useCallback(
     (updater: (current: GimerraDataFile) => GimerraDataFile) => {
       const current = dataRef.current;
-      if (!current) return;
+      if (!current) return false;
       const next = updater(current);
-      if (next === current) return;
-      persistData(next);
+      if (next === current) return false;
+      return persistData(next);
     },
     [persistData]
   );
@@ -1201,7 +1202,7 @@ export function useGimerraStore(themeActive = true) {
   const updateGame = useCallback(
     (id: string, patch: GamePatch) => {
       const today = todayIsoDate();
-      updateCurrentData((current) => ({
+      return updateCurrentData((current) => current.games.some(game => game.id === id) ? ({
         ...current,
         games: current.games.map((game) => {
           if (game.id !== id) return game;
@@ -1213,7 +1214,7 @@ export function useGimerraStore(themeActive = true) {
             updatedAt: today,
           });
         }),
-      }));
+      }) : current);
     },
     [updateCurrentData]
   );
@@ -1352,6 +1353,7 @@ export function useGimerraStore(themeActive = true) {
     saveStatus,
     hasFileHandle,
     fsaSupported: isFileSystemAccessSupported(),
+    canEditNow: () => Boolean(fileHandleRef.current) && !editBlockedRef.current && !fileOperationRef.current && saveStatusRef.current === 'saved',
     canEdit: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current && !workingCopyConflict && !permissionLost,
     canResumeLinked: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current,
     storageBlocked,

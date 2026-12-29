@@ -1,15 +1,13 @@
-import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useId, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronDown, Pencil } from 'lucide-react';
-import { formatNumberForPriceInput } from '../lib/currencyInput';
-import { parseInlinePrice } from '../lib/inlinePrice';
 import { formatPrice } from '../lib/defaults';
 import { getStrings } from '../lib/i18n';
 import type { CurrencyCode, Language } from '../types/game';
 
 export const quickControl =
-  'gimerra-library-input min-h-[var(--erra-control-height-touch)] w-full min-w-0 rounded-lg border border-control bg-elevated px-2 text-base text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8 lg:text-xs';
+  'gimerra-library-input min-h-[var(--erra-control-height-touch)] w-full min-w-0 rounded-xl border border-control bg-elevated px-2 text-base text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8 lg:text-xs';
 export const libraryEditAction =
-  'gimerra-library-action inline-flex min-h-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-control bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8';
+  'gimerra-library-action inline-flex min-h-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-control bg-elevated px-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-8';
 
 /** Native select owns interaction, value and keyboard semantics. The visible label can wrap
  * instead of clipping on constrained columns or unusually long imported store names. */
@@ -45,93 +43,78 @@ export function LibraryEditAction({ name, disabled, onClick }: {
   );
 }
 
-export function InlinePrice({ name, value, currency, lang, disabled, onCommit, onDraftChange }: {
+export type PriceFinish = 'enter' | 'blur' | 'escape' | 'privacy';
+export interface VisiblePriceDraft {
+  text: string;
+  error: 'invalid' | 'blocked' | null;
+}
+
+export function InlinePrice({ name, gameId, value, currency, lang, disabled, draft, desktop, onBegin, onChange, onFinish }: {
   name: string;
+  gameId: string;
   value: number;
   currency: CurrencyCode;
   lang: Language;
   disabled: boolean;
-  onCommit: (value: number, target: HTMLElement) => void;
-  onDraftChange: (editing: boolean) => void;
+  draft: VisiblePriceDraft | null;
+  desktop: boolean;
+  onBegin: () => void;
+  onChange: (text: string) => void;
+  onFinish: (reason: PriceFinish, shell: HTMLElement | null) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const original = useRef(value);
-  const edited = useRef(false);
-  const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
   const t = getStrings(lang);
-
-  const close = () => {
-    setDraft(null);
-    setError(false);
-    onDraftChange(false);
-    requestAnimationFrame(() => trigger.current?.focus());
-  };
-  const submit = (target: HTMLElement) => {
-    if (disabled || draft === null) return;
-    const parsed = parseInlinePrice(draft, original.current, currency, edited.current);
-    if (parsed === null) {
-      setError(true);
-      return;
-    }
-    if (parsed !== value) onCommit(parsed, target.parentElement ?? target);
-    close();
-  };
-
-  if (draft === null) {
-    return (
-      <button
-        ref={trigger}
-        type="button"
-        disabled={disabled}
-        aria-label={`${t.colPrice}: ${name}`}
-        className={`${libraryEditAction} gimerra-library-price tabular-nums-clean`}
-        onClick={() => {
-          original.current = value;
-          edited.current = false;
-          setDraft(formatNumberForPriceInput(value, currency));
-          onDraftChange(true);
-        }}
-      >
-        <span>{formatPrice(value, currency, false)}</span>
-        <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
-      </button>
-    );
-  }
+  const errorText = draft?.error === 'invalid'
+    ? (lang === 'id' ? 'Masukkan harga valid dengan maksimal 2 desimal.' : 'Enter a valid non-negative price with up to 2 decimals.')
+    : (lang === 'id' ? 'Harga belum dapat disimpan. Sambungkan kembali file, atau tekan Escape untuk membatalkan.' : 'Cannot save this price yet. Reconnect the file, or press Escape to cancel.');
+  const hint = lang === 'id' ? 'Enter atau pindah fokus untuk menyimpan. Escape untuk membatalkan.' : 'Enter or move focus to save. Escape cancels.';
 
   return (
-    <form
-      className="w-full min-w-0 max-w-[320px] text-left"
-      onSubmit={event => { event.preventDefault(); submit(event.currentTarget); }}
-      onKeyDown={event => {
-        if (event.key === 'Escape') {
+    <div className="gimerra-price-shell" data-game-id={gameId} data-price-editing={draft ? 'true' : undefined}>
+      {draft === null ? (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={`${t.colPrice}: ${name}`}
+          aria-describedby={`${id}-amount`}
+          className={`${libraryEditAction} gimerra-library-price tabular-nums-clean`}
+          onClick={onBegin}
+        >
+          <span id={`${id}-amount`}>{formatPrice(value, currency, false)}</span>
+        </button>
+      ) : (
+        <form className="w-full min-w-0 max-w-[320px] text-left" onSubmit={event => {
           event.preventDefault();
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <input
-        autoFocus
-        aria-label={`${t.colPrice}: ${name}`}
-        aria-invalid={error}
-        aria-describedby={id}
-        inputMode="decimal"
-        value={draft}
-        disabled={disabled}
-        className={`${quickControl} tabular-nums-clean`}
-        onChange={event => { edited.current = true; setDraft(event.target.value); setError(false); }}
-      />
-      <p id={id} className={`mt-1 text-xs ${error ? 'text-ink' : 'text-muted'}`} role={error ? 'alert' : undefined}>
-        {error
-          ? (lang === 'id' ? 'Masukkan harga valid dengan maksimal 2 desimal.' : 'Enter a valid non-negative price with up to 2 decimals.')
-          : `${currency} · ${t.priceHelp}`}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="submit" disabled={disabled} className={libraryEditAction}>{t.save}</button>
-        <button type="button" className={libraryEditAction} onClick={close}>{t.cancel}</button>
-      </div>
-    </form>
+          onFinish('enter', event.currentTarget.parentElement);
+        }}>
+          <input
+            autoFocus
+            aria-label={`${t.colPrice}: ${name}`}
+            aria-invalid={Boolean(draft.error)}
+            aria-describedby={draft.error ? `${id}-hint ${id}-error` : `${id}-hint`}
+            inputMode="decimal"
+            value={draft.text}
+            disabled={disabled}
+            className={`${quickControl} tabular-nums-clean`}
+            onChange={event => onChange(event.target.value)}
+            onBlur={event => {
+              // Responsive reflow moves this single draft to the other surface, not disk.
+              if (window.matchMedia('(min-width: 1024px)').matches !== desktop) return;
+              const privacy = event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-gimerra-cancel-price]');
+              onFinish(privacy ? 'privacy' : 'blur', event.currentTarget.closest<HTMLElement>('.gimerra-price-shell'));
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                onFinish('escape', event.currentTarget.closest<HTMLElement>('.gimerra-price-shell'));
+              }
+            }}
+          />
+          <span id={`${id}-hint`} className="sr-only">{hint}</span>
+          {draft.error && <p id={`${id}-error`} className="mt-1 text-xs text-ink [overflow-wrap:anywhere]" role="alert">{errorText}</p>}
+        </form>
+      )}
+    </div>
   );
 }

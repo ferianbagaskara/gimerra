@@ -84,13 +84,13 @@
 }
 
 .gimerra-boot-btn-secondary {
-  border: 1px solid #E6E8EC;
+  border: 1px solid #7D8591;
   background: #EEF0F3;
   color: #111111;
 }
 
 .gimerra-boot-btn-ghost {
-  border: 1px solid #E6E8EC;
+  border: 1px solid #7D8591;
   background: transparent;
   color: #6B7280;
   font-size: 13px;
@@ -122,11 +122,15 @@
 }
 
 .dark .gimerra-boot-btn-secondary {
-  border-color: #2A303C;
+  border-color: #828C9C;
   background: #222731;
   color: #F3F4F6;
 }
 
 .dark .gimerra-boot-btn-ghost {
-  border-color: #2A303C;
+  border-color: #828C9C;
 }
+
+/* Standalone recovery must keep focus visible even if the app CSS failed. */
+.gimerra-boot-btn:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+.dark .gimerra-boot-btn:focus-visible { outline-color: #F3F4F6; }

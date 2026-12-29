@@ -48,16 +48,59 @@ try {
   }
   {
     const { context, p } = await makePage(); const before = await raw(p);
-    await priceButton(p).click(); await priceInput(p).fill('-12'); await priceInput(p).press('Enter'); await p.getByRole('alert').filter({ hasText: 'non-negative' }).waitFor(); assert.equal(await raw(p), before);
-    await button(p.locator('nav:visible'), 'Overview').click(); assert.equal(await priceInput(p).inputValue(), '-12', 'Navigation preserves uncommitted input');
+    const rev = (await diskData(p)).revision;
+    await priceButton(p).click();
+    assert.equal(await priceInput(p).locator('..').getByRole('button').count(), 0, 'No explicit inline Save or Cancel');
+    assert.equal(await priceInput(p).locator('..').getByText(/Enter the amount paid|IDR ·/).count(), 0, 'No normal helper');
+    await priceInput(p).fill('-12'); await priceInput(p).press('Enter'); await p.getByRole('alert').filter({ hasText: 'non-negative' }).waitFor(); assert.equal(await raw(p), before);
+    await p.getByRole('heading', {name:'Library',exact:true}).click(); assert.equal(await priceInput(p).inputValue(), '-12', 'Invalid blur keeps correctable text');
+    await button(p.locator('nav:visible'), 'Overview').click(); assert.equal(await priceInput(p).inputValue(), '-12', 'Navigation preserves invalid draft');
     await button(p, 'Settings').click(); assert.equal(await priceInput(p).inputValue(), '-12');
-    await priceInput(p).press('Escape'); assert.equal(await priceInput(p).count(), 0); assert.equal(await raw(p), before);
+    await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
     await priceButton(p).click(); await priceInput(p).fill('88'); await p.setViewportSize({ width: 390, height: 844 });
-    await p.getByRole('status').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(await raw(p), before, 'Resize retains reachable cancellation without a hidden locked draft');
-    await p.waitForFunction(() => document.activeElement?.getAttribute('type') === 'search');
+    await priceInput(p).waitFor(); assert.equal(await priceInput(p).inputValue(),'88','Responsive handoff preserves draft'); assert.equal(await raw(p), before, 'Resize alone does not save');
+    await priceInput(p).press('Escape'); await priceButton(p).waitFor(); assert.equal(await raw(p), before);
     await priceButton(p).click(); await priceInput(p).fill('99');
-    await button(p, 'Hide prices').click(); assert.equal(await raw(p), before, 'Privacy immediately cancels unsaved price without mutation'); assert.equal(await priceButton(p).count(), 0); assert.equal(await priceInput(p).count(), 0); assert.equal(await p.locator('main').getByText(/12\.34567|12,35/).count(), 0);
-    await context.close(); done('Invalid/no-op/cancel/resize price bytes untouched; navigation guards and masked prices');
+    await button(p, 'Hide prices').click(); assert.equal(await raw(p), before, 'Privacy immediately cancels pointer draft before blur'); assert.equal(await priceButton(p).count(), 0); assert.equal(await priceInput(p).count(), 0); assert.equal(await p.locator('main').getByText(/12\.34567|12,35/).count(), 0);
+    await button(p,'Show prices').click(); await priceButton(p).click(); await priceInput(p).fill('80');
+    await button(p,'Hide prices').focus(); await p.keyboard.press('Enter'); assert.equal(await raw(p),before,'Keyboard privacy also cancels'); assert.equal(await priceInput(p).count(),0);
+    await button(p,'Show prices').click(); await priceButton(p).click(); await priceInput(p).fill('250,75');
+    await p.getByRole('heading',{name:'Library',exact:true}).click(); await waitSaved(p);
+    assert.equal((await diskData(p)).games[0].boughtPrice,250.75); assert.equal((await diskData(p)).revision,rev+1,'Blur commits exactly once');
+    assert.equal(await priceInput(p).count(),0); assert(!await priceButton(p).evaluate(el=>el===document.activeElement),'Blur did not steal focus');
+    assert.equal(await priceButton(p).locator('svg').count(),0,'No price pencil icon');
+    await priceButton(p).click(); await priceInput(p).fill('300,50'); await priceInput(p).press('Enter');
+    await p.getByRole('heading',{name:'Library',exact:true}).click(); await waitSaved(p);
+    assert.equal((await diskData(p)).games[0].boughtPrice,300.5); assert.equal((await diskData(p)).revision,rev+2,'Enter and subsequent blur commit exactly once');
+    const saved = await raw(p); await priceButton(p).click(); await p.getByRole('heading',{name:'Library',exact:true}).click();assert.equal(await raw(p),saved,'Untouched blur exact no-op');
+    await context.close(); done('Seamless price: invalid/no-op/escape, responsive draft, mouse+keyboard privacy cancel, click-away and Enter exactly once');
+  }
+  {
+    const {context,p}=await makePage(390,'light'); const before=await raw(p);
+    await priceButton(p).click();await priceInput(p).fill('123,45');
+    // Simulate the native pointer events for an outside swipe while focus stays
+    // in the input. Only a completed click or actual blur may commit.
+    await p.getByRole('heading',{name:'Library',exact:true}).evaluate(el=>{
+      for(const [type,y] of [['pointerdown',20],['pointermove',120],['pointerup',200]]) el.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerId:17,pointerType:'touch',clientX:10,clientY:y,button:0}));
+      for(const [type,y] of [['pointerdown',20],['pointercancel',20]]) el.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerId:18,pointerType:'touch',clientX:10,clientY:y,button:0}));
+    });
+    assert.equal(await raw(p),before);assert.equal(await priceInput(p).inputValue(),'123,45');
+    await priceInput(p).press('Escape');assert.equal(await raw(p),before);
+    await context.close();done('Outside drag/swipe and pointer cancellation without blur do not commit');
+  }
+  {
+    const { context,p } = await makePage();const before=await diskData(p);
+    await p.evaluate(()=>window.__fileTest.holdClose=true);
+    await priceButton(p).click(); await priceInput(p).fill('91,25');
+    // Real pointer to another inline control while locked must finish the draft,
+    // but cannot run a second mutation until verified file completion.
+    const target=await control(p,'Rating').boundingBox(); await p.mouse.click(target.x+target.width/2,target.y+target.height/2);
+    await p.waitForFunction(()=>typeof window.__fileTest.releaseClose==='function');
+    assert(await control(p,'Rating').isDisabled());assert(await priceButton(p).isDisabled());assert.deepEqual(await diskData(p),before);
+    await control(p,'Rating').dispatchEvent('change');
+    await p.evaluate(()=>window.__fileTest.releaseClose());await waitSaved(p);
+    assert.equal((await diskData(p)).games[0].boughtPrice,91.25);assert.equal((await diskData(p)).revision,before.revision+1);assert.equal((await diskData(p)).games[0].myRating,before.games[0].myRating);
+    await context.close();done('Click another inline field autosaves price once and gates next mutation until actual file verification');
   }
   {
     const { context, p } = await makePage(); await p.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Not Started');
@@ -108,6 +151,47 @@ try {
     await control(p, 'Status').selectOption('Playing'); await p.getByRole('dialog', { name: 'Edit Game' }).waitFor();
     assert.equal((await diskData(p)).games[0].backlogStatus, 'N/A — Software'); await context.close(); done('Software remains invariant until full editor confirmation');
   }
+  for (const fault of ['permission','failWrite','failClose','corruptClose']) {
+    const { context,p }=await makePage(); const before=await raw(p);
+    await p.evaluate(fault=>{window.__fileTest[fault]=fault==='permission'?'denied':true;},fault);
+    await priceButton(p).click();await priceInput(p).fill('75,99');await p.getByRole('heading',{name:'Library',exact:true}).click();
+    await p.getByText(fault==='permission'?/Disk write permission required/i:fault==='corruptClose'?/Disk write verification failed/:/Synthetic .* failure/).first().waitFor();
+    assert.equal(await p.getByRole('button',{name:/Saved to file/}).count(),0);assert(await priceButton(p).isDisabled());if(fault!=='corruptClose')assert.equal(await raw(p),before);
+    await p.reload(); await p.getByText('Recovery copy available',{exact:true}).waitFor();
+    const download=p.waitForEvent('download'); await button(p,'Download recovery JSON').first().click();
+    assert.equal(JSON.parse(await readFile(await(await download).path(),'utf8')).games[0].boughtPrice,75.99);
+    await context.close();done(`Inline price blur ${fault}: no false success; recovery retains correct candidate`);
+  }
+  {
+    const {context,p}=await makePage();const external=fixture();external.revision+=7;external.games[0].name='Newer external price edit';const bytes=JSON.stringify(external);
+    await priceButton(p).click();await priceInput(p).fill('98,25');await p.evaluate(raw=>localStorage.setItem('__gimerra_test_file__',raw),bytes);
+    await p.getByRole('heading',{name:'Library',exact:true}).click();await p.getByText(/changed outside|modified outside/i).first().waitFor();
+    assert.equal(await raw(p),bytes);assert(await control(p,'Status').isDisabled());assert.equal(await p.getByRole('button',{name:/Saved to file/}).count(),0);
+    await context.close();done('Price blur after external edit cannot overwrite newer disk bytes');
+  }
+  {
+    const {context,p}=await makePage();
+    await button(p,'Settings').click();await p.locator('#gimerra-currency-select').selectOption('USD');await waitSaved(p);await p.keyboard.press('Escape');
+    const prior=await diskData(p);assert.equal(prior.settings.currency,'USD');assert.equal(prior.games[0].boughtPrice,12.34567,'Currency remains denomination only');
+    await priceButton(p).click();await priceInput(p).fill('1,234.56');await priceInput(p).press('Tab');await waitSaved(p);
+    assert.equal((await diskData(p)).games[0].boughtPrice,1234.56);assert.equal((await diskData(p)).revision,prior.revision+1);assert(!await priceButton(p).evaluate(el=>el===document.activeElement),'Keyboard blur does not steal focus');
+    await priceButton(p).click();await priceInput(p).fill('');await p.getByRole('heading',{name:'Library',exact:true}).click();await waitSaved(p);
+    assert.equal((await diskData(p)).games[0].boughtPrice,0,'Explicit blank remains zero');assert.equal((await diskData(p)).revision,prior.revision+2);
+    const saved=await raw(p);await priceButton(p).click();await priceInput(p).fill('not a price');await p.getByRole('heading',{name:'Library',exact:true}).click();assert.equal(await raw(p),saved);assert.equal(await priceInput(p).inputValue(),'not a price');await priceInput(p).press('Escape');
+    await context.close();done('USD locale Tab commits once without stealing focus; explicit blank zero and malformed text rejects');
+  }
+  {
+    const {context,p}=await makePage();const other=await context.newPage();await other.goto(url);await openFile(other);await button(other.locator('nav:visible'),'Library').click();
+    await p.bringToFront();await priceButton(p).click();await priceInput(p).fill('81,25');
+    // A separate tab completes its own actual save while this tab holds a price draft.
+    await control(other,'Status').selectOption('Playing');await waitSaved(other);
+    const newer=await raw(other);assert.equal(JSON.parse(newer).games[0].backlogStatus,'Playing');assert.equal(JSON.parse(newer).games[0].boughtPrice,12.34567);
+    assert.equal(await priceInput(p).inputValue(),'81,25');await p.getByRole('heading',{name:'Library',exact:true}).click();
+    await p.getByText('Working copy changed in another tab',{exact:true}).waitFor();assert.equal(await raw(p),newer);assert(await priceButton(p).isDisabled());
+    const download=p.waitForEvent('download');await p.getByRole('alert').filter({hasText:'Working copy changed in another tab'}).getByRole('button',{name:'Download recovery JSON',exact:true}).click();
+    assert.equal(JSON.parse(await readFile(await(await download).path(),'utf8')).games[0].boughtPrice,81.25);
+    await context.close();done('Stale tab price blur cannot overwrite newer tab; explicit recovery download retains proposed price');
+  }
   // Exercise the actual file stream API as well as the failure-injection harness.
   {
     const { context, p } = await makePage(1440, 'light', fixture(), false);
@@ -144,9 +228,9 @@ try {
     await control(p, 'Toko').selectOption('Steam'); await waitSaved(p);
     await visible(p).getByRole('button', { name: 'Harga: Inline test', exact: true }).click();
     await visible(p).getByRole('textbox', { name: 'Harga: Inline test', exact: true }).fill('23,50');
-    await visible(p).getByRole('button', { name: 'Simpan', exact: true }).click(); await waitSaved(p);
+    await p.getByRole('heading',{name:'Pustaka',exact:true}).click(); await waitSaved(p);
     assert.equal((await diskData(p)).games[0].boughtPrice, 23.5);
-    await context.close(); done('Indonesian mobile controls and explicit price Save use canonical stored values');
+    await context.close(); done('Indonesian mobile controls and price blur use canonical stored values');
   }
   {
     const { context, p } = await makePage(390, 'light', fixture(), false); const before = await raw(p);
