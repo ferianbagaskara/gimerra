@@ -48,7 +48,7 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | App | `verify:ci` preserves |
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites; see its current `verify:ci` script for additions |
-| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption and borders, cross-profile file portability) |
+| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption, borders and welcome, cross-profile file portability) |
 | Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all `check:shell` scripts, including migration/upgrade, file safety and inline Library editing; see its current `verify:ci` script for additions |
 
 No existing test or safety assertion is removed. Run narrower existing commands

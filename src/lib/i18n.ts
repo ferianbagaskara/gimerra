@@ -92,6 +92,7 @@ export interface I18nStrings {
   discardLocalCopy: string;
   confirmDiscardLocalCopy: string;
   localFirstNote: string;
+  localFileTransferNote: string;
   fsaSupportedNote: string;
   fallbackStorageNote: string;
   invalidFileError: string;
@@ -313,7 +314,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     demoBlocked: "Finish saving or recovering your own library before trying the demo. Resume your session and download a backup if needed.",
     demoStorageError: "The demo could not be started safely in this browser. Your recovery data is unchanged.",
     demoExitError: "The demo could not exit safely. Close this tab to leave it.",
-    demoHint: "Preview the app without opening, creating or changing your own file.",
+    demoHint: "Explore the app without changing your own data.",
     temporaryCopy: "Temporary copy",
     temporaryCopyDetail: "Not saved in browser. Download a backup before closing.",
     browserCopyDetail: "Recovery only, not saved to your file. Reconnect the original file or save recovery to a new file before editing.",
@@ -377,7 +378,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     welcomeTitle: 'Your game library',
     welcomeSubtitle:
-      'Track your game collection, what you want to play and what you enjoy. Your library stays on your device.',
+      'Track your game collection, what you want to play and what you enjoy.',
     openFile: 'Open existing file',
     createNewFile: 'Create new file',
     loadingLibrary: 'Loading your local library...',
@@ -385,8 +386,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     resumeSessionAction: 'Return to connected file',
     discardLocalCopy: 'Discard recovery copy',
     confirmDiscardLocalCopy: 'Confirm discard',
-    localFirstNote: 'No account or automatic device sync. Use the same cloud-synced file and wait for syncing to finish, or transfer the latest JSON to your other device.',
-    fsaSupportedNote: 'Open or create a file to edit. Changes save directly to that file; browser storage is emergency recovery only.',
+    localFirstNote: 'Your data stays in your JSON file. No account or automatic sync.',
+    localFileTransferNote: 'To continue on another device, transfer the latest file or wait for cloud sync to finish. Browser storage is for recovery only.',
+    fsaSupportedNote: 'After refresh, reopen your file to edit.',
     fallbackStorageNote:
       'Editing needs a browser with direct file access, such as desktop Chrome or Edge. You can still try the read-only demo or download recovery JSON.',
     invalidFileError: 'Could not read that JSON file. Check that it matches the Gimerra v1 format.',
@@ -612,7 +614,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     demoBlocked: "Selesaikan penyimpanan atau pemulihan pustaka sebelum mencoba demo. Lanjutkan sesi dan unduh cadangan jika perlu.",
     demoStorageError: "Demo tidak dapat dibuka dengan aman di browser ini. Data pemulihan Anda tidak berubah.",
     demoExitError: "Demo tidak dapat ditutup dengan aman. Tutup tab ini untuk keluar.",
-    demoHint: "Lihat aplikasi tanpa membuka, membuat, atau mengubah file Anda.",
+    demoHint: "Jelajahi aplikasi tanpa mengubah data Anda.",
     temporaryCopy: "Salinan sementara",
     temporaryCopyDetail: "Belum tersimpan di browser. Unduh cadangan sebelum menutup.",
     browserCopyDetail: "Hanya untuk pemulihan, belum tersimpan ke file. Hubungkan file atau simpan pemulihan ke file baru sebelum mengedit.",
@@ -676,7 +678,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     welcomeTitle: 'Pustaka game Anda',
     welcomeSubtitle:
-      'Catat koleksi game, rencana bermain, dan game yang Anda sukai. Pustaka tetap berada di perangkat Anda.',
+      'Catat koleksi game, rencana bermain, dan game yang Anda sukai.',
     openFile: 'Buka file yang ada',
     createNewFile: 'Buat file baru',
     loadingLibrary: 'Memuat pustaka lokal Anda...',
@@ -684,8 +686,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     resumeSessionAction: 'Kembali ke file terhubung',
     discardLocalCopy: 'Buang salinan lokal',
     confirmDiscardLocalCopy: 'Konfirmasi buang',
-    localFirstNote: 'Tanpa akun atau sinkronisasi perangkat otomatis. Gunakan file yang sama dalam folder cloud dan tunggu sinkronisasi selesai, atau pindahkan JSON terbaru.',
-    fsaSupportedNote: 'Buka atau buat file untuk mengedit. Perubahan disimpan langsung ke file; penyimpanan browser hanya untuk pemulihan darurat.',
+    localFirstNote: 'Data Anda tetap berada di file JSON. Tanpa akun atau sinkronisasi otomatis.',
+    localFileTransferNote: 'Untuk melanjutkan di perangkat lain, pindahkan file terbaru atau tunggu sinkronisasi cloud selesai. Penyimpanan browser hanya untuk pemulihan.',
+    fsaSupportedNote: 'Setelah memuat ulang, buka kembali file Anda untuk mengedit.',
     fallbackStorageNote:
       'Untuk mengedit, gunakan browser dengan akses file langsung seperti Chrome atau Edge desktop. Demo hanya-baca dan unduh pemulihan tetap tersedia.',
     invalidFileError: 'Gagal membaca file JSON. Pastikan formatnya sesuai Gimerra v1.',
