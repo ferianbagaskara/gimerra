@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  BarChart3,
   BookMarked,
   ChevronDown,
   Download,
   Eye,
   EyeOff,
   FolderOutput,
-  LayoutGrid,
-  Library,
   Moon,
   Plus,
   RefreshCw,
@@ -18,6 +15,10 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { DemoPreview } from './components/DemoPreview';
+import { Navigation } from './components/Navigation';
+import { readDemoPreferences, isDemoActive, setDemoActive, type DemoPreferences } from './lib/demo';
+import { getFilePresentation } from './lib/filePresentation';
 import { BrandLogo } from './components/BrandLogo';
 import { AiSyncModal } from './components/modals/AiSyncModal';
 import { GameFormModal } from './components/modals/GameFormModal';
@@ -31,7 +32,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { useGimerraStore } from './hooks/useGimerraStore';
 import { CURRENCY_META } from './lib/defaults';
 import { getStrings } from './lib/i18n';
-import type { CurrencyCode, GameEntry, NavTab, SaveStatus } from './types/game';
+import type { CurrencyCode, GameEntry, SaveStatus } from './types/game';
 
 const CURRENCY_CODES: CurrencyCode[] = ['IDR', 'USD', 'JPY', 'EUR', 'GBP'];
 
@@ -46,6 +47,38 @@ const STATUS_DOT_CLASS: Record<SaveStatus, string> = {
 };
 
 export function App() {
+  const [demo, setDemo] = useState<DemoPreferences | null>(() =>
+    isDemoActive() ? readDemoPreferences() : null
+  );
+  // Preserve the original live hook and unload protection in this tab.
+  // On a fresh demo reload, no live hook (or working copy hydration) exists.
+  const [liveMounted, setLiveMounted] = useState(() => !isDemoActive());
+  const startDemo = (preferences: DemoPreferences) => {
+    if (!setDemoActive(true)) return false;
+    setDemo(preferences);
+    return true;
+  };
+  const exitDemo = () => {
+    if (!setDemoActive(false)) return false;
+    setLiveMounted(true);
+    setDemo(null);
+    return true;
+  };
+  return (
+    <>
+      {liveMounted && <LiveApp previewActive={demo !== null} onStartDemo={startDemo} />}
+      {demo && <DemoPreview preferences={demo} onExit={exitDemo} />}
+    </>
+  );
+}
+
+function LiveApp({
+  previewActive,
+  onStartDemo,
+}: {
+  previewActive: boolean;
+  onStartDemo: (preferences: DemoPreferences) => boolean;
+}) {
   const {
     isLoading,
     data,
@@ -56,6 +89,8 @@ export function App() {
     fsaSupported,
     storageBlocked,
     storageError,
+    currentDraftDurable,
+    canEnterDemo,
     recoveryDocument,
     migrationNotice,
     interruptedSaveRecovered,
@@ -117,19 +152,47 @@ export function App() {
     game: GameEntry | null;
   }>({ open: false, mode: 'add', game: null });
 
+  const [demoError, setDemoError] = useState(false);
+  const [fileActionBusy, setFileActionBusy] = useState(false);
+  const fileActionRef = useRef(false);
+  const [pendingAiActivity, setPendingAiActivity] = useState(0);
+  const pendingAiActivityRef = useRef(0);
+  const trackAiActivity = useCallback((delta: 1 | -1) => {
+    pendingAiActivityRef.current += delta;
+    setPendingAiActivity(pendingAiActivityRef.current);
+  }, []);
+  const runFileAction = async (action: () => Promise<unknown>) => {
+    if (fileActionRef.current) return;
+    fileActionRef.current = true;
+    setFileActionBusy(true);
+    try {
+      await action();
+    } finally {
+      fileActionRef.current = false;
+      setFileActionBusy(false);
+    }
+  };
+  const demoBlocked = fileActionBusy || pendingAiActivity > 0 || !canEnterDemo();
+  const handleTryDemo = () => {
+    if (fileActionRef.current || pendingAiActivityRef.current > 0 || !canEnterDemo()) {
+      showToast(t.demoBlocked, 'warning');
+      return;
+    }
+    setOpenMenu(null);
+    setDemoError(!onStartDemo({ theme, language, hidePrices }));
+  };
+  const wasPreviewRef = useRef(false);
+  useEffect(() => {
+    if (wasPreviewRef.current && !previewActive) {
+      document.getElementById('try-demo')?.focus();
+    }
+    wasPreviewRef.current = previewActive;
+  }, [previewActive]);
+
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
   const settingsMenuRef = useRef<HTMLDivElement | null>(null);
   const fileButtonRef = useRef<HTMLButtonElement | null>(null);
   const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  const tabs: { id: NavTab; label: string; icon: typeof LayoutGrid }[] = useMemo(
-    () => [
-      { id: 'overview', label: t.overview, icon: LayoutGrid },
-      { id: 'library', label: t.library, icon: Library },
-      { id: 'insights', label: t.insights, icon: BarChart3 },
-    ],
-    [t.overview, t.library, t.insights]
-  );
 
   useEffect(() => {
     if (!openMenu) return;
@@ -168,40 +231,17 @@ export function App() {
     };
   }, [openMenu]);
 
-  const statusLabel =
-    saveStatus === 'saving'
-      ? t.saving
-      : saveStatus === 'unsaved'
-        ? t.unsavedChanges
-        : saveStatus === 'conflict'
-          ? t.fileConflict
-          : saveStatus === 'local-draft'
-            ? t.localDraft
-            : t.savedToDisk;
-
-  const statusCompactLabel =
-    saveStatus === 'saving'
-      ? t.saving
-      : saveStatus === 'unsaved'
-        ? t.unsaved
-        : saveStatus === 'conflict'
-          ? t.conflict
-          : saveStatus === 'local-draft'
-            ? t.localDraft
-            : t.savedToDisk;
-
-  const statusDetailLabel =
-    saveStatus === 'conflict'
-      ? workingCopyConflict
-        ? t.idbConflictTitle
-        : t.conflictTitle
-      : saveStatus === 'unsaved'
-        ? permissionLost
-          ? t.permissionLostTitle
-          : t.diskUnsavedBanner
-        : hasFileHandle
-          ? t.autoSavingDisk
-          : t.localDraftMode;
+  const presentation = getFilePresentation({
+    saveStatus,
+    hasFileHandle,
+    draftPersisted: currentDraftDurable,
+    permissionLost,
+    workingCopyConflict,
+  });
+  const statusLabel = t[presentation.label];
+  const statusCompactLabel = t[presentation.compactLabel];
+  const statusDetailLabel = t[presentation.detail];
+  const statusDot = STATUS_DOT_CLASS[presentation.status];
 
   const handleRequestCloseFile = () => {
     setOpenMenu(null);
@@ -209,8 +249,13 @@ export function App() {
       setSafeCloseOpen(true);
       return;
     }
-    void flushPendingSave().then(() => {
-      void closeFile().then(() => showToast(t.sessionRetainedToast));
+    void runFileAction(async () => {
+      await flushPendingSave();
+      await closeFile();
+      showToast(
+        currentDraftDurable ? t.sessionRetainedToast : t.temporaryResumeToast,
+        currentDraftDurable ? 'info' : 'warning'
+      );
     });
   };
 
@@ -247,7 +292,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => void reloadLocalWorkingCopy()}
+                onClick={() => void runFileAction(reloadLocalWorkingCopy)}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]"
               >
                 <RefreshCw className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
@@ -270,17 +315,17 @@ export function App() {
         hasFileHandle={hasFileHandle}
         storageError={workingCopyConflict ? null : storageError}
         onDownloadPreserved={downloadPreservedRecovery}
-        onDiscardPreserved={discardPreservedRecovery}
+        onDiscardPreserved={() => void runFileAction(discardPreservedRecovery)}
         onConflictKeepMine={() =>
-          void resolveConflictKeepMine().then((ok) => {
-            if (ok) showToast(t.savedToDiskToast);
+          void runFileAction(async () => {
+            if (await resolveConflictKeepMine()) showToast(t.savedToDiskToast);
           })
         }
-        onConflictReloadDisk={() => void resolveConflictReloadDisk()}
+        onConflictReloadDisk={() => void runFileAction(resolveConflictReloadDisk)}
         onDownloadMyCopy={handleDownloadBackupWithToast}
         onRetrySave={() =>
-          void retrySave().then((ok) => {
-            if (ok) showToast(t.savedToDiskToast);
+          void runFileAction(async () => {
+            if (await retrySave()) showToast(t.savedToDiskToast);
           })
         }
         onDismissMigration={dismissMigrationNotice}
@@ -434,6 +479,8 @@ export function App() {
       </div>
     );
 
+  if (previewActive) return null;
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-canvas text-ink">
@@ -480,16 +527,21 @@ export function App() {
             fsaSupported={fsaSupported}
             error={null}
             retainedWorkingCopy={retainedWorkingCopy}
-            onOpenFile={() => void openFile()}
-            onCreateFile={() => void createFile()}
-            onImportFile={() => void importFile()}
-            onLoadExample={() => void loadExample()}
+            retainedCopyDurable={currentDraftDurable}
+            busy={fileActionBusy}
+            demoBlocked={demoBlocked}
+            demoError={demoError}
+            onTryDemo={handleTryDemo}
+            onOpenFile={() => void runFileAction(openFile)}
+            onCreateFile={() => void runFileAction(createFile)}
+            onImportFile={() => void runFileAction(importFile)}
+            onLoadExample={() => void runFileAction(loadExample)}
             onResumeRetained={resumeRetainedSession}
             onDownloadRetainedBackup={() => {
               downloadRetainedBackup();
               showToast(t.backupDownloadedToast);
             }}
-            onDiscardRetained={() => void discardRetainedSession()}
+            onDiscardRetained={() => void runFileAction(discardRetainedSession)}
           />
         </main>
         {renderToast()}
@@ -504,27 +556,7 @@ export function App() {
           <BrandLogo />
         </div>
 
-        <nav
-          aria-label={t.primaryNav}
-          className="hidden h-[50px] items-center gap-1 rounded-full border border-hairline bg-elevated p-[4px] lg:flex lg:justify-self-center"
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(tab.id)}
-                className={`h-10 whitespace-nowrap rounded-full px-5 text-sm font-medium transition-colors ${
-                  active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
+        <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={language} />
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:justify-self-end">
           <div ref={fileMenuRef} className="relative">
@@ -537,7 +569,7 @@ export function App() {
               className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated text-sm font-medium text-ink transition-colors hover:bg-subtle sm:w-auto sm:gap-2 sm:px-3.5 lg:h-10"
             >
               <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${STATUS_DOT_CLASS[saveStatus]}`}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${statusDot}`}
                 aria-hidden="true"
               />
               <span className="hidden whitespace-nowrap sm:inline">{statusCompactLabel}</span>
@@ -551,12 +583,12 @@ export function App() {
               >
                 <div className="px-3 py-2">
                   <div className="truncate text-sm font-semibold text-ink">{fileName}</div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                  <div className="mt-0.5 flex items-start gap-1.5 text-xs text-muted">
                     <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASS[saveStatus]}`}
+                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${statusDot}`}
                       aria-hidden="true"
                     />
-                    <span className="truncate">{statusDetailLabel}</span>
+                    <span className="min-w-0 break-words">{statusDetailLabel}</span>
                   </div>
                 </div>
 
@@ -568,8 +600,8 @@ export function App() {
                     role="menuitem"
                     onClick={() => {
                       setOpenMenu(null);
-                      void retrySave().then((ok) => {
-                        if (ok) showToast(t.savedToDiskToast);
+                      void runFileAction(async () => {
+                        if (await retrySave()) showToast(t.savedToDiskToast);
                       });
                     }}
                     className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
@@ -673,6 +705,7 @@ export function App() {
             onOpenAiSync={() => setAiSyncOpen(true)}
             onSelectGame={openEditGameModal}
             onOpenLibrary={() => setActiveTab('library')}
+            onOpenAddGame={openAddGameModal}
           />
         )}
 
@@ -699,29 +732,7 @@ export function App() {
         )}
       </main>
 
-      <nav
-        aria-label={t.primaryNav}
-        className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-hairline bg-elevated p-1.5 lg:hidden"
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex min-h-[48px] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-full px-4 py-1.5 text-[11px] font-medium leading-tight transition-colors ${
-                active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="whitespace-nowrap">{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={language} mobile />
 
       {renderToast()}
 
@@ -741,6 +752,7 @@ export function App() {
         initialGame={gameModal.game}
         vocabularies={data.vocabularies}
         currency={data.settings.currency}
+        hidePrices={hidePrices}
         lang={language}
         onClose={closeGameModal}
         onCreate={addGame}
@@ -753,6 +765,7 @@ export function App() {
         data={data}
         lang={language}
         onClose={() => setAiSyncOpen(false)}
+        onPendingActivityChange={trackAiActivity}
         onApplyData={async (source, pending, report, experiences, categories) => {
           await applyAiSync(source, pending, report, experiences, categories);
           showToast(t.aiSyncAppliedToast);
@@ -764,25 +777,31 @@ export function App() {
         lang={language}
         saveStatus={saveStatus}
         hasFileHandle={hasFileHandle}
+        currentDraftDurable={currentDraftDurable}
         onCancel={() => setSafeCloseOpen(false)}
         onDownloadBackup={handleDownloadBackupWithToast}
         onRetrySave={() => {
-          void retrySave().then((ok) => {
-            if (ok) {
+          void runFileAction(async () => {
+            if (await retrySave()) {
               setSafeCloseOpen(false);
-              void closeFile();
+              await closeFile();
               showToast(t.savedToDiskToast);
             }
           });
         }}
         onKeepCopyAndSwitch={() => {
           setSafeCloseOpen(false);
-          void closeFile({ discardWorkingCopy: false });
-          showToast(t.sessionRetainedToast);
+          void runFileAction(async () => {
+            await closeFile({ discardWorkingCopy: false });
+            showToast(
+              currentDraftDurable ? t.sessionRetainedToast : t.temporaryResumeToast,
+              currentDraftDurable ? 'info' : 'warning'
+            );
+          });
         }}
         onDiscardAndClose={() => {
           setSafeCloseOpen(false);
-          void closeFile({ discardWorkingCopy: true });
+          void runFileAction(() => closeFile({ discardWorkingCopy: true }));
         }}
       />
     </div>

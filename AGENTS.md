@@ -13,6 +13,8 @@
 4. **Hardened Storage & Direct-File Saving:** Working copies live in `gimerra-working-copy` IndexedDB with strict transactional CAS versioning (`writeWorkingCopyAtomic`, `updateWorkingCopyMetaAtomic`, `clearWorkingCopyAtomic` — never blind `null` overwrites), verbatim `rawText` preserved in `previous`, ephemeral Close/Switch gate (zero IDB writes on keep-copy/Resume), open timeout + `onversionchange` safety, and verified-backup migration from `localStorage` (`gimerra:draft*` and legacy `gimme:draft*`). Never auto-delete originals or clear sibling-app storage. Direct-file writes check `Blob.size` before reading, decode UTF-8 strictly, use `createWritable({ keepExistingData: false })`, fail closed on baseline reread errors, check exact raw bytes (or empty target for Create New) before/during staged write, and verify disk bytes after `close()`. Each edit is persisted durably in IDB before scheduling disk writes, and delayed disk completions never overwrite newer revisions.
 5. **Anti-Slop Enforcement:** Follow `DESIGN.md` and run `npm run check:slop` before finishing any UI change.
 6. **Strict Production CSP:** Zero inline `<script>` tags and zero inline `style` attributes. Use `public/boot-guard.js`, `public/boot-fallback.css`, native `<meter>`, SVG `<rect>`, and CSS dialog scroll lock (`body:has([data-gimerra-dialog="true"])`).
+7. **Read-only Demo & Comfort:** Preview uses independent sample state and the same read-only views, never opens or mutates real working copies or pending AI exports. Preserve the live unload guard in a same-tab preview; no live hook on a refreshed demo. Reject entry until file/AI/storage operations and unresolved recovery settle. Explicitly distinguish editable example replacement. Optional disclosure keeps user values and active filter summary; exact current verified durability decides truthful file labels.
+
 
 ## Verification Scripts
 - `npm run typecheck` — Checks `tsconfig.app.json` and `tsconfig.node.json` directly (never references-only root config).
@@ -21,7 +23,8 @@
 - `npm run check:json` — Validates `example-gimerra-data.json` (including duplicate keys & IDs).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.
-- `npm run test:browser` — Runs Playwright Chromium regression suite (`scripts/browser-regression.mjs`).
+- `npm run test:browser` — Runs Playwright Chromium regression suites (original browser checks, resumable AI Sync, and `scripts/ux-comfort.mjs`).
+- `npm run test:ux` — Runs focused comfort and isolated-demo checks against the production bundle.
 
 ## Antigravity Skills Map (`.agents/skills/`)
 - `gimerra-orchestrator` — Multi-file feature planning, phase gating, and parallel subagent file-ownership locks.

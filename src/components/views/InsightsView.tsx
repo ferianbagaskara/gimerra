@@ -302,6 +302,7 @@ export function InsightsView({ games, currency, hidePrices, lang }: InsightsView
               <p className="mt-1 text-xs text-muted tabular-nums-clean">
                 {formatPct(metrics.freeCount, metrics.totalCount)} {t.ofLibrary}
               </p>
+              <p className="mt-1 text-xs text-muted">{t.zeroPriceHelp}</p>
             </div>
           </div>
 

@@ -91,18 +91,36 @@ export function AccessibleDialog({
   useEffect(() => {
     if (!open) return;
 
-    const handleDocumentKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const topPanel = () => {
       const openDialogs = document.querySelectorAll('[data-gimerra-dialog="true"]');
-      if (openDialogs.length === 0) return;
-      if (openDialogs[openDialogs.length - 1] !== panelRef.current) return;
+      const panel = panelRef.current;
+      return panel && openDialogs[openDialogs.length - 1] === panel ? panel : null;
+    };
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const panel = topPanel();
+      if (!panel) return;
+      if (event.key === 'Tab' && !panel.contains(document.activeElement)) {
+        event.preventDefault();
+        const items = getFocusableElements(panel);
+        (event.shiftKey ? items.at(-1) : items[0])?.focus();
+        if (!items.length) panel.focus();
+      }
+      if (event.key !== 'Escape') return;
       event.stopPropagation();
       onCloseRef.current();
     };
+    const handleFocusIn = (event: FocusEvent) => {
+      const panel = topPanel();
+      if (!panel || panel.contains(event.target as Node)) return;
+      (getFocusableElements(panel)[0] ?? panel).focus();
+    };
 
     document.addEventListener('keydown', handleDocumentKeyDown);
+    document.addEventListener('focusin', handleFocusIn);
     return () => {
       document.removeEventListener('keydown', handleDocumentKeyDown);
+      document.removeEventListener('focusin', handleFocusIn);
     };
   }, [open]);
 

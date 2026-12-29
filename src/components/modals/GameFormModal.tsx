@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -17,7 +16,7 @@ import {
   getCurrencySeparators,
   parsePriceInput,
 } from '../../lib/currencyInput';
-import { CURRENCY_META } from '../../lib/defaults';
+import { CURRENCY_META, formatPrice } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
   getMyRatingLabel,
@@ -41,6 +40,7 @@ export interface GameFormModalProps {
   initialGame: GameEntry | null;
   vocabularies: GimerraVocabularies;
   currency: CurrencyCode;
+  hidePrices?: boolean;
   lang: Language;
   onClose: () => void;
   onCreate: (input: NewGameInput) => void;
@@ -98,6 +98,7 @@ export function GameFormModal({
   initialGame,
   vocabularies,
   currency,
+  hidePrices = false,
   lang,
   onClose,
   onCreate,
@@ -108,20 +109,30 @@ export function GameFormModal({
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const priceInputRef = useRef<HTMLInputElement | null>(null);
   const pendingCaretRef = useRef<number | null>(null);
+  const priceTouchedRef = useRef(false);
 
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [backlogStatus, setBacklogStatus] = useState<BacklogStatus>('Not Started');
   const [myRating, setMyRating] = useState<MyRating>('N/A — Not Started');
-  const [boughtPriceText, setBoughtPriceText] = useState('0');
+  const [boughtPriceText, setBoughtPriceText] = useState('');
+  const [purchaseExpanded, setPurchaseExpanded] = useState(false);
   const [gameStore, setGameStore] = useState('N/A');
   const [playPriority, setPlayPriority] = useState<PlayPriority>('');
   const [gameplayExperience, setGameplayExperience] = useState('');
   const [category, setCategory] = useState<string[]>([]);
   const [aiExpanded, setAiExpanded] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Before choosing Software, remember in-form game fields in case the user
+  // changes their mind. A saved Software entry is still normalized as before.
+  const gameFieldsBeforeSoftware = useRef<{
+    rating: MyRating;
+    priority: PlayPriority;
+    experience: string;
+    category: string[];
+  } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
 
     if (mode === 'edit' && initialGame) {
@@ -132,10 +143,13 @@ export function GameFormModal({
       );
       setBoughtPriceText(formatNumberForPriceInput(initialGame.boughtPrice, currency));
       setGameStore(initialGame.gameStore || 'N/A');
+      setPurchaseExpanded(
+        !hidePrices &&
+          (initialGame.boughtPrice > 0 ||
+            (!!initialGame.gameStore && initialGame.gameStore !== 'N/A'))
+      );
       setPlayPriority(
-        initialGame.backlogStatus === 'N/A — Software'
-          ? 'N/A — Software'
-          : initialGame.playPriority
+        initialGame.backlogStatus === 'N/A — Software' ? 'N/A — Software' : initialGame.playPriority
       );
       setGameplayExperience(
         initialGame.backlogStatus === 'N/A — Software' ? '' : initialGame.gameplayExperience
@@ -152,6 +166,7 @@ export function GameFormModal({
       setBacklogStatus('Not Started');
       setMyRating('N/A — Not Started');
       setBoughtPriceText('');
+      setPurchaseExpanded(false);
       setGameStore('N/A');
       setPlayPriority('');
       setGameplayExperience('');
@@ -162,7 +177,9 @@ export function GameFormModal({
     setNameError(null);
     setConfirmingDelete(false);
     pendingCaretRef.current = null;
-  }, [open, mode, initialGame, currency]);
+    gameFieldsBeforeSoftware.current = null;
+    priceTouchedRef.current = false;
+  }, [open, mode, initialGame, currency, hidePrices]);
 
   useLayoutEffect(() => {
     if (pendingCaretRef.current === null) return;
@@ -206,6 +223,7 @@ export function GameFormModal({
   const priceDecimal = getCurrencySeparators(currency).decimal;
 
   const handlePriceChange = (event: ChangeEvent<HTMLInputElement>) => {
+    priceTouchedRef.current = true;
     const raw = event.target.value;
     const rawCaret = event.target.selectionStart ?? raw.length;
     const formatted = formatPriceInput(raw, currency);
@@ -214,6 +232,7 @@ export function GameFormModal({
   };
 
   const handlePricePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    priceTouchedRef.current = true;
     event.preventDefault();
     const pasted = event.clipboardData.getData('text');
     const input = event.currentTarget;
@@ -240,10 +259,28 @@ export function GameFormModal({
     setBacklogStatus(nextStatus);
 
     if (nextStatus === 'N/A — Software') {
+      if (backlogStatus !== 'N/A — Software') {
+        gameFieldsBeforeSoftware.current = {
+          rating: myRating,
+          priority: playPriority,
+          experience: gameplayExperience,
+          category: [...category],
+        };
+      }
       setMyRating('N/A — Software');
       setPlayPriority('N/A — Software');
       setGameplayExperience('');
       setCategory([]);
+      return;
+    }
+
+    if (backlogStatus === 'N/A — Software' && gameFieldsBeforeSoftware.current) {
+      const previous = gameFieldsBeforeSoftware.current;
+      setMyRating(previous.rating);
+      setPlayPriority(previous.priority);
+      setGameplayExperience(previous.experience);
+      setCategory(previous.category);
+      gameFieldsBeforeSoftware.current = null;
       return;
     }
 
@@ -276,7 +313,10 @@ export function GameFormModal({
           name: trimmedName,
           backlogStatus: 'N/A — Software',
           myRating: 'N/A — Software',
-          boughtPrice: parsePriceInput(boughtPriceText, currency),
+          boughtPrice:
+            mode === 'edit' && initialGame && !priceTouchedRef.current
+              ? initialGame.boughtPrice
+              : parsePriceInput(boughtPriceText, currency),
           gameStore: gameStore || 'N/A',
           playPriority: 'N/A — Software',
           gameplayExperience: '',
@@ -286,7 +326,10 @@ export function GameFormModal({
           name: trimmedName,
           backlogStatus,
           myRating: myRating === 'N/A — Software' ? 'N/A — Not Started' : myRating,
-          boughtPrice: parsePriceInput(boughtPriceText, currency),
+          boughtPrice:
+            mode === 'edit' && initialGame && !priceTouchedRef.current
+              ? initialGame.boughtPrice
+              : parsePriceInput(boughtPriceText, currency),
           gameStore: gameStore || 'N/A',
           playPriority: playPriority === 'N/A — Software' ? '' : playPriority,
           gameplayExperience,
@@ -313,7 +356,7 @@ export function GameFormModal({
 
   const labelClassName = 'mb-1.5 block text-xs font-semibold text-ink';
   const inputClassName =
-    'h-11 w-full rounded-xl border border-hairline bg-elevated px-3 text-sm text-ink placeholder:text-muted focus:border-coral disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-10';
+    'h-11 w-full rounded-xl border border-hairline bg-elevated px-3 text-base text-ink placeholder:text-muted sm:text-sm focus:border-coral disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted lg:h-10';
 
   return (
     <AccessibleDialog
@@ -323,7 +366,7 @@ export function GameFormModal({
       maxWidthClass="max-w-[560px]"
       initialFocusRef={nameInputRef}
       overlayClassName="flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      panelClassName="flex max-h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-hairline bg-surface sm:rounded-3xl"
+      panelClassName="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl border border-hairline bg-surface sm:rounded-3xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-hairline px-4 py-4 sm:p-5">
@@ -340,142 +383,191 @@ export function GameFormModal({
         </button>
       </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto p-5">
-            {/* Game Name (only required field) */}
-            <div>
-              <label htmlFor="game-form-name" className={labelClassName}>
-                {t.gameName} <span className="text-coral">*</span>
-              </label>
-              <input
-                ref={nameInputRef}
-                id="game-form-name"
-                type="text"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  if (nameError && event.target.value.trim()) {
-                    setNameError(null);
-                  }
-                }}
-                placeholder={t.gameNamePlaceholder}
-                className={`${inputClassName} ${
-                  nameError ? 'border-coral focus:border-coral' : ''
-                }`}
-              />
-              {nameError && <p className="mt-1.5 text-xs font-medium text-coral">{nameError}</p>}
-            </div>
-
-            {/* Status & Rating */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="game-form-status" className={labelClassName}>
-                  {t.backlogStatus}
-                </label>
-                <select
-                  id="game-form-status"
-                  value={backlogStatus}
-                  onChange={(event) => handleStatusChange(event.target.value as BacklogStatus)}
-                  className={inputClassName}
-                >
-                  {BACKLOG_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {getBacklogStatusLabel(status, lang)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="game-form-rating" className={labelClassName}>
-                  {t.myRating}
-                </label>
-                <select
-                  id="game-form-rating"
-                  value={myRating}
-                  disabled={isSoftware}
-                  onChange={(event) => setMyRating(event.target.value as MyRating)}
-                  className={inputClassName}
-                >
-                  {MY_RATINGS.map((rating) => (
-                    <option
-                      key={rating}
-                      value={rating}
-                      disabled={!isSoftware && rating === 'N/A — Software'}
-                    >
-                      {getMyRatingLabel(rating, lang)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {isSoftware && (
-              <div className="flex items-start gap-2 rounded-2xl border border-hairline bg-subtle px-3.5 py-2.5 text-xs text-muted">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.75} />
-                <span>{t.softwareAutoSyncNote}</span>
-              </div>
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          {/* Game Name (only required field) */}
+          <div>
+            <label htmlFor="game-form-name" className={labelClassName}>
+              {t.gameName} <span className="text-coral">*</span>
+            </label>
+            <input
+              ref={nameInputRef}
+              id="game-form-name"
+              aria-required="true"
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'game-name-error' : undefined}
+              type="text"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (nameError && event.target.value.trim()) {
+                  setNameError(null);
+                }
+              }}
+              placeholder={t.gameNamePlaceholder}
+              className={`${inputClassName} ${nameError ? 'border-coral focus:border-coral' : ''}`}
+            />
+            {nameError && (
+              <p id="game-name-error" role="alert" className="mt-1.5 text-xs font-medium text-ink">
+                {nameError}
+              </p>
             )}
+          </div>
 
-            {/* Price & Store */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="game-form-price" className={labelClassName}>
-                  {t.boughtPrice}
-                </label>
-                <div className="flex h-11 w-full items-center rounded-xl border border-hairline bg-elevated px-3 focus-within:border-coral lg:h-10">
-                  <span
-                    aria-hidden="true"
-                    className="mr-1.5 shrink-0 select-none text-sm font-medium text-muted"
+          {/* Status & Rating */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="game-form-status" className={labelClassName}>
+                {t.backlogStatus}
+              </label>
+              <select
+                id="game-form-status"
+                value={backlogStatus}
+                onChange={(event) => handleStatusChange(event.target.value as BacklogStatus)}
+                className={inputClassName}
+              >
+                {BACKLOG_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {getBacklogStatusLabel(status, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="game-form-rating" className={labelClassName}>
+                {t.myRating}
+              </label>
+              <select
+                id="game-form-rating"
+                aria-describedby="game-rating-help"
+                value={myRating}
+                disabled={isSoftware}
+                onChange={(event) => setMyRating(event.target.value as MyRating)}
+                className={inputClassName}
+              >
+                {MY_RATINGS.map((rating) => (
+                  <option
+                    key={rating}
+                    value={rating}
+                    disabled={!isSoftware && rating === 'N/A — Software'}
                   >
-                    {currencySymbol}
-                  </span>
-                  <input
-                    ref={priceInputRef}
-                    id="game-form-price"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={boughtPriceText}
-                    onChange={handlePriceChange}
-                    onPaste={handlePricePaste}
-                    onBlur={handlePriceBlur}
-                    placeholder={`0${priceDecimal}00`}
-                    className="h-full w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-muted focus-visible:outline-none tabular-nums-clean"
-                  />
+                    {getMyRatingLabel(rating, lang)}
+                  </option>
+                ))}
+              </select>
+              <p id="game-rating-help" className="mt-1.5 text-xs leading-relaxed text-muted">
+                {t.ratingHelp}
+              </p>
+            </div>
+          </div>
+
+          {isSoftware && (
+            <div className="flex items-start gap-2 rounded-2xl border border-hairline bg-subtle px-3.5 py-2.5 text-xs text-muted">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.75} />
+              <span>{t.softwareAutoSyncNote}</span>
+            </div>
+          )}
+
+          {/* Optional purchase details, keeping state while collapsed. */}
+          <div className="rounded-2xl border border-hairline bg-canvas">
+            <button
+              type="button"
+              onClick={() => setPurchaseExpanded(!purchaseExpanded)}
+              aria-expanded={purchaseExpanded}
+              aria-controls="game-purchase-details"
+              className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-ink">{t.purchaseDetails}</span>
+                <span className="mt-0.5 block break-words text-xs text-muted">
+                  {boughtPriceText || gameStore !== 'N/A'
+                    ? `${formatPrice(parsePriceInput(boughtPriceText, currency), currency, hidePrices)} · ${gameStore}`
+                    : t.purchaseDetailsHint}
+                </span>
+              </span>
+              {purchaseExpanded ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-muted" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
+              )}
+            </button>
+            {purchaseExpanded ? (
+              <div id="game-purchase-details" className="border-t border-hairline px-4 py-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="game-form-price" className={labelClassName}>
+                      {t.boughtPrice}
+                    </label>
+                    <div className="flex h-11 w-full items-center rounded-xl border border-hairline bg-elevated px-3 focus-within:border-coral lg:h-10">
+                      <span
+                        aria-hidden="true"
+                        className="mr-1.5 shrink-0 select-none text-sm font-medium text-muted"
+                      >
+                        {currencySymbol}
+                      </span>
+                      <input
+                        ref={priceInputRef}
+                        id="game-form-price"
+                        aria-describedby="game-price-help"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={boughtPriceText}
+                        onChange={handlePriceChange}
+                        onPaste={handlePricePaste}
+                        onBlur={handlePriceBlur}
+                        placeholder={`0${priceDecimal}00`}
+                        className="h-full w-full min-w-0 bg-transparent text-base sm:text-sm text-ink placeholder:text-muted focus-visible:outline-none tabular-nums-clean"
+                      />
+                    </div>
+                    <p id="game-price-help" className="mt-1.5 text-xs leading-relaxed text-muted">
+                      {t.priceHelp}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="game-form-store" className={labelClassName}>
+                      {t.gameStore}
+                    </label>
+                    <select
+                      id="game-form-store"
+                      value={gameStore}
+                      onChange={(event) => setGameStore(event.target.value)}
+                      className={inputClassName}
+                    >
+                      {storeOptions.map((store) => (
+                        <option key={store} value={store}>
+                          {store}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
+            ) : (
+              <div id="game-purchase-details" hidden />
+            )}
+          </div>
 
-              <div>
-                <label htmlFor="game-form-store" className={labelClassName}>
-                  {t.gameStore}
-                </label>
-                <select
-                  id="game-form-store"
-                  value={gameStore}
-                  onChange={(event) => setGameStore(event.target.value)}
-                  className={inputClassName}
-                >
-                  {storeOptions.map((store) => (
-                    <option key={store} value={store}>
-                      {store}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Expandable optional AI-curated fields */}
+          {/* Expandable optional AI-curated fields */}
+          {!isSoftware && (
             <div className="rounded-2xl border border-hairline bg-canvas">
               <button
                 type="button"
                 onClick={() => setAiExpanded((prev) => !prev)}
                 aria-expanded={aiExpanded}
+                aria-controls="game-ai-details"
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
                 <div className="min-w-0">
-                  <span className="block text-xs font-semibold text-ink">{t.optionalAiTags}</span>
+                  <span className="block text-xs font-semibold text-ink">
+                    {t.optionalAiTags}
+                    {!isSoftware && (playPriority || gameplayExperience || category.length > 0)
+                      ? ` · ${Number(!!playPriority) + Number(!!gameplayExperience) + Number(category.length > 0)}/3 ${t.aiDetailsCount}`
+                      : ''}
+                  </span>
                   <span className="mt-0.5 block text-xs text-muted">{t.optionalAiTagsHint}</span>
                 </div>
                 {aiExpanded ? (
@@ -485,8 +577,8 @@ export function GameFormModal({
                 )}
               </button>
 
-              {aiExpanded && (
-                <div className="space-y-4 border-t border-hairline px-4 py-4">
+              {aiExpanded ? (
+                <div id="game-ai-details" className="space-y-4 border-t border-hairline px-4 py-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="game-form-priority" className={labelClassName}>
@@ -494,6 +586,7 @@ export function GameFormModal({
                       </label>
                       <select
                         id="game-form-priority"
+                        aria-describedby="game-priority-help"
                         value={playPriority}
                         disabled={isSoftware}
                         onChange={(event) => setPlayPriority(event.target.value as PlayPriority)}
@@ -509,6 +602,12 @@ export function GameFormModal({
                           </option>
                         ))}
                       </select>
+                      <p
+                        id="game-priority-help"
+                        className="mt-1.5 text-xs leading-relaxed text-muted"
+                      >
+                        {t.priorityHelp}
+                      </p>
                     </div>
 
                     <div>
@@ -544,7 +643,7 @@ export function GameFormModal({
                             disabled={isSoftware}
                             aria-pressed={selected}
                             onClick={() => toggleCategory(tag)}
-                            className={`min-h-[36px] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px] ${
+                            className={`min-h-[44px] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
                               selected
                                 ? 'bg-active-pill text-active-ink'
                                 : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
@@ -557,57 +656,60 @@ export function GameFormModal({
                     </div>
                   </div>
                 </div>
+              ) : (
+                <div id="game-ai-details" hidden />
               )}
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-5 py-4 sm:p-5">
-            <div>
-              {mode === 'edit' && initialGame && onDelete && (
-                <div className="flex items-center gap-2">
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-5 py-4 sm:p-5">
+          <div>
+            {mode === 'edit' && initialGame && onDelete && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDeleteClick}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors lg:min-h-[40px] ${
+                    confirmingDelete
+                      ? 'bg-tier-d text-ink-fixed'
+                      : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
+                  }`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{confirmingDelete ? t.confirmDelete : t.deleteGame}</span>
+                </button>
+                {confirmingDelete && (
                   <button
                     type="button"
-                    onClick={handleDeleteClick}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors lg:min-h-[40px] ${
-                      confirmingDelete
-                        ? 'bg-tier-d text-ink-fixed'
-                        : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
-                    }`}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="min-h-[44px] rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink lg:min-h-[40px]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    <span>{confirmingDelete ? t.confirmDelete : t.deleteGame}</span>
+                    {t.cancel}
                   </button>
-                  {confirmingDelete && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingDelete(false)}
-                      className="min-h-[44px] rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink lg:min-h-[40px]"
-                    >
-                      {t.cancel}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] rounded-full border border-hairline bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
-              >
-                {t.cancel}
-              </button>
-              <button
-                type="submit"
-                className="min-h-[44px] rounded-full bg-coral px-5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
-              >
-                {mode === 'edit' ? t.saveChanges : t.addGameSubmit}
-              </button>
-            </div>
+                )}
+              </div>
+            )}
           </div>
-        </form>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-full border border-hairline bg-elevated px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:min-h-[40px]"
+            >
+              {t.cancel}
+            </button>
+            <button
+              type="submit"
+              className="min-h-[44px] rounded-full bg-coral px-5 text-xs font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+            >
+              {mode === 'edit' ? t.saveChanges : t.addGameSubmit}
+            </button>
+          </div>
+        </div>
+      </form>
     </AccessibleDialog>
   );
 }

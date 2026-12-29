@@ -8,6 +8,7 @@ interface SafeCloseModalProps {
   lang: Language;
   saveStatus: SaveStatus;
   hasFileHandle: boolean;
+  currentDraftDurable: boolean;
   onCancel: () => void;
   onDownloadBackup: () => void;
   onRetrySave: () => void;
@@ -20,6 +21,7 @@ export function SafeCloseModal({
   lang,
   saveStatus,
   hasFileHandle,
+  currentDraftDurable,
   onCancel,
   onDownloadBackup,
   onRetrySave,
@@ -28,8 +30,9 @@ export function SafeCloseModal({
 }: SafeCloseModalProps) {
   const t = getStrings(lang);
 
-  const description =
-    saveStatus === 'conflict'
+  const description = !currentDraftDurable
+    ? t.safeCloseTemporaryDesc
+    : saveStatus === 'conflict'
       ? t.safeCloseConflictDesc
       : saveStatus === 'local-draft'
         ? t.safeCloseLocalDraftDesc

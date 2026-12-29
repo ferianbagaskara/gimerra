@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Pencil, Plus, Search, Sparkles, X } from 'lucide-react';
 import { formatPrice, needsAiFill } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
@@ -24,9 +24,9 @@ export interface LibraryViewProps {
   currency: CurrencyCode;
   hidePrices: boolean;
   lang: Language;
-  onSelectGame: (game: GameEntry) => void;
-  onOpenAddGame: () => void;
-  onOpenAiSync: () => void;
+  onSelectGame?: (game: GameEntry) => void;
+  onOpenAddGame?: () => void;
+  onOpenAiSync?: () => void;
 }
 
 type SortOption = 'updated' | 'name' | 'price-desc' | 'price-asc' | 'priority' | 'rating';
@@ -118,6 +118,7 @@ export function LibraryView({
 }: LibraryViewProps) {
   const t = getStrings(lang);
 
+  const searchRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>(ALL_VALUE);
   const [priorityFilter, setPriorityFilter] = useState<string>(ALL_VALUE);
@@ -127,11 +128,9 @@ export function LibraryView({
   const [storeFilter, setStoreFilter] = useState<string>(ALL_VALUE);
   const [unanalyzedOnly, setUnanalyzedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('updated');
+  const [moreFilters, setMoreFilters] = useState(false);
 
-  const unanalyzedCount = useMemo(
-    () => games.filter((game) => needsAiFill(game)).length,
-    [games]
-  );
+  const unanalyzedCount = useMemo(() => games.filter((game) => needsAiFill(game)).length, [games]);
 
   const experienceOptions = useMemo(
     () =>
@@ -160,15 +159,23 @@ export function LibraryView({
     [vocabularies.stores, games]
   );
 
-  const hasActiveFilters =
-    searchQuery.trim() !== '' ||
-    statusFilter !== ALL_VALUE ||
-    priorityFilter !== ALL_VALUE ||
-    ratingFilter !== ALL_VALUE ||
-    experienceFilter !== ALL_VALUE ||
-    categoryFilter !== ALL_VALUE ||
-    storeFilter !== ALL_VALUE ||
-    unanalyzedOnly;
+  const advancedFilters = [
+    priorityFilter !== ALL_VALUE &&
+      `${t.colPriority}: ${priorityFilter === '' ? t.unassigned : getPlayPriorityLabel(priorityFilter as PlayPriority, lang)}`,
+    ratingFilter !== ALL_VALUE &&
+      `${t.colRating}: ${getMyRatingLabel(ratingFilter as MyRating, lang)}`,
+    experienceFilter !== ALL_VALUE && `${t.colExperience}: ${experienceFilter}`,
+    categoryFilter !== ALL_VALUE && `${t.colCategories}: ${categoryFilter}`,
+    storeFilter !== ALL_VALUE && `${t.colStore}: ${storeFilter}`,
+    unanalyzedOnly && t.unanalyzed,
+  ].filter((value): value is string => typeof value === 'string');
+  const activeFilters = [
+    searchQuery.trim() !== '' && `${t.searchPlaceholder.split(',')[0]}: ${searchQuery.trim()}`,
+    statusFilter !== ALL_VALUE &&
+      `${t.colStatus}: ${getBacklogStatusLabel(statusFilter as BacklogStatus, lang)}`,
+    ...advancedFilters,
+  ].filter((value): value is string => typeof value === 'string');
+  const hasActiveFilters = activeFilters.length > 0;
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -179,6 +186,7 @@ export function LibraryView({
     setCategoryFilter(ALL_VALUE);
     setStoreFilter(ALL_VALUE);
     setUnanalyzedOnly(false);
+    searchRef.current?.focus();
   };
 
   const filteredGames = useMemo(() => {
@@ -218,7 +226,8 @@ export function LibraryView({
           if (a.boughtPrice !== b.boughtPrice) return a.boughtPrice - b.boughtPrice;
           return a.name.localeCompare(b.name);
         case 'priority': {
-          const diff = (PRIORITY_RANK[a.playPriority] ?? 99) - (PRIORITY_RANK[b.playPriority] ?? 99);
+          const diff =
+            (PRIORITY_RANK[a.playPriority] ?? 99) - (PRIORITY_RANK[b.playPriority] ?? 99);
           return diff !== 0 ? diff : a.name.localeCompare(b.name);
         }
         case 'rating': {
@@ -251,7 +260,7 @@ export function LibraryView({
   ]);
 
   const selectClassName =
-    'h-11 w-full rounded-xl border border-hairline bg-elevated px-2.5 text-xs font-medium text-ink focus:border-coral lg:h-10';
+    'h-11 min-w-0 w-full rounded-xl border border-hairline bg-elevated px-2.5 text-base font-medium text-ink focus:border-coral sm:text-xs lg:h-10';
 
   if (games.length === 0) {
     return (
@@ -263,16 +272,19 @@ export function LibraryView({
         </div>
         <section className="rounded-2xl border border-hairline bg-surface px-6 py-16 text-center md:rounded-3xl">
           <p className="text-base font-semibold text-ink">{t.noGamesYet}</p>
-          <div className="mt-5 flex justify-center">
-            <button
-              type="button"
-              onClick={onOpenAddGame}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              <span>{t.addFirstGame}</span>
-            </button>
-          </div>
+          <p className="mt-2 text-sm text-muted">{t.libraryEmptyHelp}</p>
+          {onOpenAddGame && (
+            <div className="mt-5 flex justify-center">
+              <button
+                type="button"
+                onClick={onOpenAddGame}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[40px]"
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
+                <span>{t.addFirstGame}</span>
+              </button>
+            </div>
+          )}
         </section>
       </div>
     );
@@ -288,50 +300,37 @@ export function LibraryView({
 
       {/* Toolbar & Filters */}
       <section className="rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl md:p-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          {/* Search */}
-          <div className="relative flex-1">
+        <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,160px)_minmax(0,180px)_auto]">
+          <div className="relative min-w-0">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
               strokeWidth={1.75}
             />
             <input
               type="search"
+              ref={searchRef}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchPlaceholder}
-              className="h-11 w-full rounded-xl border border-hairline bg-elevated pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-coral lg:h-10"
+              className="h-11 w-full rounded-xl border border-hairline bg-elevated pl-9 pr-3 text-base text-ink sm:text-sm placeholder:text-muted focus:border-coral lg:h-10"
             />
           </div>
 
-          {/* Unanalyzed toggle + Sync JSON + Sort */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setUnanalyzedOnly((prev) => !prev)}
-              aria-pressed={unanalyzedOnly}
-              className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-10 ${
-                unanalyzedOnly
-                  ? 'bg-active-pill text-active-ink'
-                  : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
-              }`}
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:contents">
+            <select
+              aria-label={t.colStatus}
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className={selectClassName}
             >
-              <span>{t.unanalyzed}</span>
-              <span className="tabular-nums-clean opacity-80">({unanalyzedCount})</span>
-            </button>
-
-            {unanalyzedCount > 0 && (
-              <button
-                type="button"
-                onClick={onOpenAiSync}
-                className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-10"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-coral" strokeWidth={1.75} />
-                <span>{t.syncJson}</span>
-              </button>
-            )}
-
+              <option value={ALL_VALUE}>{t.allStatuses}</option>
+              {BACKLOG_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {getBacklogStatusLabel(status, lang)}
+                </option>
+              ))}
+            </select>
             <label className="sr-only" htmlFor="library-sort">
               {t.sortBy}
             </label>
@@ -339,7 +338,7 @@ export function LibraryView({
               id="library-sort"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortOption)}
-              className="h-11 rounded-xl border border-hairline bg-elevated px-3 text-xs font-medium text-ink focus:border-coral lg:h-10"
+              className={selectClassName}
             >
               <option value="updated">{t.sortUpdated}</option>
               <option value="name">{t.sortName}</option>
@@ -349,94 +348,133 @@ export function LibraryView({
               <option value="rating">{t.sortRating}</option>
             </select>
           </div>
+          <button
+            type="button"
+            aria-expanded={moreFilters}
+            aria-controls="library-more-filters"
+            onClick={() => setMoreFilters(!moreFilters)}
+            className="flex min-h-[44px] min-w-0 items-center justify-between gap-2 rounded-xl border border-hairline bg-elevated px-3 text-xs font-semibold text-ink hover:bg-subtle lg:min-h-10"
+          >
+            <span>
+              {t.moreFilters}
+              {advancedFilters.length > 0 ? ` (${advancedFilters.length})` : ''}
+            </span>
+            {moreFilters ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-muted" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
+            )}
+          </button>
         </div>
+        {moreFilters && (
+          <div id="library-more-filters" className="mt-3 space-y-2 border-t border-hairline pt-3">
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              <select
+                aria-label={t.colPriority}
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value)}
+                className={selectClassName}
+              >
+                <option value={ALL_VALUE}>{t.allPriorities}</option>
+                {PLAY_PRIORITIES.map((priority) => (
+                  <option key={priority || '__unassigned__'} value={priority}>
+                    {priority === '' ? t.unassigned : getPlayPriorityLabel(priority, lang)}
+                  </option>
+                ))}
+              </select>
 
-        {/* Filter dropdown grid */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <select
-            aria-label={t.colStatus}
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allStatuses}</option>
-            {BACKLOG_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {getBacklogStatusLabel(status, lang)}
-              </option>
-            ))}
-          </select>
+              <select
+                aria-label={t.colRating}
+                value={ratingFilter}
+                onChange={(event) => setRatingFilter(event.target.value)}
+                className={selectClassName}
+              >
+                <option value={ALL_VALUE}>{t.allRatings}</option>
+                {MY_RATINGS.map((rating) => (
+                  <option key={rating} value={rating}>
+                    {getMyRatingLabel(rating, lang)}
+                  </option>
+                ))}
+              </select>
 
-          <select
-            aria-label={t.colPriority}
-            value={priorityFilter}
-            onChange={(event) => setPriorityFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allPriorities}</option>
-            {PLAY_PRIORITIES.map((priority) => (
-              <option key={priority || '__unassigned__'} value={priority}>
-                {priority === '' ? t.unassigned : getPlayPriorityLabel(priority, lang)}
-              </option>
-            ))}
-          </select>
+              <select
+                aria-label={t.colExperience}
+                value={experienceFilter}
+                onChange={(event) => setExperienceFilter(event.target.value)}
+                className={selectClassName}
+              >
+                <option value={ALL_VALUE}>{t.allExperiences}</option>
+                {experienceOptions.map((experience) => (
+                  <option key={experience} value={experience}>
+                    {experience}
+                  </option>
+                ))}
+              </select>
 
-          <select
-            aria-label={t.colRating}
-            value={ratingFilter}
-            onChange={(event) => setRatingFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allRatings}</option>
-            {MY_RATINGS.map((rating) => (
-              <option key={rating} value={rating}>
-                {getMyRatingLabel(rating, lang)}
-              </option>
-            ))}
-          </select>
+              <select
+                aria-label={t.colCategories}
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+                className={selectClassName}
+              >
+                <option value={ALL_VALUE}>{t.allCategories}</option>
+                {categoryOptions.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
 
-          <select
-            aria-label={t.colExperience}
-            value={experienceFilter}
-            onChange={(event) => setExperienceFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allExperiences}</option>
-            {experienceOptions.map((experience) => (
-              <option key={experience} value={experience}>
-                {experience}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={t.colCategories}
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allCategories}</option>
-            {categoryOptions.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={t.colStore}
-            value={storeFilter}
-            onChange={(event) => setStoreFilter(event.target.value)}
-            className={selectClassName}
-          >
-            <option value={ALL_VALUE}>{t.allStores}</option>
-            {storeOptions.map((store) => (
-              <option key={store} value={store}>
-                {store}
-              </option>
-            ))}
-          </select>
-        </div>
+              <select
+                aria-label={t.colStore}
+                value={storeFilter}
+                onChange={(event) => setStoreFilter(event.target.value)}
+                className={selectClassName}
+              >
+                <option value={ALL_VALUE}>{t.allStores}</option>
+                {storeOptions.map((store) => (
+                  <option key={store} value={store}>
+                    {store}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setUnanalyzedOnly((prev) => !prev)}
+                aria-pressed={unanalyzedOnly}
+                className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-10 ${
+                  unanalyzedOnly
+                    ? 'bg-active-pill text-active-ink'
+                    : 'border border-hairline bg-elevated text-ink hover:bg-subtle'
+                }`}
+              >
+                <span>{t.unanalyzed}</span>
+                <span className="tabular-nums-clean opacity-80">({unanalyzedCount})</span>
+              </button>{' '}
+              {onOpenAiSync && unanalyzedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenAiSync}
+                  className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle lg:h-10"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-coral" strokeWidth={1.75} />
+                  <span>{t.syncJson}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {!moreFilters && <div id="library-more-filters" hidden />}
+        {hasActiveFilters && (
+          <p className="mt-3 break-words text-xs leading-relaxed text-muted">
+            <span className="font-semibold text-ink">
+              {t.activeFilters} ({activeFilters.length}):
+            </span>{' '}
+            {activeFilters.join(' · ')}
+          </p>
+        )}
 
         {/* Meta strip: count + clear filters */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
@@ -508,9 +546,11 @@ export function LibraryView({
                     <th scope="col" className="px-3 py-3.5 text-right">
                       {t.colPrice}
                     </th>
-                    <th scope="col" className="w-14 px-3 py-3.5 text-right">
-                      <span className="sr-only">{t.editGameTitle}</span>
-                    </th>
+                    {onSelectGame && (
+                      <th scope="col" className="w-14 px-3 py-3.5 text-right">
+                        <span className="sr-only">{t.editGameTitle}</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -519,18 +559,21 @@ export function LibraryView({
                     const overflowCount = game.category.length - visibleCategories.length;
 
                     return (
-                      <tr
-                        key={game.id}
-                        className="h-[52px] transition-colors hover:bg-subtle/60"
-                      >
+                      <tr key={game.id} className="h-[52px] transition-colors hover:bg-subtle/60">
                         <th scope="row" className="max-w-[240px] px-5 py-3 font-semibold text-ink">
-                          <button
-                            type="button"
-                            onClick={() => onSelectGame(game)}
-                            className="block max-w-full truncate rounded text-left text-sm font-semibold text-ink transition-colors hover:underline"
-                          >
-                            {game.name}
-                          </button>
+                          {onSelectGame ? (
+                            <button
+                              type="button"
+                              onClick={() => onSelectGame(game)}
+                              className="block max-w-full truncate rounded text-left text-sm font-semibold text-ink transition-colors hover:underline"
+                            >
+                              {game.name}
+                            </button>
+                          ) : (
+                            <span className="block max-w-full truncate text-sm font-semibold">
+                              {game.name}
+                            </span>
+                          )}
                         </th>
                         <td className="px-3 py-3">
                           <StatusPill status={game.backlogStatus} lang={lang} />
@@ -565,7 +608,7 @@ export function LibraryView({
                                 </span>
                               ))}
                               {overflowCount > 0 && (
-                                <span className="tabular-nums-clean inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle">
+                                <span className="tabular-nums-clean inline-flex max-w-full break-all items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle">
                                   +{overflowCount}
                                 </span>
                               )}
@@ -580,16 +623,18 @@ export function LibraryView({
                         <td className="tabular-nums-clean whitespace-nowrap px-3 py-3 text-right text-sm font-medium text-ink">
                           {formatPrice(game.boughtPrice, currency, hidePrices)}
                         </td>
-                        <td className="px-3 py-3 text-right">
-                          <button
-                            type="button"
-                            aria-label={`${t.editGameTitle}: ${game.name}`}
-                            onClick={() => onSelectGame(game)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
-                          >
-                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </button>
-                        </td>
+                        {onSelectGame && (
+                          <td className="px-3 py-3 text-right">
+                            <button
+                              type="button"
+                              aria-label={`${t.editGameTitle}: ${game.name}`}
+                              onClick={() => onSelectGame(game)}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
+                            >
+                              <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -608,26 +653,32 @@ export function LibraryView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold leading-snug text-ink">
-                      <button
-                        type="button"
-                        onClick={() => onSelectGame(game)}
-                        className="max-w-full rounded text-left text-sm font-semibold leading-snug text-ink hover:underline"
-                      >
-                        {game.name}
-                      </button>
+                      {onSelectGame ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectGame(game)}
+                          className="max-w-full rounded text-left break-words text-sm font-semibold leading-snug text-ink hover:underline"
+                        >
+                          {game.name}
+                        </button>
+                      ) : (
+                        game.name
+                      )}
                     </h3>
                     <span className="tabular-nums-clean mt-0.5 block text-sm font-semibold text-ink">
                       {formatPrice(game.boughtPrice, currency, hidePrices)}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`${t.editGameTitle}: ${game.name}`}
-                    onClick={() => onSelectGame(game)}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
-                  >
-                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
+                  {onSelectGame && (
+                    <button
+                      type="button"
+                      aria-label={`${t.editGameTitle}: ${game.name}`}
+                      onClick={() => onSelectGame(game)}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-elevated text-muted transition-colors hover:bg-subtle hover:text-ink"
+                    >
+                      <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+                  )}
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -648,7 +699,7 @@ export function LibraryView({
                     {game.category.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle"
+                        className="inline-flex max-w-full break-all items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle"
                       >
                         {tag}
                       </span>

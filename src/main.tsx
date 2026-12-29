@@ -6,6 +6,7 @@ import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import './styles/index.css';
 import { App } from './App';
+import { isDemoActive, readDemoPreferences } from './lib/demo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { readValidatedPreferences } from './lib/storage/safeStorage';
 
@@ -21,7 +22,7 @@ declare global {
 }
 
 // Guard storage access and hydrate validated theme before React mounts (CSP-safe).
-const prefs = readValidatedPreferences();
+const prefs = isDemoActive() ? readDemoPreferences() : readValidatedPreferences();
 document.documentElement.classList.toggle('dark', prefs.theme === 'dark');
 
 const rootElement = document.getElementById('root');
