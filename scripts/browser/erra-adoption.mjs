@@ -179,7 +179,7 @@ try {
     await p.setViewportSize({ width: 1279, height: 900 }); await checkLayout(false);
     await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Status: Normal game');
     assert.deepEqual(await diskData(p), before, 'Ordinary focus transfers without writes');
-    const price = p.getByRole('button', { name: 'Price: Normal game', exact: true });
+    const price = p.getByRole('button', { name: /^Price: Normal game — / });
     const input = p.getByRole('textbox', { name: 'Price: Normal game', exact: true });
     await price.click(); await input.fill('88,25');
     await p.setViewportSize({ width: 1280, height: 900 }); await checkLayout(true);
@@ -275,7 +275,7 @@ try {
     await p.getByRole('dialog', { name: 'Edit Game' }).waitFor();
     assert.deepEqual(await diskData(p), before); await p.keyboard.press('Escape');
     const priceField = lang === 'id' ? 'Harga' : 'Price';
-    const price = p.getByRole('button', { name: `${priceField}: ${name}`, exact: true });
+    const price = p.getByRole('button', { name: `${priceField}: ${name} —`, exact: false });
     const row = p.locator('table:visible tbody tr').filter({ has: p.locator('.gimerra-game-title').filter({ hasText: name }) });
     const cell = row.locator('td').nth(3); const cellBefore = await cell.boundingBox();
     await price.click(); const editor = cell.locator('form'); await editor.waitFor();
@@ -299,7 +299,7 @@ try {
     await openFile(p); await library(p); await assertLabels(p, 720);
     // At 200% layout-equivalent 1440→720 viewport, reflow rather than compress labels.
     await control(p, 'Status', 'Normal game').selectOption('Playing'); await waitSaved(p);
-    await p.getByRole('button', { name: `Price: ${name}`, exact: true }).click();
+    await p.getByRole('button', { name: `Price: ${name} —`, exact: false }).click();
     await p.getByRole('textbox', { name: `Price: ${name}`, exact: true }).fill('42,75');
     await p.getByRole('textbox', { name: `Price: ${name}`, exact: true }).press('Enter'); await waitSaved(p);
     assert.equal((await diskData(p)).games[0].boughtPrice, 42.75); await assertBounded(p);

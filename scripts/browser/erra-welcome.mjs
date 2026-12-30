@@ -122,7 +122,7 @@ try {
   {
     const {p,context}=await make({width:390,height:844,theme:'dark',lang:'id'});
     await validateFresh(p,'dark',false); const settings=button(p,'Pengaturan'); await settings.focus(); await p.keyboard.press('Enter');
-    await p.getByRole('dialog',{name:'Pengaturan'}).waitFor(); await p.keyboard.press('Escape');
+    await p.getByRole('region',{name:'Pengaturan'}).waitFor(); await p.keyboard.press('Escape');
     await p.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Pengaturan');
     await p.keyboard.press('Tab');
     const open=button(p,'Buka file yang ada'); assert(await open.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));

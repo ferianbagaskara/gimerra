@@ -83,6 +83,25 @@
   }
 }
 
+/* Visible only when keyboard focus reaches the first document control. */
+.gimerra-skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border: 1px solid var(--erra-color-control-border);
+  border-radius: var(--erra-control-pill-radius);
+  background: var(--erra-color-elevated);
+  color: var(--erra-color-ink);
+  transform: translateY(calc(-100% - 20px));
+}
+.gimerra-skip-link:focus { transform: none; }
+@media (pointer: coarse) {
+  .gimerra-segmented-tabs > button { min-height: var(--erra-control-height-touch); }
+}
+
 .tabular-nums-clean {
   font-variant-numeric: tabular-nums lining-nums;
 }

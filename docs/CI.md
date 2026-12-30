@@ -48,10 +48,10 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | App | `verify:ci` preserves |
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites; see its current `verify:ci` script for additions |
-| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption, borders and welcome, cross-profile file portability and numeric/data integrity) |
+| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption, borders and welcome, cross-profile file portability and numeric/data integrity), plus `verify:a11y` native browser accessibility/onboarding checks |
 | Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all `check:shell` scripts, including migration/upgrade, file safety and inline Library editing; see its current `verify:ci` script for additions |
 
-No existing test or safety assertion is removed. Run narrower existing commands
+No existing test or safety assertion is removed. `verify:a11y` uses the existing pinned browser/runtime with no network or new dependency. Optional external axe audits are manual diagnostics using the exact verified file described in [RELIABILITY.md](RELIABILITY.md), not a runtime or required download. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.
 
 ### Historical-build and manual release checks

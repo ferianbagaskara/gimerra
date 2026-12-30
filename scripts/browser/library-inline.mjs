@@ -14,7 +14,7 @@ const done = name => { checks++; console.log('PASS', name); };
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 const visible = p => p.locator('main section:visible table, main article:visible');
 const control = (p, field, name = 'Inline test') => visible(p).getByRole('combobox', { name: `${field}: ${name}`, exact: true });
-const priceButton = p => visible(p).getByRole('button', { name: 'Price: Inline test', exact: true });
+const priceButton = p => visible(p).getByRole('button', { name: /^Price: Inline test — / });
 const priceInput = p => visible(p).getByRole('textbox', { name: 'Price: Inline test', exact: true });
 const raw = p => p.evaluate(() => localStorage.getItem('__gimerra_test_file__'));
 const fixture = () => ({ ...structuredClone(example), games: [{ ...example.games[0], id: 'g_inline', name: 'Inline test', backlogStatus: 'Not Started', myRating: 'N/A — Not Started', boughtPrice: 12.34567, gameStore: 'Custom Store', playPriority: 'P1 — Must Play', gameplayExperience: 'Story', category: ['Action'] }] });
@@ -232,7 +232,7 @@ try {
     await button(p, 'Settings').click(); await button(p, 'Indonesia').click(); await p.keyboard.press('Escape');
     await control(p, 'Status').selectOption('Playing'); await waitSaved(p);
     await control(p, 'Toko').selectOption('Steam'); await waitSaved(p);
-    await visible(p).getByRole('button', { name: 'Harga: Inline test', exact: true }).click();
+    await visible(p).getByRole('button', { name: /^Harga: Inline test — / }).click();
     await visible(p).getByRole('textbox', { name: 'Harga: Inline test', exact: true }).fill('23,50');
     await p.getByRole('heading',{name:'Pustaka',exact:true}).click(); await waitSaved(p);
     assert.equal((await diskData(p)).games[0].boughtPrice, 23.5);

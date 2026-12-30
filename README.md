@@ -56,7 +56,7 @@ npm run build
 npm run verify:ci
 ```
 
-`npm run verify:ci` is the full required gate (typecheck, lint, unit/JSON checks, anti-slop, Erra tokens, release metadata, production build and Chromium suites). Optional diagnostics: `npm run test:cross-engine`, `npm run test:upgrade`, and `npm run benchmark:local`; see the reliability guide for setup and limits.
+`npm run verify:ci` is the full required gate (typecheck, lint, unit/JSON checks, anti-slop, Erra tokens, release metadata, production build, Chromium suites and native accessibility regression). Optional diagnostics: `npm run test:cross-engine`, `npm run test:upgrade`, and `npm run benchmark:local`; see the reliability guide for setup and limits.
 
 ## Documentation
 

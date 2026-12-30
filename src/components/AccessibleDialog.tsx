@@ -1,3 +1,4 @@
+import { MAIN_CONTENT_ID } from './AccessibilityPrimitives';
 import {
   useEffect,
   useRef,
@@ -17,7 +18,7 @@ const FOCUSABLE_SELECTOR = [
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => el.offsetParent !== null || el === document.activeElement
+    (el) => !el.matches(':disabled') && el.tabIndex >= 0 && (el.offsetParent !== null || el === document.activeElement)
   );
 }
 
@@ -82,9 +83,10 @@ export function AccessibleDialog({
     return () => {
       const prev = previousFocusRef.current;
       previousFocusRef.current = null;
-      if (prev && prev.isConnected) {
-        prev.focus();
-      }
+      if (prev?.isConnected && !prev.matches(':disabled')) prev.focus();
+      // A verified save can temporarily disable its former trigger, or a
+      // disclosure action may have removed it. Never leave focus on body.
+      if (document.activeElement === document.body) document.getElementById(MAIN_CONTENT_ID)?.focus();
     };
   }, [open, initialFocusRef]);
 

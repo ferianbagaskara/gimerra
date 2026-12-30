@@ -114,7 +114,7 @@ async function openExample(p) {
 }
 async function switchGate(p) {
   await p.locator('header button[aria-label*=".json"]').click();
-  await p.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+  await p.getByRole('button', { name: 'Close / Switch file' }).click();
   const safe = p.getByRole('dialog', { name: 'Save before switching?' });
   await Promise.race([safe.waitFor(), button(p, 'Try demo').waitFor()]);
   if (await safe.isVisible()) await button(safe, 'Keep recovery & switch').click();
@@ -238,7 +238,7 @@ try {
     await checkDemo(p);
     assert(!(await p.getByText('Private synthetic collection entry', { exact: true }).count()));
     await button(p, 'Dark').click();
-    await button(p, 'Indonesia').click();
+    await button(p, 'ID — Indonesia').click();
     await heading(p, 'Demo baca-saja').waitFor();
     await button(p, 'Sembunyikan harga').click();
     await nav(p, 'Pustaka').click();
@@ -336,7 +336,7 @@ try {
       });
     assert.equal(await unloadBlocked(), true);
     await p.locator('header button[aria-label*=".json"]').click();
-    await p.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+    await p.getByRole('button', { name: 'Close / Switch file' }).click();
     await dialog(p)
       .getByText('Your latest changes are not confirmed in browser storage.', { exact: false })
       .waitFor();

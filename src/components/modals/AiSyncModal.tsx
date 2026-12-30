@@ -1,3 +1,4 @@
+import { SegmentedTabs, SegmentedTabPanel, focusSegmentedTab } from '../AccessibilityPrimitives';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
@@ -421,35 +422,9 @@ export function AiSyncModal({
               {t.aiSyncTitle}
             </h2>
           </div>
-          <div
-            role="tablist"
-            aria-label={t.aiSyncTitle}
-            className="mt-3 inline-flex flex-wrap rounded-full border border-hairline bg-subtle p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={step === 1}
-              onClick={() => setStep(1)}
-              disabled={busy !== null}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
-                step === 1 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              {t.step1Export}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={step === 2}
-              onClick={() => setStep(2)}
-              disabled={!available}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
-                step === 2 ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              {t.step2Import}
-            </button>
+          <div className="mt-3">
+            <SegmentedTabs<SyncStep> prefix="gimerra-ai-sync" label={t.aiSyncTitle} value={step} onChange={setStep}
+              items={[{ value: 1, label: t.step1Export, disabled: busy !== null }, { value: 2, label: t.step2Import, disabled: !available }]} />
           </div>
         </div>
 
@@ -465,7 +440,7 @@ export function AiSyncModal({
       </div>
 
         {/* Body */}
-        {step === 1 ? (
+        <SegmentedTabPanel prefix="gimerra-ai-sync" value={1} active={step === 1} className="flex min-h-0 flex-1 flex-col">
           <>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:p-5">
               {exportStatus}
@@ -502,7 +477,7 @@ export function AiSyncModal({
                     {t.promptPreview}
                   </h3>
                 </div>
-                {promptOnly ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
+                {promptOnly ? <pre tabIndex={0} role="region" aria-label={t.promptPreview} className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
                   {promptOnly}
                 </pre> : <p className="text-sm text-muted">{busy === 'loading' ? t.aiSyncLoading : t.aiSyncNoExport}</p>}
               </div>
@@ -561,7 +536,7 @@ export function AiSyncModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={() => { setStep(2); focusSegmentedTab("gimerra-ai-sync", 2); }}
                   disabled={!available}
                   className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full bg-active-pill px-4 py-2 text-xs font-semibold text-active-ink transition-opacity hover:opacity-90 sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
                 >
@@ -571,7 +546,8 @@ export function AiSyncModal({
               </div>
             </div>
           </>
-        ) : (
+        </SegmentedTabPanel>
+        <SegmentedTabPanel prefix="gimerra-ai-sync" value={2} active={step === 2} className="flex min-h-0 flex-1 flex-col">
           <>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:p-5">
               {exportStatus}
@@ -887,7 +863,7 @@ export function AiSyncModal({
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-hairline p-3 md:p-5">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => { setStep(1); focusSegmentedTab("gimerra-ai-sync", 1); }}
                 disabled={busy !== null}
                 className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1.5 rounded-full border border-control bg-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle sm:text-sm lg:min-h-[var(--erra-control-height-desktop)]"
               >
@@ -908,7 +884,7 @@ export function AiSyncModal({
               )}
             </div>
           </>
-        )}
+        </SegmentedTabPanel>
     </AccessibleDialog>
   );
 }

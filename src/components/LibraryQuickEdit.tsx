@@ -76,12 +76,12 @@ export function InlinePrice({ name, gameId, value, currency, lang, disabled, dra
         <button
           type="button"
           disabled={disabled}
-          aria-label={`${t.colPrice}: ${name}`}
-          aria-describedby={`${id}-amount`}
+          aria-label={`${t.colPrice}: ${name} — ${formatPrice(value, currency, false)}`}
+          data-gimerra-control-key="price"
           className={`${libraryEditAction} gimerra-library-price tabular-nums-clean`}
           onClick={onBegin}
         >
-          <span id={`${id}-amount`}>{formatPrice(value, currency, false)}</span>
+          <span>{formatPrice(value, currency, false)}</span>
         </button>
       ) : (
         <form className="w-full min-w-0 max-w-[320px] text-left" onSubmit={event => {
@@ -91,6 +91,7 @@ export function InlinePrice({ name, gameId, value, currency, lang, disabled, dra
           <input
             autoFocus
             aria-label={`${t.colPrice}: ${name}`}
+            data-gimerra-control-key="price"
             aria-invalid={Boolean(draft.error)}
             aria-describedby={draft.error ? `${id}-hint ${id}-error` : `${id}-hint`}
             inputMode="decimal"

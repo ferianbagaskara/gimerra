@@ -1,6 +1,7 @@
+import { EmptyLibraryState } from '../EmptyLibraryState';
 import { FramedSelect } from '../FramedSelect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, Sparkles, X } from 'lucide-react';
 import { formatNumberForPriceInput } from '../../lib/currencyInput';
 import { parseInlinePrice } from '../../lib/inlinePrice';
 import { LIBRARY_DESKTOP_MEDIA_QUERY } from '../../lib/responsive';
@@ -116,14 +117,19 @@ function mergeOptions(base: string[], extra: string[]): string[] {
   return [...result, ...additions];
 }
 
+// Price button accessible name includes its current amount; a stable key
+// preserves focus through amount changes and responsive presentation swaps.
+const controlKey = (el: HTMLElement | null) => el?.dataset.gimerraControlKey ?? el?.getAttribute('aria-label') ?? null;
+const rowControls = 'button[aria-label],select[aria-label],input[aria-label]';
+
 /** Locate the same enabled control after a responsive row remount. Match the
  * stable game ID as well as the accessible name, including duplicate titles. */
 function resolveControl(root: HTMLElement | null, id: string, label: string | null): HTMLElement | null {
   if (!label) return null;
   const row = Array.from(root?.querySelectorAll<HTMLElement>('[data-library-game-id]') ?? [])
     .find(element => element.dataset.libraryGameId === id);
-  return Array.from(row?.querySelectorAll<HTMLElement>('button[aria-label],select[aria-label],input[aria-label]') ?? [])
-    .find(element => element.getAttribute('aria-label') === label && !element.matches(':disabled')) ?? null;
+  return Array.from(row?.querySelectorAll<HTMLElement>(rowControls) ?? [])
+    .find(element => controlKey(element) === label && !element.matches(':disabled')) ?? null;
 }
 
 export function LibraryView({
@@ -180,7 +186,7 @@ export function LibraryView({
         // and accessible name before React replaces its presentation.
         if (!priceDraftRef.current && active instanceof HTMLElement && libraryRoot.current?.contains(active) && active.matches('button,select,input') && !active.matches(':disabled')) {
           const id = active.closest<HTMLElement>('[data-library-game-id]')?.dataset.libraryGameId;
-          const label = active.getAttribute('aria-label');
+          const label = controlKey(active);
           if (id && label) resizeFocus.current = { id, label };
         }
         current = media.matches;
@@ -205,7 +211,7 @@ export function LibraryView({
   const controlsDisabled = editingDisabled || priceDraft !== null;
   const patchGame = (game: GameEntry, patch: InlineGamePatch, element: HTMLElement | null, restore = true): boolean => {
     if (editingDisabled || !onUpdateGame) return false;
-    if (restore && element) editedControl.current = { id: game.id, element, label: element.getAttribute('aria-label') ?? element.querySelector<HTMLElement>('button[aria-label],select[aria-label],input[aria-label]')?.getAttribute('aria-label') ?? null };
+    if (restore && element) editedControl.current = { id: game.id, element, label: controlKey(element) ?? controlKey(element.querySelector<HTMLElement>(rowControls)) };
     const accepted = onUpdateGame(game.id, patch);
     if (!accepted && restore) editedControl.current = null;
     return accepted;
@@ -508,22 +514,7 @@ export function LibraryView({
             {t.library}
           </h1>
         </div>
-        <section className="rounded-2xl border border-hairline bg-surface px-6 py-16 text-center md:rounded-3xl">
-          <p className="text-base font-semibold text-ink">{t.noGamesYet}</p>
-          <p className="mt-2 text-sm text-muted">{t.libraryEmptyHelp}</p>
-          {onOpenAddGame && (
-            <div className="mt-5 flex justify-center">
-              <button
-                type="button"
-                onClick={onOpenAddGame}
-                className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-2 rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-ink-fixed transition-colors hover:bg-coral-hover lg:min-h-[var(--erra-control-height-desktop)]"
-              >
-                <Plus className="h-4 w-4" strokeWidth={1.75} />
-                <span>{t.addFirstGame}</span>
-              </button>
-            </div>
-          )}
-        </section>
+        <EmptyLibraryState lang={lang} onAdd={onOpenAddGame} />
       </div>
     );
   }
@@ -682,7 +673,7 @@ export function LibraryView({
                 type="button"
                 onClick={() => setUnanalyzedOnly((prev) => !prev)}
                 aria-pressed={unanalyzedOnly}
-                className={`inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors lg:h-[var(--erra-control-height-desktop)] ${
+                className={`inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold lg:h-[var(--erra-control-height-desktop)] ${
                   unanalyzedOnly
                     ? 'bg-active-pill text-active-ink'
                     : 'border border-control bg-elevated text-ink hover:bg-subtle'
@@ -816,9 +807,9 @@ export function LibraryView({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <h3 className="gimerra-game-title text-sm font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                    <h2 className="gimerra-game-title text-sm font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
                       {game.name}
-                    </h3>
+                    </h2>
 
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { SegmentedTabs, SegmentedTabPanel } from '../AccessibilityPrimitives';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { getStrings } from '../../lib/i18n';
@@ -104,36 +105,13 @@ export function VocabularyManagerModal({
 
       <fieldset disabled={disabled} className="contents">
       <div className="px-4 pt-4 md:px-5">
-        <div
-          role="tablist"
-          aria-label={t.vocabTitle}
-          className="inline-flex flex-wrap rounded-full border border-hairline bg-subtle p-1"
-        >
-          {TAB_KEYS.map((key) => {
-            const active = activeKey === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setActiveKey(key);
-                  cancelEdit();
-                }}
-                className={`min-h-[var(--erra-control-height-desktop)] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm lg:min-h-[34px] ${
-                  active ? 'bg-active-pill text-active-ink' : 'text-muted-subtle hover:text-ink'
-                }`}
-              >
-                {tabLabel(key)}
-                <span className="ml-1.5 tabular-nums-clean opacity-70">
-                  {vocabularies[key].length}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
+        <SegmentedTabs<VocabularyKey> prefix="gimerra-vocab" label={t.vocabTitle} value={activeKey}
+          onChange={key => { setActiveKey(key); cancelEdit(); }}
+          items={TAB_KEYS.map(key => ({ value: key, disabled, label: <>{tabLabel(key)}<span className="ml-1.5 tabular-nums-clean">{vocabularies[key].length}</span></> }))} />
+      </div>
+      {TAB_KEYS.filter(key => key !== activeKey).map(key => <SegmentedTabPanel key={key} prefix="gimerra-vocab" value={key} active={false} />)}
+      <SegmentedTabPanel prefix="gimerra-vocab" value={activeKey} active className="flex min-h-0 flex-1 flex-col">
+        <div className="px-4 md:px-5">
         <form onSubmit={handleAddSubmit} className="mt-4 flex gap-2">
           <input
             type="text"
@@ -244,6 +222,7 @@ export function VocabularyManagerModal({
           </ul>
         )}
       </div>
+      </SegmentedTabPanel>
       </fieldset>
     </AccessibleDialog>
   );

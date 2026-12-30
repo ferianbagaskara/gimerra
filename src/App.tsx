@@ -1,9 +1,13 @@
 import { FramedSelect } from './components/FramedSelect';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DisclosurePanel, MAIN_CONTENT_ID, SkipToMain } from './components/AccessibilityPrimitives';
 import {
   AlertTriangle,
   BookMarked,
   ChevronDown,
+  Check,
+  FileJson,
+  ShieldAlert,
   Download,
   Eye,
   EyeOff,
@@ -46,6 +50,10 @@ const STATUS_DOT_CLASS: Record<SaveStatus, string> = {
   unsaved: 'bg-danger',
   conflict: 'bg-danger',
 };
+const STATUS_SYMBOL = { saved: Check, 'local-draft': FileJson, saving: RefreshCw, unsaved: AlertTriangle, conflict: ShieldAlert } as const;
+const FILE_ACTIONS_ID = 'gimerra-file-actions';
+const SETTINGS_ACTIONS_ID = 'gimerra-settings-actions';
+
 
 export function App() {
   const [demo, setDemo] = useState<DemoPreferences | null>(() =>
@@ -217,6 +225,19 @@ function LiveApp({
     wasPreviewRef.current = previewActive;
   }, [previewActive]);
 
+  // Only explicit gate↔live transitions move focus; initial hydration and
+  // ordinary edits leave the user's keyboard position alone.
+  const screen = previewActive ? 'preview' : isLoading ? 'loading' : (!data || isSwitchGateOpen) ? 'welcome' : 'live';
+  const previousScreen = useRef(screen);
+  useLayoutEffect(() => {
+    const previous = previousScreen.current;
+    previousScreen.current = screen;
+    if ((previous === 'welcome' && screen === 'live') || (previous === 'live' && screen === 'welcome')) {
+      document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }, [screen]);
+
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
   const settingsMenuRef = useRef<HTMLDivElement | null>(null);
   const fileButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -225,36 +246,26 @@ function LiveApp({
   useEffect(() => {
     if (!openMenu) return;
 
-    const handleMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (openMenu === 'file' && fileMenuRef.current && !fileMenuRef.current.contains(target)) {
-        setOpenMenu(null);
-      }
-      if (
-        openMenu === 'settings' &&
-        settingsMenuRef.current &&
-        !settingsMenuRef.current.contains(target)
-      ) {
-        setOpenMenu(null);
-      }
+    const disclosure = () => openMenu === 'file' ? fileMenuRef.current : settingsMenuRef.current;
+    const contains = (target: EventTarget | null) => target instanceof Node && Boolean(disclosure()?.contains(target));
+    // Ordinary Tab order may leave the disclosure. Close without taking focus
+    // away from the next control; pointer/touch departure follows the same rule.
+    const handleOutside = (event: Event) => {
+      if (!contains(event.target)) setOpenMenu(null);
     };
-
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        const closingMenu = openMenu;
-        setOpenMenu(null);
-        if (closingMenu === 'file') {
-          fileButtonRef.current?.focus();
-        } else if (closingMenu === 'settings') {
-          settingsButtonRef.current?.focus();
-        }
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented || !contains(event.target)) return;
+      event.preventDefault();
+      setOpenMenu(null);
+      (openMenu === 'file' ? fileButtonRef.current : settingsButtonRef.current)?.focus();
     };
 
-    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('focusin', handleOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('focusin', handleOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [openMenu]);
@@ -270,8 +281,10 @@ function LiveApp({
   const statusCompactLabel = t[presentation.compactLabel];
   const statusDetailLabel = t[presentation.detail];
   const statusDot = STATUS_DOT_CLASS[presentation.status];
+  const StatusSymbol = STATUS_SYMBOL[presentation.status];
 
   const handleRequestCloseFile = () => {
+    fileButtonRef.current?.focus();
     setOpenMenu(null);
     if (hasUnsavedWorkForClose()) {
       setSafeCloseOpen(true);
@@ -386,9 +399,7 @@ function LiveApp({
   const closeGameModal = () => setGameModal((prev) => ({ ...prev, open: false }));
 
   const renderSettingsPopover = (includeLibrarySettings: boolean) => (
-    <div
-      role="dialog"
-      aria-label={t.settings}
+    <DisclosurePanel id={SETTINGS_ACTIONS_ID} label={t.settings} open={openMenu === 'settings'}
       className="fixed left-4 right-4 top-[72px] z-40 rounded-2xl border border-hairline bg-elevated p-4 sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-72"
     >
       <div className="space-y-4">
@@ -399,7 +410,7 @@ function LiveApp({
               type="button"
               aria-pressed={theme === 'light'}
               onClick={() => setTheme('light')}
-              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium transition-colors lg:min-h-[34px] ${
+              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
                 theme === 'light'
                   ? 'bg-active-pill text-active-ink'
                   : 'text-muted-subtle hover:text-ink'
@@ -412,7 +423,7 @@ function LiveApp({
               type="button"
               aria-pressed={theme === 'dark'}
               onClick={() => setTheme('dark')}
-              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium transition-colors lg:min-h-[34px] ${
+              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
                 theme === 'dark'
                   ? 'bg-active-pill text-active-ink'
                   : 'text-muted-subtle hover:text-ink'
@@ -431,7 +442,7 @@ function LiveApp({
               type="button"
               aria-pressed={language === 'en'}
               onClick={() => setLanguage('en')}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium transition-colors lg:min-h-[34px] ${
+              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
                 language === 'en'
                   ? 'bg-active-pill text-active-ink'
                   : 'text-muted-subtle hover:text-ink'
@@ -443,7 +454,7 @@ function LiveApp({
               type="button"
               aria-pressed={language === 'id'}
               onClick={() => setLanguage('id')}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium transition-colors lg:min-h-[34px] ${
+              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
                 language === 'id'
                   ? 'bg-active-pill text-active-ink'
                   : 'text-muted-subtle hover:text-ink'
@@ -465,6 +476,7 @@ function LiveApp({
               </label>
               <FramedSelect
                 id="gimerra-currency-select"
+                aria-describedby="gimerra-currency-help"
                 disabled={!canEdit}
                 value={data.settings.currency}
                 onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
@@ -476,7 +488,7 @@ function LiveApp({
                   </option>
                 ))}
               </FramedSelect>
-              <p className="mt-1.5 text-xs leading-snug text-muted">{t.currencyNote}</p>
+              <p id="gimerra-currency-help" className="mt-1.5 text-xs leading-snug text-muted">{t.currencyNote}</p>
             </div>
 
             <div className="border-t border-hairline pt-3">
@@ -484,6 +496,7 @@ function LiveApp({
                 type="button"
                 disabled={!canEdit}
                 onClick={() => {
+                  settingsButtonRef.current?.focus();
                   setOpenMenu(null);
                   if (canEditNow()) setVocabModalOpen(true);
                 }}
@@ -498,7 +511,7 @@ function LiveApp({
           </>
         )}
       </div>
-    </div>
+    </DisclosurePanel>
   );
 
   const renderToast = () =>
@@ -531,10 +544,11 @@ function LiveApp({
   if (isLoading) {
     return (
       <div className="erra-welcome-shell">
+        <SkipToMain label={t.skipToMain} />
         <header className="erra-welcome-header">
           <BrandLogo />
         </header>
-        <main className="erra-welcome-main">
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="erra-welcome-main focus:outline-none">
           <div
             role="status"
             aria-live="polite"
@@ -550,6 +564,7 @@ function LiveApp({
   if (!data || isSwitchGateOpen) {
     return (
       <div className="erra-welcome-shell">
+        <SkipToMain label={t.skipToMain} />
         <header className="erra-welcome-header">
           <BrandLogo />
           <div ref={settingsMenuRef} className="relative">
@@ -558,16 +573,17 @@ function LiveApp({
               type="button"
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
+              aria-controls={SETTINGS_ACTIONS_ID}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
               className="erra-welcome-settings"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            {openMenu === 'settings' && renderSettingsPopover(false)}
+            {renderSettingsPopover(false)}
           </div>
         </header>
 
-        <main className="erra-welcome-main">
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="erra-welcome-main focus:outline-none">
           <div className="erra-welcome-stack">
             {renderRecoveryBanner()}
             <WelcomeScreen
@@ -600,6 +616,8 @@ function LiveApp({
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
+      <SkipToMain label={t.skipToMain} />
+      <p role="status" aria-live="polite" aria-atomic="true" data-gimerra-file-status className="sr-only">{statusLabel}</p>
       <header className="mx-auto flex h-[var(--erra-layout-header-mobile)] w-full max-w-[var(--erra-layout-max-width)] items-center justify-between gap-2 px-[var(--erra-layout-gutter-mobile)] lg:px-[var(--erra-layout-gutter-desktop)] lg:grid lg:h-[var(--erra-layout-header-desktop)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-[var(--erra-navigation-outer-gap)] lg:items-center">
         <div className="min-w-0 shrink-0 lg:justify-self-start">
           <BrandLogo />
@@ -614,20 +632,21 @@ function LiveApp({
               type="button"
               aria-label={`${statusLabel} — ${fileName}`}
               aria-expanded={openMenu === 'file'}
+              aria-controls={FILE_ACTIONS_ID}
+              title={statusLabel}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'file' ? null : 'file')); }}
               className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center gap-1.5 rounded-full border border-control bg-elevated text-sm font-medium text-ink transition-colors hover:bg-subtle sm:w-auto sm:gap-2 sm:px-3.5 lg:h-[var(--erra-control-height-desktop)]"
             >
               <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full sm:h-2 sm:w-2 ${statusDot}`}
+                className={`hidden h-2 w-2 shrink-0 rounded-full sm:block ${statusDot}`}
                 aria-hidden="true"
               />
+              <StatusSymbol className="h-4 w-4 text-ink sm:hidden" aria-hidden="true" data-file-state={presentation.status} strokeWidth={1.75} />
               <span className="hidden whitespace-nowrap sm:inline">{statusCompactLabel}</span>
               <ChevronDown className="hidden h-4 w-4 text-muted sm:block" strokeWidth={1.75} />
             </button>
 
-            {openMenu === 'file' && (
-              <div
-                role="menu"
+              <DisclosurePanel id={FILE_ACTIONS_ID} label={t.fileActions} open={openMenu === 'file'}
                 className="fixed left-4 right-4 top-[72px] z-40 rounded-2xl border border-hairline bg-elevated p-2 sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-64"
               >
                 <div className="px-3 py-2">
@@ -646,8 +665,8 @@ function LiveApp({
                 {hasFileHandle && (saveStatus === 'unsaved' || permissionLost) && (
                   <button
                     type="button"
-                    role="menuitem"
                     onClick={() => {
+                      fileButtonRef.current?.focus();
                       setOpenMenu(null);
                       void runFileAction(async () => {
                         if (await retrySave()) showToast(t.savedToDiskToast);
@@ -662,9 +681,9 @@ function LiveApp({
 
                 <button
                   type="button"
-                  role="menuitem"
                   onClick={() => {
                     handleDownloadBackupWithToast();
+                    fileButtonRef.current?.focus();
                     setOpenMenu(null);
                   }}
                   className="flex min-h-[var(--erra-control-height-touch)] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
@@ -675,9 +694,9 @@ function LiveApp({
 
                 <button
                   type="button"
-                  role="menuitem"
                   disabled={!canEdit}
                   onClick={() => {
+                    fileButtonRef.current?.focus();
                     setOpenMenu(null);
                     if (canEditNow()) setAiSyncOpen(true);
                   }}
@@ -691,15 +710,13 @@ function LiveApp({
 
                 <button
                   type="button"
-                  role="menuitem"
                   onClick={handleRequestCloseFile}
                   className="flex min-h-[var(--erra-control-height-touch)] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
                 >
                   <FolderOutput className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
                   <span>{t.closeSwitchFile}</span>
                 </button>
-              </div>
-            )}
+              </DisclosurePanel>
           </div>
 
           <button
@@ -723,12 +740,13 @@ function LiveApp({
               type="button"
               aria-label={t.settings}
               aria-expanded={openMenu === 'settings'}
+              aria-controls={SETTINGS_ACTIONS_ID}
               onClick={() => { if (!guardInlineDraft()) setOpenMenu((cur) => (cur === 'settings' ? null : 'settings')); }}
               className="flex h-[var(--erra-control-height-touch)] w-[var(--erra-control-height-touch)] items-center justify-center rounded-full border border-control bg-elevated text-muted transition-colors hover:text-ink lg:h-[var(--erra-control-height-desktop)] lg:w-[var(--erra-control-height-desktop)]"
             >
               <Settings className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            {openMenu === 'settings' && renderSettingsPopover(true)}
+            {renderSettingsPopover(true)}
           </div>
 
           <button
@@ -745,7 +763,7 @@ function LiveApp({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
         {renderRecoveryBanner()}
 
         {activeTab === 'overview' && (
