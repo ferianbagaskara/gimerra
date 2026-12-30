@@ -83,6 +83,9 @@ export interface I18nStrings {
   manageVocabularies: string;
 
   // Welcome screen
+  skipToMain: string;
+  fileActions: string;
+  fileStartHelp: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
   openFile: string;
@@ -380,6 +383,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     currencyNote: 'Sets the display currency for this library. 100 stays 100; no exchange-rate conversion.',
     manageVocabularies: 'Manage Vocabularies',
 
+    skipToMain: 'Skip to main content',
+    fileActions: 'File actions',
+    fileStartHelp: 'Open a saved JSON file or create a new empty file and choose its location.',
     welcomeTitle: 'Your game library',
     welcomeSubtitle:
       'Track your game collection, what you want to play and what you enjoy.',
@@ -683,6 +689,9 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     currencyNote: 'Mengatur mata uang tampilan pustaka ini. 100 tetap 100; tidak ada konversi kurs.',
     manageVocabularies: 'Kelola Kosakata',
 
+    skipToMain: 'Lewati ke konten utama',
+    fileActions: 'Tindakan file',
+    fileStartHelp: 'Buka file JSON yang sudah disimpan atau buat file kosong baru dan pilih lokasinya.',
     welcomeTitle: 'Pustaka game Anda',
     welcomeSubtitle:
       'Catat koleksi game, rencana bermain, dan game yang Anda sukai.',

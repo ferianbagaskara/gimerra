@@ -55,10 +55,10 @@ export function WelcomeScreen({
   return (
     <section className="erra-welcome-card" aria-labelledby="gimerra-welcome-title">
       <h1 id="gimerra-welcome-title" className="erra-welcome-title">{t.welcomeTitle}</h1>
-      <p className="erra-welcome-subtitle">{t.welcomeSubtitle}</p>
+      <p className="erra-welcome-subtitle">{fsaSupported ? t.fileStartHelp : t.welcomeSubtitle}</p>
 
       {retainedWorkingCopy && (
-        <div className="erra-welcome-recovery" data-erra-welcome-recovery aria-labelledby="gimerra-welcome-recovery-title">
+        <section className="erra-welcome-recovery" data-erra-welcome-recovery aria-labelledby="gimerra-welcome-recovery-title">
           <h2 id="gimerra-welcome-recovery-title">{retainedCopyDurable ? t.resumeSessionTitle : t.temporaryCopy}</h2>
           <p className="erra-welcome-recovery-file">
             {retainedWorkingCopy.fileName} · <span className="tabular-nums-clean">{retainedWorkingCopy.gameCount}</span> {t.gamesUnit}
@@ -106,7 +106,7 @@ export function WelcomeScreen({
               <span>{confirmDiscard ? t.confirmDiscardLocalCopy : t.discardLocalCopy}</span>
             </button>
           </div>
-        </div>
+        </section>
       )}
 
       {error && (

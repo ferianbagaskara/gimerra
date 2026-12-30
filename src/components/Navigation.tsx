@@ -34,7 +34,7 @@ export function Navigation({
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex min-h-[var(--erra-navigation-item-mobile)] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-full px-4 py-1.5 text-xs font-medium leading-tight transition-colors ${
+            className={`flex min-h-[var(--erra-navigation-item-mobile)] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-full px-4 py-1.5 text-xs font-medium leading-tight ${
               active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
             }`}
           >
@@ -57,7 +57,7 @@ export function Navigation({
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => setActiveTab(tab.id)}
-            className={`h-[var(--erra-navigation-item-desktop)] whitespace-nowrap rounded-full px-5 text-sm font-medium transition-colors ${
+            className={`h-[var(--erra-navigation-item-desktop)] whitespace-nowrap rounded-full px-5 text-sm font-medium ${
               active ? 'bg-active-pill text-active-ink' : 'text-muted hover:text-ink'
             }`}
           >

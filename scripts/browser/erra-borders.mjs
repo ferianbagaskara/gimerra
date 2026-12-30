@@ -89,11 +89,11 @@ try {
     await auditControls(p.locator('main'),colors,'overview controls');
     await checkNoOverflow(p);
     await statusButton.click();
-    const menu=p.getByRole('menu');await frame(menu,'structure',colors,'file popover');
-    for(const item of await menu.getByRole('menuitem').all()) await borderless(item,'file menu row');
+    const menu=p.getByRole('region',{name:'File actions'});await frame(menu,'structure',colors,'file popover');
+    for(const item of await menu.getByRole('button').all()) await borderless(item,'file menu row');
     await p.keyboard.press('Escape');
     await button(p,'Settings').click();
-    const settings=p.getByRole('dialog',{name:'Settings'});await frame(settings,'structure',colors,'settings popover');
+    const settings=p.getByRole('region',{name:'Settings'});await frame(settings,'structure',colors,'settings popover');
     await frame(button(settings,'Light').locator('..'),'structure',colors,'appearance segmented group');
     await frame(button(settings,'English').locator('..'),'structure',colors,'language segmented group');
     for(const name of ['Light','Dark','English','Indonesia']) await borderless(button(settings,name),`segment ${name}`);
@@ -116,7 +116,7 @@ try {
     verify(await disabled.isDisabled(),'software rating remains disabled');
     const ds=await frame(disabled.locator('..'),'control',colors,'disabled software field','12px');
     verify(Number(ds.opacity)<1,'disabled field is visually subdued');
-    const price=button(p,`Price: ${game}`),edit=button(p,`Edit ${game}`);
+    const price=p.getByRole('button',{name:`Price: ${game} —`,exact:false}),edit=button(p,`Edit ${game}`);
     await frame(price,'control',colors,'price action','12px'); await frame(edit,'control',colors,'Edit action','12px');
     verify(await price.locator('svg').count() === 0, 'inline price has no pencil');
     await auditControls(p.locator('main'),colors,'Library controls');
@@ -141,7 +141,7 @@ try {
     await frame(form.locator('.erra-field-group'),'control',colors,'price field group','12px');
     await auditControls(form,colors,'game form controls');
     await p.keyboard.press('Escape');
-    await button(p,'Hide prices').click();verify(await p.getByRole('button',{name:`Price: ${game}`,exact:true}).count()===0,'privacy mask is non-interactive');
+    await button(p,'Hide prices').click();verify(await p.getByRole('button',{name:`Price: ${game} —`,exact:false}).count()===0,'privacy mask is non-interactive');
     await button(p,'Show prices').click();
     await button(nav(p),'Insights').click();
     const toggle=p.getByRole('switch'); if(await toggle.getAttribute('aria-checked')==='true') await toggle.click();
@@ -149,7 +149,7 @@ try {
     await toggle.click();await borderless(toggle,'active insights switch');
     await auditControls(p.locator('main'),colors,'Insights controls');
     await checkNoOverflow(p);
-    await p.getByRole('button',{name:/Saved to file/}).click();await p.getByRole('menuitem',{name:/AI Sync/}).click();
+    await p.getByRole('button',{name:/Saved to file/}).click();await p.getByRole('button',{name:/AI Sync/}).click();
     const ai=p.getByRole('dialog',{name:'AI Sync (Prompt & Merge)'});await ai.waitFor();
     await frame(ai,'structure',colors,'AI Sync dialog');await auditControls(ai,colors,'AI Sync controls');
     await p.keyboard.press('Escape');

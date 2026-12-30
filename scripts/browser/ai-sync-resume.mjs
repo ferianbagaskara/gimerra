@@ -93,7 +93,7 @@ async function review(page,raw,expected) {
 }
 async function replace(page,data) {
   await page.getByRole('button',{name:/Saved to file/i}).click();
-  await page.getByRole('menuitem',{name:'Close / Switch file'}).click();
+  await page.getByRole('button',{name:'Close / Switch file'}).click();
   await button(page,'Open existing file').waitFor();
   await openFile(page,data);
 }
@@ -121,7 +121,7 @@ try {
   await close(a);
   for(const theme of ['Light','Dark']) {
     await button(a,'Settings').click();
-    await a.getByRole('dialog',{name:'Settings'}).getByRole('button',{name:theme,exact:true}).click();
+    await a.getByRole('region',{name:'Settings'}).getByRole('button',{name:theme,exact:true}).click();
     await a.keyboard.press('Escape');
     for(const [width,height] of [[1440,900],[390,844],[320,568],[320,480]]) {
       await a.setViewportSize({width,height});await open(a);

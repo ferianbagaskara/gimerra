@@ -20,7 +20,7 @@
 
 For Library quick edits, follow `DESIGN.md` → **Library quick edits**. Patch only the selected field through `updateGame`; retain the shared verified file pipeline and Software conversion review.
 
-Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared visual changes; edit app aliases, not generated tokens.
+Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared visual changes; edit app aliases, not generated tokens. Reuse `AccessibilityPrimitives`/`EmptyLibraryState` for the actual native UI patterns. Keep visible labels in accessible names, preserve file/price privacy, use real tab keyboard relationships and keep file actions native disclosures.
 
 ## Verification Scripts
 - `npm run typecheck` — Checks `tsconfig.app.json` and `tsconfig.node.json` directly (never references-only root config).
@@ -36,6 +36,7 @@ Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared
 - `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders/welcome, file portability, numeric integrity).
 - `npm run test:numeric-integrity` — Focused actual Chromium native-file decimal and terminal revision regression.
 - `npm run test:cross-engine` — Optional matching Chromium/Firefox/WebKit engine checks, with documented actual file capability and physical-device limits.
+- `npm run verify:a11y` — Native production keyboard/focus, disclosure/tab semantics, status, privacy, mobile and first-file/recovery regression; optional separate pinned external axe QA (see `docs/RELIABILITY.md`).
 - `npm run verify:ci` — The single required local and hosted release-quality gate. Includes `npm run check:release`, which verifies stable SemVer and package/lock/changelog consistency without bumping versions.
 - Storage, compatibility or performance changes: follow `docs/RELIABILITY.md` for cross-profile portability, genuine prior-build checks, manual devices and nonblocking benchmarks.
 - PR/release work: follow `docs/RELEASE.md`, record Unreleased changes, and keep named releases/version bumps separate from normal main deployment.

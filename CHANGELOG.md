@@ -5,16 +5,19 @@ Track notable changes here, using a Keep a Changelog-inspired structure. App ver
 ## [Unreleased]
 
 ### Added
+- Native production accessibility gate: keyboard skip/disclosure/dialog/tab behavior, visible labels, real file status/recovery, reflow and privacy. Optional pinned external axe audit, no runtime dependency.
 - Optional Chromium/Firefox/WebKit production diagnostics and explicit v1.0 readiness/origin-migration checklist.
 - Automated cross-profile JSON portability and stale-file conflict checks with native Chromium file streams, including explicit recovery and AI Sync export identity.
 - Release metadata consistency check in CI, reusable local performance diagnostic, actual-build upgrade check, and cross-device release/reliability checklist.
 
 ### Changed
+- Clarify first-file Open/Create guidance and share an empty first-game view across Overview and Library. Reuse native accessible disclosure/tab/skip primitives without changing schema or file behavior.
 - Group verification scripts under `scripts/checks`, `scripts/browser` and `scripts/bench` with unchanged existing npm commands; clarify README and data ownership.
 - Align the welcome screen with the Erra family: centered file actions and read-only demo, consistent spacing, light/dark borders, and a distinct scroll-safe recovery panel.
 - Library mounts only the active responsive presentation instead of desktop and mobile copies of every row. Its 64rem breakpoint follows the browser default font, and focused controls/shared price drafts survive viewport changes.
 
 ### Fixed
+- Match accessible names to visible price and language labels, use the selected page language, preserve focus across explicit file actions/dialogs, add distinct mobile save-state icons/live status, restore readable vocabulary counts, keyboard AI prompt scrolling and proper named tabpanels. Remove verified unreadable active-state fill/ink crossfades while retaining other motion.
 - Reject invalid full-editor price text without silently removing a sign, characters or extra decimals. Reject numeric JSON tokens and legacy numeric strings that cannot round-trip without changing their decimal value; preserve unchanged imported precision.
 - Stop ordinary edits and AI fills when a JSON revision cannot advance safely; retain verified data and exact backup access. Saving an unchanged full editor is a true no-op: no timestamp, revision, file or recovery/AI record changes, including at the last writable revision.
 - Require explicit full-editor review for software conversion from Overview as well as Library; cancellation preserves all game details and exact file bytes.

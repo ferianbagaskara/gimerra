@@ -5,6 +5,7 @@ import { applyTheme, watchSystemTheme } from '../lib/theme';
 import { getStrings } from '../lib/i18n';
 import type { NavTab } from '../types/game';
 import { BrandLogo } from './BrandLogo';
+import { MAIN_CONTENT_ID, SkipToMain } from './AccessibilityPrimitives';
 import { Navigation } from './Navigation';
 import { OverviewView } from './views/OverviewView';
 import { LibraryView } from './views/LibraryView';
@@ -34,13 +35,16 @@ export function DemoPreview({
     const root = document.documentElement;
     const dark = root.classList.contains('dark');
     const previousTheme = root.getAttribute('data-theme');
+    const previousLang = root.lang;
     return () => {
       root.classList.toggle('dark', dark);
+      root.lang = previousLang;
       if (previousTheme === null) root.removeAttribute('data-theme');
       else root.setAttribute('data-theme', previousTheme);
     };
   }, []);
   useLayoutEffect(() => applyTheme(theme), [theme]);
+  useLayoutEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
     if (!themeExplicit) return watchSystemTheme(setTheme);
   }, [themeExplicit]);
@@ -56,6 +60,7 @@ export function DemoPreview({
   const viewProps = { games: data.games, currency: data.settings.currency, hidePrices, lang };
   return (
     <div className="min-h-screen bg-canvas text-ink" data-demo-preview>
+      <SkipToMain label={t.skipToMain} />
       <header className="mx-auto flex h-[var(--erra-layout-header-mobile)] w-full max-w-[var(--erra-layout-max-width)] items-center justify-between gap-2 px-[var(--erra-layout-gutter-mobile)] lg:px-[var(--erra-layout-gutter-desktop)] lg:grid lg:h-[var(--erra-layout-header-desktop)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-[var(--erra-navigation-outer-gap)]">
         <BrandLogo />
         <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={lang} />
@@ -80,14 +85,14 @@ export function DemoPreview({
           <button
             type="button"
             className={utility}
-            aria-label={lang === 'en' ? t.indonesia : t.english}
+            aria-label={lang === 'en' ? `ID — ${t.indonesia}` : `EN — ${t.english}`}
             onClick={() => setLang(lang === 'en' ? 'id' : 'en')}
           >
             <span className="text-xs font-semibold">{lang === 'en' ? 'ID' : 'EN'}</span>
           </button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
         <section className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-hairline bg-surface p-4 md:rounded-3xl">
           <div className="min-w-0 flex-1">
             <h2 ref={titleRef} tabIndex={-1} className="text-sm font-semibold text-ink">

@@ -15,7 +15,7 @@
     "check:json": "node scripts/checks/validate-gimerra-json.mjs example-gimerra-data.json",
     "test:ux": "node scripts/browser/ux-comfort.mjs",
     "test:file-only": "node scripts/browser/file-only.mjs",
-    "verify:ci": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run check:erra && npm run check:release && npm run build && npm run test:browser",
+    "verify:ci": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run check:erra && npm run check:release && npm run build && npm run test:browser && npm run verify:a11y",
     "test:library-inline": "node scripts/browser/library-inline.mjs",
     "check:erra": "node scripts/checks/check-erra-tokens.mjs",
     "test:erra": "node scripts/browser/erra-adoption.mjs",
@@ -26,7 +26,8 @@
     "benchmark:local": "node scripts/bench/benchmark-local.mjs",
     "test:erra-welcome": "node scripts/browser/erra-welcome.mjs",
     "test:numeric-integrity": "node scripts/browser/numeric-integrity.mjs",
-    "test:cross-engine": "node scripts/browser/cross-engine.mjs"
+    "test:cross-engine": "node scripts/browser/cross-engine.mjs",
+    "verify:a11y": "node scripts/browser/a11y.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.1",

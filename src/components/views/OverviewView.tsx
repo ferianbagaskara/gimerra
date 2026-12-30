@@ -1,3 +1,4 @@
+import { EmptyLibraryState } from '../EmptyLibraryState';
 import { FramedSelect } from '../FramedSelect';
 import { useMemo } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
@@ -113,6 +114,13 @@ export function OverviewView({
 
   const visiblePlaying = stats.playing.slice(0, MAX_CURRENTLY_PLAYING);
   const hasMorePlaying = stats.playing.length > MAX_CURRENTLY_PLAYING;
+
+  if (games.length === 0) return <div>
+    <div className="mb-[var(--erra-layout-heading-gap)] flex items-center justify-between gap-3 lg:h-[var(--erra-typography-heading-line)]">
+      <h1 className="text-[length:var(--erra-typography-heading-size)] font-semibold leading-[var(--erra-typography-heading-line)] tracking-[-0.025em] text-ink">{t.overview}</h1>
+    </div>
+    <EmptyLibraryState lang={lang} onAdd={onOpenAddGame} showCompletionHelp />
+  </div>;
 
   return (
     <div>

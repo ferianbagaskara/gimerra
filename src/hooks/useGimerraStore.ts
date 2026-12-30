@@ -468,6 +468,9 @@ export function useGimerraStore(themeActive = true) {
   useLayoutEffect(() => {
     if (themeActive) applyTheme(theme);
   }, [theme, themeActive]);
+  useLayoutEffect(() => {
+    if (themeActive) document.documentElement.lang = language;
+  }, [language, themeActive]);
 
   useEffect(() => {
     if (!themeExplicit) return watchSystemTheme(setThemeState);

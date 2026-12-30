@@ -14,7 +14,7 @@ const button = (scope, name) => scope.getByRole('button', {name, exact:true});
 const title = 'Numeric integrity synthetic game';
 const fixture = (revision = 0) => ({ ...structuredClone(example), revision, games: [{ ...example.games[0], name:title, boughtPrice:12.34567, playPriority:'', gameplayExperience:'', category:[] }] });
 const field = (p, label) => p.locator('.gimerra-library-select:visible').getByRole('combobox',{name:`${label}: ${title}`,exact:true});
-const priceButton = p => button(p,`Price: ${title}`);
+const priceButton = p => p.getByRole('button',{name:`Price: ${title} —`,exact:false});
 const inlinePrice = p => p.getByRole('textbox',{name:`Price: ${title}`,exact:true});
 const form = p => p.getByRole('dialog',{name:'Edit Game'});
 const fullPrice = p => form(p).locator('#game-form-price');
@@ -132,7 +132,7 @@ try {
     assert(await priceButton(p).isDisabled()); assert(await button(p,`Edit ${title}`).isDisabled());
     await p.locator('header button[aria-label="Settings"]').click();
     assert(await p.locator('#gimerra-currency-select').isDisabled()); assert(await button(p,'Manage Vocabularies').isDisabled()); await p.keyboard.press('Escape');
-    await p.getByRole('button',{name:/Saved to file/}).click();assert(await p.getByRole('menuitem',{name:'AI Sync (Prompt & Merge)',exact:true}).isDisabled());await p.keyboard.press('Escape');assert(await button(p,'Add Game').isDisabled());
+    await p.getByRole('button',{name:/Saved to file/}).click();assert(await p.getByRole('button',{name:'AI Sync (Prompt & Merge)',exact:true}).isDisabled());await p.keyboard.press('Escape');assert(await button(p,'Add Game').isDisabled());
     const download = p.waitForEvent('download'); await button(revisionAlert(p),'Download backup JSON').click(); assert.equal(await readFile(await (await download).path(),'utf8'),terminal);
     await bytesUnchanged(p,terminal,Number.MAX_SAFE_INTEGER);
     await p.reload(); await button(p,'Open existing file').click(); await waitSaved(p); await revisionAlert(p).waitFor();
@@ -147,7 +147,7 @@ try {
     proposal.games[0].playPriority='P1 — Must Play';await ai.getByRole('tab',{name:/Import & Review/}).click();await ai.locator('#ai-sync-json-input').fill(JSON.stringify(proposal));await button(ai,'Analyze JSON').click();await button(ai,'Apply 1 Approved Fills').click();
     await ai.waitFor({state:'hidden'});await waitSaved(p);await revisionAlert(p).waitFor();const terminal=await readNativeFile(p), saved=JSON.parse(terminal);
     assert.equal(saved.games[0].playPriority,'P1 — Must Play');assert.equal(saved.revision,Number.MAX_SAFE_INTEGER);assert.equal((await readJournal(p))['ai-sync-pending'],undefined);
-    await p.getByRole('button',{name:/Saved to file/}).click();assert(await p.getByRole('menuitem',{name:'AI Sync (Prompt & Merge)',exact:true}).isDisabled());await p.keyboard.press('Escape');await bytesUnchanged(p,terminal,Number.MAX_SAFE_INTEGER);
+    await p.getByRole('button',{name:/Saved to file/}).click();assert(await p.getByRole('button',{name:'AI Sync (Prompt & Merge)',exact:true}).isDisabled());await p.keyboard.press('Escape');await bytesUnchanged(p,terminal,Number.MAX_SAFE_INTEGER);
     await context.close();console.log('PASS AI apply advances the last safe revision once, consumes ticket, then cannot start another mutation');
   }
   {

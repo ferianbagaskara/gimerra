@@ -97,7 +97,7 @@ async function getCspViolations(page) {
 async function setTheme(page, mode) {
   await page.getByRole('button', { name: 'Settings' }).click();
   const targetName = mode === 'dark' ? 'Dark' : 'Light';
-  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: targetName }).click();
+  await page.getByRole('region', { name: 'Settings' }).getByRole('button', { name: targetName }).click();
   await page.keyboard.press('Escape');
 }
 
@@ -556,7 +556,7 @@ async function runSuite() {
 
     // Verify Close / Switch retains working copy safely on Welcome
     await page.getByRole('button', { name: /Saved to file/i }).click();
-    await page.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+    await page.getByRole('button', { name: 'Close / Switch file' }).click();
     await page.getByText('Recovery copy available', {exact:true}).waitFor();
     assert(true, 'Close / Switch retains recovery without browser-only editing');
 
@@ -851,7 +851,7 @@ async function runSuite() {
 
     // Stale Tab B selects Close / Switch file -> Keep copy & switch
     await tabB.locator('header button[aria-label*="example-gimerra-data.json"]').click();
-    await tabB.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+    await tabB.getByRole('button', { name: 'Close / Switch file' }).click();
     await tabB.getByRole('button', { name: /Return to connected file/i }).waitFor();
     await tabB.waitForTimeout(350);
     const idbAfterStaleB = await readIdbState(tabB);
@@ -894,7 +894,7 @@ async function runSuite() {
     const beforeSwitch = await readIdbState(singlePage);
 
     await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
-    await singlePage.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+    await singlePage.getByRole('button', { name: 'Close / Switch file' }).click();
     await singlePage.getByRole('button', { name: /Return to connected file/i }).waitFor();
     await singlePage.waitForTimeout(450);
     await singlePage.getByRole('button', { name: /Return to connected file/i }).click();
@@ -923,7 +923,7 @@ async function runSuite() {
     await singlePage.getByRole('dialog').getByRole('button', { name: 'Add Game' }).click();
     await waitSaved(singlePage);
     await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
-    await singlePage.getByRole('menuitem', { name: 'Close / Switch file' }).click();
+    await singlePage.getByRole('button', { name: 'Close / Switch file' }).click();
     assert((await readIdbState(singlePage)).active?.games===5, 'Safe switch retains actual latest file-backed snapshot');
     await openFile(singlePage, JSON.parse(fs.readFileSync('example-gimerra-data.json','utf8')));
     const afterReplace = await readIdbState(singlePage);

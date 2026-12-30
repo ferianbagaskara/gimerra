@@ -23,7 +23,7 @@ fixture.games[0] = {...fixture.games[0], name:title, boughtPrice:12.34567, gameS
 const initial = JSON.stringify(fixture,null,2)+'\n';
 const field = (p,name)=>p.locator('.gimerra-library-select:visible').getByRole('combobox',{name:`${name}: ${title}`,exact:true});
 async function download(p, target){const pending=p.waitForEvent('download');await target.click();return readFile(await(await pending).path(),'utf8');}
-async function backup(p){await status(p).click();return download(p,p.getByRole('menuitem',{name:'Download backup JSON',exact:true}));}
+async function backup(p){await status(p).click();return download(p,p.getByRole('button',{name:'Download backup JSON',exact:true}));}
 async function exportAi(p){await nav(p,'Overview');await button(p,'Sync JSON').click();await dialog(p).getByText(/Pending export saved in this browser/).waitFor();return JSON.parse(await download(p,button(dialog(p),'Download JSON')));}
 async function closeAi(p){await button(dialog(p),'Cancel').click();await dialog(p).waitFor({state:'hidden'});}
 async function noOverflow(p, label){
@@ -106,7 +106,7 @@ async function run(key){
       await a.p.locator(desktop?'main table:visible':'main article:visible').first().waitFor();
       await visibleLibrary(a.p);await framedSelectors(a.p,`${key} library ${width}`);await button(a.p,'More filters').click();await framedSelectors(a.p,`${key} advanced filters ${width}`);await button(a.p,'More filters').click();assert.equal(await button(a.p.locator('nav:visible'),'Library').getAttribute('aria-current'),'page');await noOverflow(a.p,`${key} library ${width}`);
     }
-    await button(a.p,'Settings').click();await a.p.getByRole('dialog',{name:'Settings'}).waitFor();await button(a.p,'Dark').click();await framedSelectors(a.p.getByRole('dialog',{name:'Settings'}),`${key} dark settings`);await a.p.keyboard.press('Escape');assert.equal(await a.p.evaluate(()=>document.documentElement.dataset.theme),'dark');
+    await button(a.p,'Settings').click();await a.p.getByRole('region',{name:'Settings'}).waitFor();await button(a.p,'Dark').click();await framedSelectors(a.p.getByRole('region',{name:'Settings'}),`${key} dark settings`);await a.p.keyboard.press('Escape');assert.equal(await a.p.evaluate(()=>document.documentElement.dataset.theme),'dark');
     await button(a.p,`Edit ${title}`).click();const editor=a.p.getByRole('dialog',{name:'Edit Game'});await editor.waitFor();await framedSelectors(editor,`${key} dark editor`);const amount=editor.locator('#game-form-price');await amount.fill('-50');await button(editor,'Save Changes').click();await editor.getByRole('alert').filter({hasText:/valid non-negative/}).waitFor();assert.equal(await read(a.p),initial);await button(editor,'Cancel').last().click();await editor.waitFor({state:'hidden'});
     await field(a.p,'Status').focus();await field(a.p,'Status').selectOption('Completed');await waitSaved(a.p);
     const aSaved=await read(a.p), aData=JSON.parse(aSaved);assert.equal(aData.revision,fixture.revision+1);assert.equal(aData.games[0].backlogStatus,'Completed');assert.equal(aData.games[0].boughtPrice,12.34567);assert.deepEqual(aData.games.slice(1),fixture.games.slice(1));

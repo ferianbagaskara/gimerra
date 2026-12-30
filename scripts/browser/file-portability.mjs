@@ -45,7 +45,7 @@ async function download(p, target) {
 }
 async function backup(p) {
   await status(p).click();
-  return download(p, p.getByRole('menuitem', { name: 'Download backup JSON', exact: true }));
+  return download(p, p.getByRole('button', { name: 'Download backup JSON', exact: true }));
 }
 async function exportAi(p) {
   await button(p.locator('nav:visible'), 'Overview').click();

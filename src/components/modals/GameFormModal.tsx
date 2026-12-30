@@ -680,7 +680,7 @@ export function GameFormModal({
                             disabled={isSoftware}
                             aria-pressed={selected}
                             onClick={() => toggleCategory(tag)}
-                            className={`min-h-[var(--erra-control-height-touch)] rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
+                            className={`min-h-[var(--erra-control-height-touch)] rounded-full px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[32px] ${
                               selected
                                 ? 'bg-active-pill text-active-ink'
                                 : 'border border-control bg-elevated text-ink hover:bg-subtle'
