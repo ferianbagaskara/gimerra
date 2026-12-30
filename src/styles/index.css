@@ -163,6 +163,43 @@
   }
 }
 
+/* Standard framed selectors: same native popup, neutral Erra field, consistent
+ * chevron and reserved text space in every engine (no platform gray bevel). */
+.gimerra-framed-select {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.gimerra-framed-select[data-compact] {
+  width: auto;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.gimerra-framed-select > select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 32px;
+}
+.gimerra-framed-select-chevron {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 10px;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--erra-color-muted);
+  pointer-events: none;
+}
+.gimerra-framed-select:has(> select:disabled) > .gimerra-framed-select-chevron { opacity: .6; }
+@media (forced-colors: active) {
+  .gimerra-framed-select > select { appearance: auto; -webkit-appearance: auto; padding-inline-end: 12px; }
+  .gimerra-framed-select-chevron { display: none; }
+}
+
 /* The real native select covers its full control; its visible value is a wrapping
  * sibling, avoiding native single-line text clipping. No custom popup/ARIA role. */
 .gimerra-library-select {

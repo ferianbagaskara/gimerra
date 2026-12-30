@@ -73,6 +73,9 @@ When linked to a disk file via the File System Access API:
 - Enforces a **10 MiB** UTF-8 size limit (`src/lib/storage/jsonSafety.ts`), checking `Blob.size` **before** reading bytes into memory.
 - Decodes UTF-8 strictly with `TextDecoder('utf-8', { fatal: true })` to reject malformed byte sequences.
 - Rejects duplicate JSON object keys and dangerous prototype-pollution keys (`__proto__`, `constructor`, `prototype`, including unicode-escaped variants) at any nesting depth.
+- Checks original JSON number tokens against the decimal value of their finite stored Number; rejects rounding, overflow and underflow before an editable session. Mathematically equivalent exponents/trailing zeros are allowed. Legacy decimal price strings use the same value check. An explicit price edit accepts only valid non-negative amounts with up to two decimals that can round-trip exactly; unchanged higher-precision imported amounts are preserved. Invalid nonempty input remains available for correction, never silently converted to zero.
+- An unchanged full game editor Save leaves the current document, exact original file bytes, recovery records and active AI ticket untouched. Compare normalized persisted details before stamping `updatedAt` or advancing the revision; untouched imported spelling/precision is not a change.
+- Revisions are non-negative safe integers. The last safe revision may be saved once; at the limit, all mutations (including AI fills/currency/vocabulary) are blocked, and the file remains viewable and downloadable without incrementing or restamping it.
 - Rejects duplicate `game.id` values and invalid canonical v1 field values (`backlogStatus`, `myRating`, `playPriority`, negative/non-finite `boughtPrice`, unknown `settings.currency`, malformed `category`/`vocabularies`, >50,000 games).
 - Explicitly supported legacy migrations (e.g., `S — Must Play`..`D — Optional`, unversioned/v0 docs, em-dash variants) are preserved verbatim in `recovery` **before** migrating. (AI Sync accepts only `P1`–`P5`.)
 
@@ -86,7 +89,11 @@ When linked to a disk file via the File System Access API:
 
 ```bash
 npm run verify:ci
+# Optional, with all requested matching browser engines installed:
+npm run test:cross-engine
 ```
+
+Offline checks live in `scripts/checks/`, production browser suites and helpers in `scripts/browser/`, and optional benchmarks in `scripts/bench/`. Existing npm script names are unchanged. `check:json` shares the app’s bounded raw JSON scanner (including strict UTF-8, duplicate/dangerous keys and lossy decimals).
 
 ## Resumable AI Sync
 The app-owned `gimerra-working-copy` IndexedDB records store holds at most one separate `ai-sync-pending` record (metadata version, original contract/dataset/revision/export/session ID/exportedAt, SHA-256 of the complete validated canonical document). It is not included in backup JSON and contains no titles, prices, prompt, response, approved fills or duplicate library. Start/Resume and explicit regeneration compare the active document and ticket in one transaction. Content-changing writes clear the ticket; identical reopen and disk-status metadata updates do not. Apply checks the ticket and exact active source inside the same working-copy CAS transaction, increments the document revision, consumes the matching ticket and retains the prior raw working copy. After verified recovery commit, apply awaits exact linked-file write/readback and the matching metadata CAS before showing an applied notice; if a transaction committed but readback was superseded/unavailable, pause editing and explicitly reconnect the file. Temporary exports cannot apply without verified ticket storage. Legacy exports that were never recorded cannot be reconstructed; start a new export. A pending AI-Sync export can resume in the same browser profile with its exact unchanged dataset; it is not a transferable library record. On a different device/browser profile, start a new export instead of applying an old response.

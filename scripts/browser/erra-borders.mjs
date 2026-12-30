@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { installFileHarness, openFile, waitSaved, diskData, example } from './file-test-helpers.mjs';
+import { measureFramedSelectors, framedSelectIsReadable } from './select-test-helpers.mjs';
 
 const server = await preview({ base: '/gimerra/', preview: { host: '127.0.0.1', port: 0 } });
 const browser = await chromium.launch({ ...(process.env.GIMERRA_CHROME_PATH ? { executablePath: process.env.GIMERRA_CHROME_PATH } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -53,12 +54,13 @@ async function auditControls(scope, colors, detail) {
     return [{ text: el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName, border:s.borderTop, background:s.backgroundColor }];
   }), colors);
   verify(mismatches.length === 0, `${detail} unexpected interactive edges ${JSON.stringify(mismatches)}`);
+  for(const m of await measureFramedSelectors(scope)) verify(framedSelectIsReadable(m),`${detail} unreadable native framed select ${JSON.stringify(m)}`);
 }
 async function checkNoOverflow(p) {
   verify(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'whole-page horizontal overflow');
 }
 try {
-  for (const theme of process.env.GIMERRA_BORDER_QUICK ? ['light'] : ['light','dark']) for (const width of process.env.GIMERRA_BORDER_QUICK ? [1440] : [320,390,1024,1440]) {
+  for (const theme of process.env.GIMERRA_BORDER_QUICK ? ['light'] : ['light','dark']) for (const width of process.env.GIMERRA_BORDER_QUICK ? [1440] : [320,390,768,1024,1440]) {
     tag = `${width}px ${theme}`;
     const colors = palette(theme);
     const context = await browser.newContext({ viewport:{width,height:900}, colorScheme:theme, reducedMotion:'reduce' });
@@ -150,7 +152,13 @@ try {
     await p.getByRole('button',{name:/Saved to file/}).click();await p.getByRole('menuitem',{name:/AI Sync/}).click();
     const ai=p.getByRole('dialog',{name:'AI Sync (Prompt & Merge)'});await ai.waitFor();
     await frame(ai,'structure',colors,'AI Sync dialog');await auditControls(ai,colors,'AI Sync controls');
-    await p.keyboard.press('Escape');await context.close();groups++;console.log(`Checked ${tag}`);
+    await p.keyboard.press('Escape');
+    if(width===320&&theme==='light') {
+      await button(nav(p),'Library').click();await p.emulateMedia({forcedColors:'active'});
+      const native=p.locator('.gimerra-framed-select:visible').first();
+      verify(await native.evaluate(el=>getComputedStyle(el.querySelector('select')).appearance==='auto'&&getComputedStyle(el.querySelector('svg')).display==='none'),'forced colors keeps native system dropdown arrow');
+    }
+    await context.close();groups++;console.log(`Checked ${tag}`);
   }
   assert.deepEqual(errors,[]);
   if(failures.length) {console.error(failures.slice(0,40).join('\n'));console.error(`${failures.length} inconsistent role boundaries out of ${assertions} checks`);}

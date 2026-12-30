@@ -1,7 +1,8 @@
+import { FramedSelect } from '../FramedSelect';
 import { useMemo } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import type { GamePatch } from '../../hooks/useGimerraStore';
-import { formatPrice, needsAiFill } from '../../lib/defaults';
+import { formatPrice, needsAiFill, requiresSoftwareStatusReview } from '../../lib/defaults';
 import { getBacklogStatusLabel, getStrings } from '../../lib/i18n';
 import type { BacklogStatus, CurrencyCode, GameEntry, Language } from '../../types/game';
 import { PriorityBadge, RatingBadge, STATUS_DOT_COLOR } from '../TierBadge';
@@ -282,22 +283,25 @@ export function OverviewView({
                       {formatPrice(game.boughtPrice, currency, hidePrices)}
                     </span>
                     {onUpdateGame ? (
-                      <select
+                      <FramedSelect compact
                         aria-label={`${t.backlogStatus}: ${game.name}`}
                         value={game.backlogStatus}
-                        onChange={(event) =>
-                          onUpdateGame(game.id, {
-                            backlogStatus: event.target.value as BacklogStatus,
-                          })
-                        }
+                        onChange={(event) => {
+                          const next = event.target.value as BacklogStatus;
+                          if (next === game.backlogStatus) return;
+                          // Exactly the same review as Library: no destructive
+                          // reset of rating/priority/AI tags from a quick select.
+                          if (requiresSoftwareStatusReview(game.backlogStatus, next)) onSelectGame?.(game);
+                          else onUpdateGame(game.id, { backlogStatus: next });
+                        }}
                         className="h-[var(--erra-control-height-touch)] rounded-xl border border-control bg-surface px-2.5 text-xs font-medium text-ink lg:h-9"
                       >
                         {ALL_BACKLOG_STATUSES.map((status) => (
-                          <option key={status} value={status}>
-                            {getBacklogStatusLabel(status, lang)}
+                          <option key={status} value={status} disabled={requiresSoftwareStatusReview(game.backlogStatus, status) && !onSelectGame}>
+                            {getBacklogStatusLabel(status, lang)}{requiresSoftwareStatusReview(game.backlogStatus, status) ? (lang === 'id' ? ' · Ubah…' : ' · Edit…') : ''}
                           </option>
                         ))}
-                      </select>
+                      </FramedSelect>
                     ) : (
                       <span className="text-xs text-muted">
                         {getBacklogStatusLabel(game.backlogStatus, lang)}

@@ -1,3 +1,5 @@
+import { parseExactDecimal } from '../decimalLexeme.ts';
+
 export const MAX_JSON_BYTES = 10 * 1024 * 1024; // 10 MiB
 
 const DANGEROUS_KEYS: ReadonlySet<string> = new Set([
@@ -98,7 +100,7 @@ function assertNoDuplicateKeys(rawText: string): void {
     throw new SyntaxError(`Unexpected token in JSON at position ${pos}.`);
   }
 
-  function scanNumber(): void {
+  function scanNumber(path: string): void {
     const start = pos;
     if (rawText.charCodeAt(pos) === 0x2d) pos += 1;
     if (rawText.charCodeAt(pos) === 0x30) {
@@ -132,6 +134,11 @@ function assertNoDuplicateKeys(rawText: string): void {
       if (pos === expStart) {
         throw new SyntaxError(`Invalid exponent in JSON number at position ${start}.`);
       }
+    }
+    // The native parser has already validated syntax; check the original token
+    // before an admitted library can be re-serialized with rounded data.
+    if (parseExactDecimal(rawText.slice(start, pos)) === null) {
+      throw new SyntaxError(`JSON number at ${path} cannot be represented without changing its decimal value.`);
     }
   }
 
@@ -227,7 +234,7 @@ function assertNoDuplicateKeys(rawText: string): void {
       return;
     }
     if (ch === 0x2d || (ch >= 0x30 && ch <= 0x39)) {
-      scanNumber();
+      scanNumber(path);
       return;
     }
     throw new SyntaxError(`Unexpected token in JSON at position ${pos}.`);
@@ -241,7 +248,7 @@ function assertNoDuplicateKeys(rawText: string): void {
 }
 
 /**
- * Parses JSON strictly, rejecting oversized payloads and duplicate object keys at any depth.
+ * Parses JSON strictly, rejecting oversized payloads, duplicate/dangerous keys and lossy numbers at any depth.
  */
 export function parseJsonStrictNoDuplicateKeys(
   rawText: string,

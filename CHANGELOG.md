@@ -5,11 +5,19 @@ Track notable changes here, using a Keep a Changelog-inspired structure. App ver
 ## [Unreleased]
 
 ### Added
+- Optional Chromium/Firefox/WebKit production diagnostics and explicit v1.0 readiness/origin-migration checklist.
 - Automated cross-profile JSON portability and stale-file conflict checks with native Chromium file streams, including explicit recovery and AI Sync export identity.
 - Release metadata consistency check in CI, reusable local performance diagnostic, actual-build upgrade check, and cross-device release/reliability checklist.
 
 ### Changed
+- Group verification scripts under `scripts/checks`, `scripts/browser` and `scripts/bench` with unchanged existing npm commands; clarify README and data ownership.
 - Align the welcome screen with the Erra family: centered file actions and read-only demo, consistent spacing, light/dark borders, and a distinct scroll-safe recovery panel.
 - Library mounts only the active responsive presentation instead of desktop and mobile copies of every row. Its 64rem breakpoint follows the browser default font, and focused controls/shared price drafts survive viewport changes.
+
+### Fixed
+- Reject invalid full-editor price text without silently removing a sign, characters or extra decimals. Reject numeric JSON tokens and legacy numeric strings that cannot round-trip without changing their decimal value; preserve unchanged imported precision.
+- Stop ordinary edits and AI fills when a JSON revision cannot advance safely; retain verified data and exact backup access. Saving an unchanged full editor is a true no-op: no timestamp, revision, file or recovery/AI record changes, including at the last writable revision.
+- Require explicit full-editor review for software conversion from Overview as well as Library; cancellation preserves all game details and exact file bytes.
+- Remove engine-specific gray select bevels and reserve text/chevron space with a responsive filter layout; native keyboard controls and forced-colors dropdown arrows remain available.
 
 Existing repository history is not retroactively assigned release numbers. The current package version remains unchanged until an explicit release decision.

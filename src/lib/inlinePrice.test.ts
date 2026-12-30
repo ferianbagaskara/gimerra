@@ -18,3 +18,7 @@ describe('inline price validation', () => {
     expect(parseInlinePrice('12,35', 12.34567, 'IDR', true)).toBe(12.35);
   });
 });
+
+it.each(['70368744177664,01', '90071992547409,91'])('rejects %s when a Number would alter its requested cent', raw => {
+  expect(parseInlinePrice(raw, 400, 'IDR', true)).toBeNull();
+});

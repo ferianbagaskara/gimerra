@@ -1,3 +1,4 @@
+import { FramedSelect } from '../FramedSelect';
 import {
   useLayoutEffect,
   useMemo,
@@ -12,9 +13,10 @@ import type { GamePatch, NewGameInput } from '../../hooks/useGimerraStore';
 import {
   computeCaretPosition,
   formatNumberForPriceInput,
+  formatEditablePriceChange,
   formatPriceInput,
   getCurrencySeparators,
-  parsePriceInput,
+  parseStrictPriceInput,
 } from '../../lib/currencyInput';
 import { CURRENCY_META, formatPrice } from '../../lib/defaults';
 import {
@@ -116,6 +118,7 @@ export function GameFormModal({
   const [backlogStatus, setBacklogStatus] = useState<BacklogStatus>('Not Started');
   const [myRating, setMyRating] = useState<MyRating>('N/A — Not Started');
   const [boughtPriceText, setBoughtPriceText] = useState('');
+  const [priceError, setPriceError] = useState(false);
   const [purchaseExpanded, setPurchaseExpanded] = useState(false);
   const [gameStore, setGameStore] = useState('N/A');
   const [playPriority, setPlayPriority] = useState<PlayPriority>('');
@@ -175,6 +178,7 @@ export function GameFormModal({
     }
 
     setNameError(null);
+    setPriceError(false);
     setConfirmingDelete(false);
     pendingCaretRef.current = null;
     gameFieldsBeforeSoftware.current = null;
@@ -222,37 +226,58 @@ export function GameFormModal({
   const currencySymbol = CURRENCY_META[currency].symbol;
   const priceDecimal = getCurrencySeparators(currency).decimal;
 
+  const strictFullPrice = (raw: string) => parseStrictPriceInput(raw, currency, {
+    allowCurrencyPrefix: true, allowTrailingDecimal: true, allowAlternateGrouping: true,
+  });
+  const effectivePrice = mode === 'edit' && initialGame && !priceTouchedRef.current
+    ? initialGame.boughtPrice : strictFullPrice(boughtPriceText);
+
   const handlePriceChange = (event: ChangeEvent<HTMLInputElement>) => {
     priceTouchedRef.current = true;
+    setPriceError(false);
     const raw = event.target.value;
     const rawCaret = event.target.selectionStart ?? raw.length;
-    const formatted = formatPriceInput(raw, currency);
-    pendingCaretRef.current = computeCaretPosition(raw, rawCaret, formatted, currency);
+    const input = event.nativeEvent;
+    const digitEdit = input instanceof InputEvent && (input.inputType.startsWith('delete') || (input.inputType === 'insertText' && /^[0-9]$/.test(input.data ?? '')));
+    const formatted = formatEditablePriceChange(raw, boughtPriceText, currency, digitEdit);
+    pendingCaretRef.current = formatted === raw ? null : computeCaretPosition(raw, rawCaret, formatted, currency);
     setBoughtPriceText(formatted);
   };
 
   const handlePricePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     priceTouchedRef.current = true;
+    setPriceError(false);
     event.preventDefault();
     const pasted = event.clipboardData.getData('text');
     const input = event.currentTarget;
     const start = input.selectionStart ?? boughtPriceText.length;
     const end = input.selectionEnd ?? boughtPriceText.length;
     const merged = boughtPriceText.slice(0, start) + pasted + boughtPriceText.slice(end);
-    const rawCaret = start + pasted.length;
+    const parsed = strictFullPrice(merged);
+    if (parsed === null) {
+      // Retain the actual invalid pasted text for correction.
+      pendingCaretRef.current = start + pasted.length;
+      setBoughtPriceText(merged);
+      setPriceError(true);
+      return;
+    }
     const opts = { allowAlternateDecimal: true };
     const formatted = formatPriceInput(merged, currency, opts);
-    pendingCaretRef.current = computeCaretPosition(merged, rawCaret, formatted, currency, opts);
-    setBoughtPriceText(formatted);
+    // Formatting is presentation only; its result must preserve the validated amount.
+    const normalized = strictFullPrice(formatted) === parsed ? formatted : formatNumberForPriceInput(parsed, currency);
+    pendingCaretRef.current = computeCaretPosition(merged, start + pasted.length, normalized, currency, opts);
+    setBoughtPriceText(normalized);
   };
 
   const handlePriceBlur = () => {
-    if (!boughtPriceText.trim()) {
-      setBoughtPriceText('');
+    if (!priceTouchedRef.current) return; // Untouched imported precision stays exact.
+    const parsed = strictFullPrice(boughtPriceText);
+    if (parsed === null) {
+      setPriceError(true);
       return;
     }
-    const parsed = parsePriceInput(boughtPriceText, currency);
-    setBoughtPriceText(formatNumberForPriceInput(parsed, currency));
+    setPriceError(false);
+    setBoughtPriceText(boughtPriceText.trim() ? formatNumberForPriceInput(parsed, currency) : '');
   };
 
   const handleStatusChange = (nextStatus: BacklogStatus) => {
@@ -308,29 +333,39 @@ export function GameFormModal({
       return;
     }
 
+    const price = mode === 'edit' && initialGame && !priceTouchedRef.current
+      ? initialGame.boughtPrice : strictFullPrice(boughtPriceText);
+    if (price === null) {
+      setPriceError(true);
+      setPurchaseExpanded(true);
+      requestAnimationFrame(() => priceInputRef.current?.focus());
+      return;
+    }
+
+    // A form can display a normalized name or a fallback selector value.
+    // Do not replace a stored legacy spelling solely because the user saved
+    // unrelated fields. Deliberately changed values still use normal validation.
+    const persistedName = mode === 'edit' && initialGame && trimmedName === initialGame.name.trim()
+      ? initialGame.name : trimmedName;
+    const persistedStore = mode === 'edit' && initialGame && gameStore === (initialGame.gameStore || 'N/A')
+      ? initialGame.gameStore : gameStore || 'N/A';
     const payload: NewGameInput = isSoftware
       ? {
-          name: trimmedName,
+          name: persistedName,
           backlogStatus: 'N/A — Software',
           myRating: 'N/A — Software',
-          boughtPrice:
-            mode === 'edit' && initialGame && !priceTouchedRef.current
-              ? initialGame.boughtPrice
-              : parsePriceInput(boughtPriceText, currency),
-          gameStore: gameStore || 'N/A',
+          boughtPrice: price,
+          gameStore: persistedStore,
           playPriority: 'N/A — Software',
           gameplayExperience: '',
           category: [],
         }
       : {
-          name: trimmedName,
+          name: persistedName,
           backlogStatus,
           myRating: myRating === 'N/A — Software' ? 'N/A — Not Started' : myRating,
-          boughtPrice:
-            mode === 'edit' && initialGame && !priceTouchedRef.current
-              ? initialGame.boughtPrice
-              : parsePriceInput(boughtPriceText, currency),
-          gameStore: gameStore || 'N/A',
+          boughtPrice: price,
+          gameStore: persistedStore,
           playPriority: playPriority === 'N/A — Software' ? '' : playPriority,
           gameplayExperience,
           category,
@@ -421,7 +456,7 @@ export function GameFormModal({
               <label htmlFor="game-form-status" className={labelClassName}>
                 {t.backlogStatus}
               </label>
-              <select
+              <FramedSelect
                 id="game-form-status"
                 value={backlogStatus}
                 onChange={(event) => handleStatusChange(event.target.value as BacklogStatus)}
@@ -432,14 +467,14 @@ export function GameFormModal({
                     {getBacklogStatusLabel(status, lang)}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
             </div>
 
             <div>
               <label htmlFor="game-form-rating" className={labelClassName}>
                 {t.myRating}
               </label>
-              <select
+              <FramedSelect
                 id="game-form-rating"
                 aria-describedby="game-rating-help"
                 value={myRating}
@@ -456,7 +491,7 @@ export function GameFormModal({
                     {getMyRatingLabel(rating, lang)}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
               <p id="game-rating-help" className="mt-1.5 text-xs leading-relaxed text-muted">
                 {t.ratingHelp}
               </p>
@@ -483,7 +518,7 @@ export function GameFormModal({
                 <span className="block text-xs font-semibold text-ink">{t.purchaseDetails}</span>
                 <span className="mt-0.5 block break-words text-xs text-muted">
                   {boughtPriceText || gameStore !== 'N/A'
-                    ? `${formatPrice(parsePriceInput(boughtPriceText, currency), currency, hidePrices)} · ${gameStore}`
+                    ? `${effectivePrice === null ? (hidePrices ? '••••••' : t.priceInvalid) : formatPrice(effectivePrice, currency, hidePrices)} · ${gameStore}`
                     : t.purchaseDetailsHint}
                 </span>
               </span>
@@ -510,7 +545,8 @@ export function GameFormModal({
                       <input
                         ref={priceInputRef}
                         id="game-form-price"
-                        aria-describedby="game-price-help"
+                        aria-describedby={priceError ? "game-price-help game-price-error" : "game-price-help"}
+                        aria-invalid={priceError}
                         type="text"
                         inputMode="decimal"
                         autoComplete="off"
@@ -525,13 +561,14 @@ export function GameFormModal({
                     <p id="game-price-help" className="mt-1.5 text-xs leading-relaxed text-muted">
                       {t.priceHelp}
                     </p>
+                    {priceError && <p id="game-price-error" role="alert" className="mt-1.5 text-xs font-medium text-danger">{t.priceInvalid}</p>}
                   </div>
 
                   <div>
                     <label htmlFor="game-form-store" className={labelClassName}>
                       {t.gameStore}
                     </label>
-                    <select
+                    <FramedSelect
                       id="game-form-store"
                       value={gameStore}
                       onChange={(event) => setGameStore(event.target.value)}
@@ -542,7 +579,7 @@ export function GameFormModal({
                           {store}
                         </option>
                       ))}
-                    </select>
+                    </FramedSelect>
                   </div>
                 </div>
               </div>
@@ -584,7 +621,7 @@ export function GameFormModal({
                       <label htmlFor="game-form-priority" className={labelClassName}>
                         {t.playPriority}
                       </label>
-                      <select
+                      <FramedSelect
                         id="game-form-priority"
                         aria-describedby="game-priority-help"
                         value={playPriority}
@@ -601,7 +638,7 @@ export function GameFormModal({
                             {priority === '' ? t.noneBlank : getPlayPriorityLabel(priority, lang)}
                           </option>
                         ))}
-                      </select>
+                      </FramedSelect>
                       <p
                         id="game-priority-help"
                         className="mt-1.5 text-xs leading-relaxed text-muted"
@@ -614,7 +651,7 @@ export function GameFormModal({
                       <label htmlFor="game-form-experience" className={labelClassName}>
                         {t.gameplayExperience}
                       </label>
-                      <select
+                      <FramedSelect
                         id="game-form-experience"
                         value={gameplayExperience}
                         disabled={isSoftware}
@@ -627,7 +664,7 @@ export function GameFormModal({
                             {experience}
                           </option>
                         ))}
-                      </select>
+                      </FramedSelect>
                     </div>
                   </div>
 

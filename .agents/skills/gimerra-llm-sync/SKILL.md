@@ -7,7 +7,7 @@ description: Protects the Bring-Your-Own-LLM JSON prompt builder, versioned expo
 
 ## Automated Validator
 ```bash
-node .agents/skills/gimerra-llm-sync/scripts/validate-gimerra-json.mjs example-gimerra-data.json
+node scripts/checks/validate-gimerra-json.mjs example-gimerra-data.json
 ```
 
 ## Non-Negotiable Safety Rules

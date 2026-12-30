@@ -1369,3 +1369,20 @@ describe('captured recovery retirement', () => {
     expect(fake.getRecord('recovery')).toEqual(before);
   });
 });
+
+describe('decimal import integrity', () => {
+  it.each(['9007199254740993', '0.10000000000000001', '1e-324', '-1e-324', '1e309'])('rejects lossy raw price %s before any future write', token => {
+    const raw = JSON.stringify(makeSampleData('Precision', 12345)).replace('"boughtPrice":12345', `"boughtPrice":${token}`);
+    expect(() => parseAndMigrateGimerraDocument(raw)).toThrow(/cannot be represented|Invalid boughtPrice/);
+  });
+  it.each([['12.3400', 12.34], ['1.234567e2', 123.4567], ['1e+22', 1e22], ['0e9999999', 0], ['12.3456789', 12.3456789]] as const)('preserves mathematically equivalent decimal %s', (token, expected) => {
+    const raw = JSON.stringify(makeSampleData('Precision', 12345)).replace('"boughtPrice":12345', `"boughtPrice":${token}`);
+    expect(parseAndMigrateGimerraDocument(raw).data.games[0].boughtPrice).toBe(expected);
+  });
+  it('rejects a legacy string that Number would round but preserves legitimate decimal strings', () => {
+    const data = { ...makeSampleData('Legacy', 12345), schemaVersion: 0 };
+    const raw = JSON.stringify(data).replace('"boughtPrice":12345', '"boughtPrice":"9007199254740993"');
+    expect(() => parseAndMigrateGimerraDocument(raw)).toThrow(/Invalid boughtPrice/);
+    expect(parseAndMigrateGimerraDocument(JSON.stringify(data).replace('"boughtPrice":12345', '"boughtPrice":"001.2500e2"')).data.games[0].boughtPrice).toBe(125);
+  });
+});

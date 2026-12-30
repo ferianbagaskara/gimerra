@@ -23,9 +23,11 @@ npm run verify:ci
 - [ ] Direct-file save uses `keepExistingData: false`, fails closed on baseline read error, checks exact raw bytes before/during write, and verifies disk bytes after `close()`.
 - [ ] AI Sync exports minimized JSON (omits `boughtPrice`/`gameStore`/`addedAt`/`updatedAt`/`settings`/`vocabularies.stores`), requires `datasetId`/`baseRevision`/`exportId`/`sessionId`, rejects duplicate/dangerous keys and stale sessions, and revalidates blank-only fills at apply time.
 
-- [ ] Read-only preview, same-tab close/exit, refresh isolation, pending saves/AI/picker/volatile/recovery guards, unsupported browser edit blocking, exact raw recovery download/save-as, no editable sample/import bypass, exact clipboard fallback, progressive editor, active filter summary/reset, and EN/ID × light/dark × 320/390/1440 UX regressions in `scripts/ux-comfort.mjs` (`npm run test:ux`; included in `npm run test:browser`).
+- [ ] Read-only preview, same-tab close/exit, refresh isolation, pending saves/AI/picker/volatile/recovery guards, unsupported browser edit blocking, exact raw recovery download/save-as, no editable sample/import bypass, exact clipboard fallback, progressive editor, active filter summary/reset, and EN/ID × light/dark × 320/390/1440 UX regressions in `scripts/browser/ux-comfort.mjs` (`npm run test:ux`; included in `npm run test:browser`).
 
 - [ ] `test:file-portability` verifies native OPFS byte handoff between independent browser contexts, same/newer revision conflicts, unsupported-picker recovery and new-profile AI ticket rejection. `test:erra` checks only one responsive Library presentation mounts.
 - [ ] `check:release` verifies package/lock/changelog metadata. Follow `docs/RELEASE.md` and `docs/RELIABILITY.md`; perform applicable genuine previous-build and manual device checks, distinguish measured limits, and do not use benchmark timings as a CI threshold.
 
 - [ ] `test:erra-welcome`: welcome-only 60rem actual font threshold, 560px safe-centered card, matching border/spacing/controls, short-screen recovery scroll, keyboard, EN/ID, unsupported browser and exact recovery bytes.
+
+- [ ] `npm run test:numeric-integrity` verifies exact valid/invalid price handling, no lossy import, terminal revision backup and safe reload (part of the full gate). Use optional `npm run test:cross-engine` for browser-engine compatibility; record capability and physical-device limits in `docs/RELIABILITY.md`.

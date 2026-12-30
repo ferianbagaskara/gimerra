@@ -26,3 +26,24 @@ This repository uses the shared Erra release policy without changing application
 - [ ] Open the real GitHub Pages URL; confirm Vite assets load, welcome screen opens, supported file/recovery gates are correct, and a small synthetic linked-file edit saves/readbacks. Do not claim a hosted deployment from a local build alone.
 - [ ] If a named release was explicitly approved, ensure any tag/release points to the verified main commit and exact chosen version/changelog. Keep release notes and user-facing compatibility instructions available.
 - [ ] If a failure occurs, stop editing test data, preserve original/downloaded recovery files, diagnose and correct in a reviewed PR. Prefer a tested forward fix or revert of the responsible source change; do not clear browser data, overwrite user JSON, downgrade schema blindly, or deploy an unverified artifact.
+
+## Stable v1.0 readiness (not a release)
+
+The current app version stays at `0.1.0`. A candidate may be considered for stable 1.0 only after the owner reviews the following, not merely because the local build is green:
+
+- [ ] Reviewed full CI gate and `test:cross-engine` evidence; exact current-main deployment verification.
+- [ ] Required `verify` status/PR merge protection confirmed by the repository owner.
+- [ ] Physical Windows/macOS/mobile compatibility, native OS file picker and permission checks, sequential latest-file transfer/recovery and an actual cloud-provider sync test where relevant. Record limitations clearly rather than claiming unsupported editing.
+- [ ] User-facing data safety, stricter imported-number boundary, upgrade/recovery and optional AI Sync instructions checked; no schema or public API changes mislabeled as compatible.
+- [ ] Explicit owner approval of release version, license decision if desired, changelog and versioned tag after merge. Do not create a tag/release before approval.
+
+## Future per-app origin isolation (separate owner decision)
+
+`https://ferianbagaskara.github.io/finerra/`, `/gimerra/` and `/filmerra/` share an origin. Namespaced localStorage/IndexedDB keys avoid accidental collisions but are **not** a browser security boundary: same-origin application code can reach sibling storage. Separate HTTPS hostnames create an actual origin boundary. No DNS, domain, Pages configuration or automatic data migration is part of this release candidate.
+
+Before any owner-approved domain/origin change:
+
+1. Verify ownership and HTTPS for the approved app-specific hostname. Inventory every supported old-origin session and any unreconciled/retained recovery before changing traffic; explain the migration and keep the old origin reachable during the backup window.
+2. On each device/profile, wait for **Saved to file**, read back the exact linked file, download the latest independent backup plus each important recovery copy, and record dataset ID, revision and SHA-256. Do not resolve an unresolved conflict by blindly overwriting either side. Close the old sessions and keep the files separate.
+3. Open that exact latest JSON on the new origin using its explicit file picker. Check the ID/revision/hash and sampled fields, then verify an intentional test edit and readback on synthetic data. Browser preferences, recovery entries, linked handles and pending AI identity do not automatically transfer between origins. Recreate settings and start a fresh AI export if needed.
+4. Only redirect/retire the old origin after users have time to export their recovery; an early redirect could strand recovery stored on the old origin. Keep recovery instructions and an owner-approved rollback/handoff plan. Rollback never means clearing browser storage or overwriting newer JSON.
