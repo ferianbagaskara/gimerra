@@ -1,3 +1,4 @@
+import { parseExactDecimal } from '../decimalLexeme';
 import { createEmptyDataFile, generateDatasetId, normalizeSoftwareEntry } from '../defaults';
 import {
   assertJsonSizeWithinLimit,
@@ -327,8 +328,8 @@ function normalizeBoughtPrice(
     return { value: raw, migrated: false };
   }
   if (isLegacy && typeof raw === 'string' && raw.trim().length > 0) {
-    const parsed = Number(raw.trim());
-    if (Number.isFinite(parsed) && parsed >= 0) {
+    const parsed = parseExactDecimal(raw.trim());
+    if (parsed !== null && parsed >= 0) {
       return { value: parsed, migrated: true };
     }
   }

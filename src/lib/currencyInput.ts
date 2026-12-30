@@ -1,4 +1,5 @@
 import type { CurrencyCode } from '../types/game';
+import { parseExactDecimal } from './decimalLexeme';
 
 export interface CurrencySeparators {
   group: '.' | ',';
@@ -128,12 +129,18 @@ export function formatNumberForPriceInput(value: number, currency: CurrencyCode)
   if (!Number.isFinite(value) || value <= 0) {
     return '0';
   }
-  const { decimal } = getCurrencySeparators(currency);
-  const rounded = Math.round(value * 100) / 100;
-  const raw = rounded.toString().replace('.', decimal);
-  return formatPriceInput(raw, currency);
+  // Intl avoids scientific-notation strings being stripped into different
+  // digits by the live grouping formatter, and avoids value * 100 overflow.
+  const { group } = getCurrencySeparators(currency);
+  return new Intl.NumberFormat(group === '.' ? 'de-DE' : 'en-US', {
+    useGrouping: true,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
+/** Legacy permissive formatting utility; never use for a file mutation.
+ * Price editors must use parseStrictPriceInput to preserve exact intent. */
 export function parsePriceInput(raw: string, currency: CurrencyCode): number {
   if (!raw || isNegativeInput(raw)) {
     return 0;
@@ -152,6 +159,70 @@ export function parsePriceInput(raw: string, currency: CurrencyCode): number {
     return 0;
   }
   return Math.round(num * 100) / 100;
+}
+
+
+interface StrictPriceOptions {
+  allowCurrencyPrefix?: boolean;
+  allowTrailingDecimal?: boolean;
+  allowAlternateGrouping?: boolean;
+}
+
+const CURRENCY_PREFIX: Record<CurrencyCode, RegExp> = {
+  IDR: /^(?:Rp|IDR)\s*/i,
+  USD: /^(?:\$|USD)\s*/i,
+  EUR: /^(?:€|EUR)\s*/i,
+  GBP: /^(?:£|GBP)\s*/i,
+  JPY: /^(?:¥|JPY)\s*/i,
+};
+const escapedSeparator = (separator: '.' | ',') => separator === '.' ? '\\.' : ',';
+
+/** Parse only explicit monetary input. Compare the exact decimal requested to
+ * its eventual JSON Number representation; no floating-point cent rounding,
+ * permissive character stripping or silently turning a typo into zero. */
+export function parseStrictPriceInput(raw: string, currency: CurrencyCode, options: StrictPriceOptions = {}): number | null {
+  let text = raw.trim();
+  if (!text) return 0;
+  if (text.length > 128) return null;
+  if (options.allowCurrencyPrefix) text = text.replace(CURRENCY_PREFIX[currency], '');
+  if (!text) return null;
+  const { group, decimal } = getCurrencySeparators(currency);
+  const g = escapedSeparator(group), d = escapedSeparator(decimal);
+  const frac = options.allowTrailingDecimal ? '[0-9]{0,2}' : '[0-9]{1,2}';
+  const localized = new RegExp(`^(?:[0-9]+|[0-9]{1,3}(?:${g}[0-9]{3})+)(?:${d}${frac})?$`);
+  const alternate = new RegExp(`^[0-9]+${g}[0-9]{1,2}$`);
+  const alternateGrouped = new RegExp(`^[0-9]{1,3}(?:${d}[0-9]{3})+${g}[0-9]{1,2}$`);
+  const leadingDecimal = new RegExp(`^${d}[0-9]{1,2}$`);
+  let canonical: string;
+  if (localized.test(text)) canonical = text.split(group).join('').replace(decimal, '.');
+  else if (alternate.test(text)) canonical = text.replace(group, '.');
+  else if (options.allowAlternateGrouping && alternateGrouped.test(text)) canonical = text.split(decimal).join('').replace(group, '.');
+  else if (options.allowTrailingDecimal && leadingDecimal.test(text)) canonical = `0${text.replace(decimal, '.')}`;
+  else return null;
+  if (canonical.endsWith('.')) canonical = canonical.slice(0, -1);
+  const [whole, fraction = ''] = canonical.split('.');
+  // Bounded before BigInt. Compare integer cents explicitly, not rounded floats.
+  const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0') || '0');
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return parseExactDecimal(canonical);
+}
+
+/** Keep Gimerra's live thousand grouping and caret behavior for digit edits,
+ * but do not destroy invalid/ambiguous text before the user can correct it.
+ * Regrouping malformed chunks is allowed only when a digit was inserted or
+ * deleted in an already valid, grouped local value (not arbitrary pasted text). */
+export function formatEditablePriceChange(raw: string, previous: string, currency: CurrencyCode, digitEdit = false): string {
+  if (!raw || raw.length > 128 || !/^[0-9.,]+$/.test(raw)) return raw;
+  const { group, decimal } = getCurrencySeparators(currency);
+  const g = escapedSeparator(group), d = escapedSeparator(decimal);
+  const grouped = new RegExp(`^[0-9]{1,3}(?:${g}[0-9]{3})+(?:${d}[0-9]{0,2})?$`);
+  const local = new RegExp(`^(?:[0-9]+|[0-9]{1,3}(?:${g}[0-9]{3})+)(?:${d}[0-9]{0,2})?$|^${d}[0-9]{1,2}$`);
+  if (local.test(raw)) return formatPriceInput(raw, currency);
+  const regroupable = new RegExp(`^[0-9]+(?:${g}[0-9]+)*(?:${d}[0-9]{0,2})?$`);
+  if (digitEdit && grouped.test(previous) && regroupable.test(raw)) return formatPriceInput(raw, currency);
+  // An alternate decimal prefix may be incomplete; keep it exactly as typed
+  // until blur/save rather than turning e.g. 59.9 IDR into 599.
+  return raw;
 }
 
 export function computeCaretPosition(

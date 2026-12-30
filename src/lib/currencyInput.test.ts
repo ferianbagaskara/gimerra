@@ -4,6 +4,8 @@ import {
   formatNumberForPriceInput,
   formatPriceInput,
   getCurrencySeparators,
+  parseStrictPriceInput,
+  formatEditablePriceChange,
   parsePriceInput,
 } from './currencyInput';
 
@@ -133,5 +135,23 @@ describe('computeCaretPosition', () => {
   it('tracks caret past decimal separator cleanly', () => {
     // "14999,5" with caret after ',' (index 6) -> "14.999,5" caret at 7
     expect(computeCaretPosition('14999,5', 6, '14.999,5', 'IDR')).toBe(7);
+  });
+});
+
+
+describe('strict editable price', () => {
+  const options = { allowCurrencyPrefix: true, allowTrailingDecimal: true, allowAlternateGrouping: true };
+  it.each(['-50', 'abc', '1e4', '12,345', ',', '1.2.3', 'USD 50', 'Rp -50', 'Rp ', '70368744177664,01', '90071992547409,91'])('rejects %s without silently changing it', raw => {
+    expect(parseStrictPriceInput(raw, 'IDR', options)).toBeNull();
+  });
+  it.each([['Rp 1.234,50', 1234.5], ['1,234.50', 1234.5], ['59.99', 59.99], ['12,', 12], [',5', 0.5], ['', 0], ['12.345', 12345], ['70368744177664,02', 70368744177664.02]] as const)('accepts exact %s', (raw, expected) => {
+    expect(parseStrictPriceInput(raw, 'IDR', options)).toBe(expected);
+  });
+  it('does not destroy invalid user text or infer decimal from an ordinary grouped digit edit', () => {
+    for (const raw of ['-50', 'abc', '1e4', '12,345', ',', '59.9']) expect(formatEditablePriceChange(raw, '', 'IDR')).toBe(raw);
+    expect(formatEditablePriceChange('699999', '', 'IDR')).toBe('699.999');
+    expect(formatEditablePriceChange('699.99', '699.999', 'IDR', true)).toBe('69.999');
+    expect(formatEditablePriceChange('1.000,', '1.000', 'IDR', true)).toBe('1.000,');
+    expect(formatNumberForPriceInput(1e22, 'USD')).toBe('10,000,000,000,000,000,000,000');
   });
 });

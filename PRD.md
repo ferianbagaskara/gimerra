@@ -9,7 +9,7 @@ Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users 
 - **Top-Level Envelope:**
   - `schemaVersion`: `1`
   - `datasetId`: stable unique library identifier (backfilled cleanly on older v1 files)
-  - `revision`: monotonically increasing non-negative integer incremented on edits (backfilled to `0` on older v1 files)
+  - `revision`: monotonically increasing non-negative safe integer incremented on edits (backfilled to `0` on older v1 files); the maximum safe revision is readable/backup-capable but cannot advance
   - `exportedAt`: ISO timestamp
   - `settings`: `{ currency: "IDR" | "USD" | "JPY" | "EUR" | "GBP" }`
   - `vocabularies`: `{ stores, experiences, categories }`
@@ -23,7 +23,7 @@ Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users 
    `Not Started` | `Playing` | `On Hold` | `Completed` | `Abandoned` | `Replay Later` | `N/A — Software`
 3. **`myRating`** (`enum`, default `"N/A — Not Started"`):
    `S — Best` | `A — Great` | `B — Good` | `C — Bad` | `D — Trash` | `N/A — Software` | `N/A — Not Started`
-4. **`boughtPrice`** (`number`, 2 decimals, default `0`): Numeric recorded purchase price; free/unrecorded amounts share 0 under the existing schema. No new distinction is implied.
+4. **`boughtPrice`** (`number`, editable to 2 decimals, default `0`): Numeric recorded purchase price; exact higher-precision imported values remain unchanged when not explicitly edited; free/unrecorded amounts share 0 under the existing schema. No new distinction is implied.
 5. **`playPriority`** (`enum | ""`, default `""`):
    `P1 — Must Play` | `P2 — High` | `P3 — Medium` | `P4 — Low` | `P5 — Optional` | `N/A — Software` | `""` (blank / unassigned)
 6. **`gameplayExperience`** (`string`, single value, default `""`): Editable vocabulary (11 defaults: `Epic Adventure`, `Narrative & Cinematic`, `Action & Power Fantasy`, `Horror & Suspense`, `Challenging & Skill-Based`, `Sandbox & Open-Ended`, `Relaxing & Cozy`, `Building & Management`, `Tactical & Strategic`, `Arcade & Quick Sessions`, `Competitive & Social`).
@@ -50,7 +50,7 @@ Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users 
 
 ## 4. Core Views
 1. **Overview:** 4 KPI cards (`Playable Library`, `Completion Rate`, `Unplayed Backlog`, `Missing game details` with `Sync JSON →` shortcut), `Currently Playing`, `Up Next — Must Play` (`P1 — Must Play` unplayed picks), and compact `Replay Later` strip.
-2. **Library:** Search input, filter dropdowns (`Status`, `Priority`, `Rating`, `Experience`, `Category`, `Store`), `Unanalyzed (N)` toggle, `Sort` selector, and semantic table (`<caption>`, `<th scope="row">`, explicit Edit button) / compact `<article>` cards below 1024px. Keep title, priority, experience and category metadata together; status, rating, store and price have separate, fully readable inline controls.
+2. **Library:** Search input, filter dropdowns (`Status`, `Priority`, `Rating`, `Experience`, `Category`, `Store`), `Unanalyzed (N)` toggle, `Sort` selector, and semantic table (`<caption>`, `<th scope="row">`, explicit Edit button) / compact `<article>` cards below 64rem (1024px at a 16px browser default font). Keep title, priority, experience and category metadata together; status, rating, store and price have separate, fully readable inline controls.
 3. **Insights:** `Exclude N/A — Software` toggle (default ON), 3 Spend KPIs (`Total Spent`, `Average Price`, `Zero-price Games`), SVG `Backlog Health` segmented bar, native `<meter>` `Spend Breakdown` (by status and by store), and `Taste Profile` (`S & A Rated` top experiences and categories).
 
 ## 5. Hardened 2-Step AI Sync Modal
@@ -61,7 +61,7 @@ Reachable from File menu → `AI Sync (Prompt & Merge)`, Overview's `Needs AI Fi
 
 ## UX Comfort Contract
 - Read-only **Try demo** runs real sample views in isolated ephemeral state. Session marker is app-scoped and never embeds library data; refresh into demo mounts no live store. No editing, export or AI mutation controls. Same-tab preview preserves the live hook, linked handle and unload guard; block entry during unfinished saves/imports/AI work, volatile copies or unresolved recovery. Explicit exit restores the original gate, or safely hydrates the real library after a refreshed preview. The demo remains read-only; editable entry requires a writable JSON file.
-- Game editor presents name, status and rating first; optional purchase details and AI-curated tags are collapsible and retain unsaved inputs. Only game name is required. Software normalization remains identical at save; switching back before save restores in-form game fields. Unchanged imported price values must not be rounded by hidden fields.
+- Game editor presents name, status and rating first; optional purchase details and AI-curated tags are collapsible and retain unsaved inputs. Only game name is required. Software conversion from either Overview or Library quick status requires explicit review in the full editor; ordinary quick status changes retain their existing one-step save. Software normalization remains identical at save; switching back before save restores in-form game fields. Unchanged imported price values must not be rounded by hidden fields. Validate the exact non-negative decimal amount on explicit price edits in both full and inline editors; invalid nonempty text remains correctable and must not mutate the file or revision. Reject imported JSON numeric tokens that cannot round-trip without changing their mathematical decimal value.
 - Library presents search, status and sort first; **More filters** retains all existing advanced filters including the unanalyzed toggle and AI Sync shortcut. Selected filters and counts remain visible when closed. Clear filters restores focus to search without changing sort.
 - Overview retains four KPIs and existing gaming sections. Explain completion denominator, Not Started recorded cost, and optional blank-only enrichment. No playable data means no completion rate; don't imply unknown price can be distinguished from zero. Display currency selection changes the library's stored denomination and formatting only, not pricing arithmetic.
 

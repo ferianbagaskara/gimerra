@@ -3,7 +3,7 @@ import type { AiSyncDiffReport } from '../lib/aiSync/diffEngine';
 import { AiSyncStateError, assertMemorySource, type ActiveAiSyncExport } from '../lib/aiSync/pendingSession';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { applyTheme, watchSystemTheme } from '../lib/theme';
-import { normalizeSoftwareEntry } from '../lib/defaults';
+import { applyMeaningfulGamePatch, normalizeSoftwareEntry } from '../lib/defaults';
 import { installAssetRecoveryListeners } from '../lib/startup/assetRecovery';
 import {
   createNewJsonFile,
@@ -22,6 +22,7 @@ import {
   type ValidatedPreferences,
 } from '../lib/storage/safeStorage';
 import { DiskSaveCoordinator } from '../lib/storage/saveCoordinator';
+import { canAdvanceRevision, nextRevision } from '../lib/storage/revision';
 import {
   clearRecoveryInDb,
   canReuseCleanFileSession,
@@ -549,13 +550,17 @@ export function useGimerraStore(themeActive = true) {
         showToast('Open or reconnect a writable JSON file before editing.', 'warning');
         return false;
       }
+      const revision = nextRevision(dataRef.current?.revision ?? nextData.revision, nextData.revision);
+      if (revision === null) {
+        showToast('This file has reached its revision limit. Editing is paused; download a backup.', 'warning');
+        return false;
+      }
       editBlockedRef.current = true;
       recoveryRequiredRef.current = true;
       saveStatusRef.current = 'saving';
-      const currentRev = dataRef.current?.revision ?? nextData.revision;
       const stamped: GimerraDataFile = {
         ...nextData,
-        revision: Math.max(currentRev, nextData.revision) + 1,
+        revision,
         exportedAt: new Date().toISOString(),
       };
 
@@ -1053,7 +1058,9 @@ export function useGimerraStore(themeActive = true) {
         if (!draftPersistedRef.current) throw new AiSyncStateError('storage-unavailable');
         const next = applyApprovedFills(current, report, approvedExperiences, approvedCategories, pending.record.session);
         if (next === current) throw new Error('No valid blank-to-filled updates were found in the imported JSON.');
-        const stamped: GimerraDataFile = { ...next, revision: current.revision + 1, exportedAt: new Date().toISOString() };
+        const revision = nextRevision(current.revision, next.revision);
+        if (revision === null) throw new Error('This file has reached its revision limit. Editing is paused; download a backup.');
+        const stamped: GimerraDataFile = { ...next, revision, exportedAt: new Date().toISOString() };
         const handle = fileHandleRef.current;
         const coordinator = coordinatorRef.current!;
         const editSession = sessionTokenRef.current;
@@ -1201,20 +1208,16 @@ export function useGimerraStore(themeActive = true) {
 
   const updateGame = useCallback(
     (id: string, patch: GamePatch) => {
-      const today = todayIsoDate();
-      return updateCurrentData((current) => current.games.some(game => game.id === id) ? ({
-        ...current,
-        games: current.games.map((game) => {
-          if (game.id !== id) return game;
-          return normalizeSoftwareEntry({
-            ...game,
-            ...patch,
-            id: game.id,
-            addedAt: game.addedAt,
-            updatedAt: today,
-          });
-        }),
-      }) : current);
+      return updateCurrentData((current) => {
+        const index = current.games.findIndex(game => game.id === id);
+        if (index < 0) return current;
+        const original = current.games[index];
+        const updated = applyMeaningfulGamePatch(original, patch, todayIsoDate());
+        if (updated === original) return current;
+        const games = current.games.slice();
+        games[index] = updated;
+        return { ...current, games };
+      });
     },
     [updateCurrentData]
   );
@@ -1353,8 +1356,9 @@ export function useGimerraStore(themeActive = true) {
     saveStatus,
     hasFileHandle,
     fsaSupported: isFileSystemAccessSupported(),
-    canEditNow: () => Boolean(fileHandleRef.current) && !editBlockedRef.current && !fileOperationRef.current && saveStatusRef.current === 'saved',
-    canEdit: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current && !workingCopyConflict && !permissionLost,
+    revisionExhausted: data !== null && !canAdvanceRevision(data.revision),
+    canEditNow: () => Boolean(fileHandleRef.current) && !!dataRef.current && canAdvanceRevision(dataRef.current.revision) && !editBlockedRef.current && !fileOperationRef.current && saveStatusRef.current === 'saved',
+    canEdit: hasFileHandle && data !== null && canAdvanceRevision(data.revision) && saveStatus === 'saved' && !editBlockedRef.current && !workingCopyConflict && !permissionLost,
     canResumeLinked: hasFileHandle && saveStatus === 'saved' && !editBlockedRef.current,
     storageBlocked,
     storageError,

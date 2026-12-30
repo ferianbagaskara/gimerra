@@ -1,9 +1,10 @@
+import { FramedSelect } from '../FramedSelect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Search, Sparkles, X } from 'lucide-react';
 import { formatNumberForPriceInput } from '../../lib/currencyInput';
 import { parseInlinePrice } from '../../lib/inlinePrice';
 import { LIBRARY_DESKTOP_MEDIA_QUERY } from '../../lib/responsive';
-import { formatPrice, needsAiFill } from '../../lib/defaults';
+import { formatPrice, needsAiFill, requiresSoftwareStatusReview } from '../../lib/defaults';
 import {
   getBacklogStatusLabel,
   getMyRatingLabel,
@@ -456,12 +457,12 @@ export function LibraryView({
     <LibrarySelect label={`${t.colStatus}: ${game.name}`} display={getBacklogStatusLabel(game.backlogStatus, lang)} disabled={controlsDisabled} value={game.backlogStatus} onChange={event => {
       const next = event.target.value as BacklogStatus;
       if (next === game.backlogStatus || controlsDisabled) return;
-      if (next === 'N/A — Software' || game.backlogStatus === 'N/A — Software') {
+      if (requiresSoftwareStatusReview(game.backlogStatus, next)) {
         // Software conversion also clears rating/AI tags. Require explicit full-form Save.
         onSelectGame?.(game);
       } else patchGame(game, { backlogStatus: next }, event.currentTarget);
     }}>
-      {BACKLOG_STATUSES.map(value => <option key={value} value={value}>{getBacklogStatusLabel(value, lang)}{value !== game.backlogStatus && (value === 'N/A — Software' || game.backlogStatus === 'N/A — Software') ? ' · Edit…' : ''}</option>)}
+      {BACKLOG_STATUSES.map(value => <option key={value} value={value}>{getBacklogStatusLabel(value, lang)}{requiresSoftwareStatusReview(game.backlogStatus, value) ? (lang === 'id' ? ' · Ubah…' : ' · Edit…') : ''}</option>)}
     </LibrarySelect>
   );
   const ratingCell = (game: GameEntry) => !onUpdateGame ? <RatingBadge rating={game.myRating} lang={lang} compact /> : (
@@ -537,7 +538,7 @@ export function LibraryView({
 
       {/* Toolbar & Filters */}
       <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
-        <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,160px)_minmax(0,180px)_auto]">
+        <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,180px)_minmax(0,200px)_auto]">
           <div className="relative min-w-0">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
@@ -554,8 +555,8 @@ export function LibraryView({
             />
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:contents">
-            <select
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:contents">
+            <FramedSelect
               aria-label={t.colStatus}
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
@@ -567,11 +568,11 @@ export function LibraryView({
                   {getBacklogStatusLabel(status, lang)}
                 </option>
               ))}
-            </select>
+            </FramedSelect>
             <label className="sr-only" htmlFor="library-sort">
               {t.sortBy}
             </label>
-            <select
+            <FramedSelect
               id="library-sort"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortOption)}
@@ -583,7 +584,7 @@ export function LibraryView({
               <option value="price-asc">{t.sortPriceAsc}</option>
               <option value="priority">{t.sortPriority}</option>
               <option value="rating">{t.sortRating}</option>
-            </select>
+            </FramedSelect>
           </div>
           <button
             type="button"
@@ -605,8 +606,8 @@ export function LibraryView({
         </div>
         {moreFilters && (
           <div id="library-more-filters" className="mt-3 space-y-2 border-t border-hairline pt-3">
-            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-              <select
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              <FramedSelect
                 aria-label={t.colPriority}
                 value={priorityFilter}
                 onChange={(event) => setPriorityFilter(event.target.value)}
@@ -618,9 +619,9 @@ export function LibraryView({
                     {priority === '' ? t.unassigned : getPlayPriorityLabel(priority, lang)}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
 
-              <select
+              <FramedSelect
                 aria-label={t.colRating}
                 value={ratingFilter}
                 onChange={(event) => setRatingFilter(event.target.value)}
@@ -632,9 +633,9 @@ export function LibraryView({
                     {getMyRatingLabel(rating, lang)}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
 
-              <select
+              <FramedSelect
                 aria-label={t.colExperience}
                 value={experienceFilter}
                 onChange={(event) => setExperienceFilter(event.target.value)}
@@ -646,9 +647,9 @@ export function LibraryView({
                     {experience}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
 
-              <select
+              <FramedSelect
                 aria-label={t.colCategories}
                 value={categoryFilter}
                 onChange={(event) => setCategoryFilter(event.target.value)}
@@ -660,9 +661,9 @@ export function LibraryView({
                     {category}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
 
-              <select
+              <FramedSelect
                 aria-label={t.colStore}
                 value={storeFilter}
                 onChange={(event) => setStoreFilter(event.target.value)}
@@ -674,7 +675,7 @@ export function LibraryView({
                     {store}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
             </div>
             <div className="flex flex-wrap gap-2">
               <button

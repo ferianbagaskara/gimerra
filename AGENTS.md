@@ -12,10 +12,11 @@
 3. **`N/A — Software` Auto-Sync:** Setting `backlogStatus = "N/A — Software"` forces `myRating = "N/A — Software"` and `playPriority = "N/A — Software"`.
 4. **File-only Editing & Recovery:** Editable sessions require a native writable JSON file; no browser-only create/import/edit/resume or editable sample. Unsupported browsers are demo/recovery-only. On reload show the recovery/reconnect gate. Pause mutations on pending/failed/conflicted writes. Preserve raw recovery, previous snapshots and legacy originals. Downloads never clear unsaved status or imply file sync. See `docs/STORAGE_AND_RECOVERY.md` for recovery and multi-device rules.
 5. **Hardened Storage & Direct-File Saving:** Working copies live in `gimerra-working-copy` IndexedDB with strict transactional CAS versioning (`writeWorkingCopyAtomic`, `updateWorkingCopyMetaAtomic`, `clearWorkingCopyAtomic` — never blind `null` overwrites), verbatim `rawText` preserved in `previous`, ephemeral Close/Switch gate (zero IDB writes on keep-recovery/return to a still-linked saved file), open timeout + `onversionchange` safety, and verified-backup migration from `localStorage` (`gimerra:draft*` and legacy `gimme:draft*`). Never auto-delete originals or clear sibling-app storage. Direct-file writes check `Blob.size` before reading, decode UTF-8 strictly, use `createWritable({ keepExistingData: false })`, fail closed on baseline reread errors, check exact raw bytes (or empty target for Create New) before/during staged write, and verify disk bytes after `close()`. Each edit is persisted durably in IDB before scheduling disk writes, and delayed disk completions never overwrite newer revisions.
-5. **Anti-Slop Enforcement:** Follow `DESIGN.md` and run `npm run check:slop` before finishing any UI change.
-6. **Strict Production CSP:** Zero inline `<script>` tags and zero inline `style` attributes. Use `public/boot-guard.js`, `public/boot-fallback.css`, native `<meter>`, SVG `<rect>`, and CSS dialog scroll lock (`body:has([data-gimerra-dialog="true"])`).
-7. **Read-only Demo & Comfort:** Preview uses independent sample state and the same read-only views, never opens or mutates real working copies or pending AI exports. Preserve the live unload guard in a same-tab preview; no live hook on a refreshed demo. Reject entry until file/AI/storage operations and unresolved recovery settle. Provide no editable browser-only sample or import fallback. Optional disclosure keeps user values and active filter summary; exact current verified durability decides truthful file labels.
+6. **Anti-Slop Enforcement:** Follow `DESIGN.md` and run `npm run check:slop` before finishing any UI change.
+7. **Strict Production CSP:** Zero inline `<script>` tags and zero inline `style` attributes. Use `public/boot-guard.js`, `public/boot-fallback.css`, native `<meter>`, SVG `<rect>`, and CSS dialog scroll lock (`body:has([data-gimerra-dialog="true"])`).
+8. **Read-only Demo & Comfort:** Preview uses independent sample state and the same read-only views, never opens or mutates real working copies or pending AI exports. Preserve the live unload guard in a same-tab preview; no live hook on a refreshed demo. Reject entry until file/AI/storage operations and unresolved recovery settle. Provide no editable browser-only sample or import fallback. Optional disclosure keeps user values and active filter summary; exact current verified durability decides truthful file labels.
 
+9. **Exact Numeric Integrity:** Validate editable price decimal values before committing; never strip invalid signs/text/extra decimals into another amount or round an untouched imported price. Admission checks original JSON numeric tokens before reserialization. Compare normalized persisted game details before advancing a revision; unchanged full-editor Save must preserve exact file bytes and all recovery/AI state. Do not advance a terminal or invalid safe-integer revision; keep backup access and protect both ordinary and AI write paths.
 
 For Library quick edits, follow `DESIGN.md` → **Library quick edits**. Patch only the selected field through `updateGame`; retain the shared verified file pipeline and Software conversion review.
 
@@ -32,17 +33,21 @@ Use the pinned, unmodified Erra CSS and adoption rules in `DESIGN.md` for shared
 - `npm run test:erra` — Production token, theme/bootstrap, responsive, and selected-value readability measurements (included in `test:browser`).
 - `npm run check:slop` — Scans `src/` for banned visual patterns.
 - `npm run build` — Builds production bundle with strict CSP `<meta>` injection.
-- `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders/welcome, file portability).
+- `npm run test:browser` — Runs all Playwright Chromium regression suites against the production bundle (original, AI resume, usability, file-only, inline Library, Erra adoption/borders/welcome, file portability, numeric integrity).
+- `npm run test:numeric-integrity` — Focused actual Chromium native-file decimal and terminal revision regression.
+- `npm run test:cross-engine` — Optional matching Chromium/Firefox/WebKit engine checks, with documented actual file capability and physical-device limits.
 - `npm run verify:ci` — The single required local and hosted release-quality gate. Includes `npm run check:release`, which verifies stable SemVer and package/lock/changelog consistency without bumping versions.
 - Storage, compatibility or performance changes: follow `docs/RELIABILITY.md` for cross-profile portability, genuine prior-build checks, manual devices and nonblocking benchmarks.
 - PR/release work: follow `docs/RELEASE.md`, record Unreleased changes, and keep named releases/version bumps separate from normal main deployment.
 - `npm run test:library-inline` — Focused Library quick-edit file-byte, invalid-input, recovery, privacy, keyboard, mobile, and demo checks (also in `test:browser`).
 - `npm run test:ux` — Runs focused comfort and isolated-demo checks against the production bundle.
 
+Offline gates: `scripts/checks/`; browser suites/helpers: `scripts/browser/`; optional benchmarks: `scripts/bench/`. Run npm commands from the repository root.
+
 ## Antigravity Skills Map (`.agents/skills/`)
 - `gimerra-orchestrator` — Multi-file feature planning, phase gating, and parallel subagent file-ownership locks.
-- `ui-unslop` — Soft Modern Consumer UI/UX anti-slop rubric + `scripts/check-slop.mjs`.
+- `ui-unslop` — Soft Modern Consumer UI/UX anti-slop rubric + `scripts/checks/check-slop.mjs`.
 - `gimerra-local-json` — IndexedDB working copy CAS, File System Access API hardened auto-save, IDR currency display, and Eye privacy mask.
-- `gimerra-llm-sync` — Strict versioned BYO-LLM prompt builder, diff/validation engine + `scripts/validate-gimerra-json.mjs`.
+- `gimerra-llm-sync` — Strict versioned BYO-LLM prompt builder, diff/validation engine + `scripts/checks/validate-gimerra-json.mjs`.
 - `gimerra-i18n` — `English` & `Indonesia` UI localization while keeping JSON enums canonical.
 - `gimerra-verify` — Final Definition-of-Done checklist (typecheck, lint, unit tests, slop check, JSON check, build, browser regressions).

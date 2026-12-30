@@ -1,3 +1,4 @@
+import { FramedSelect } from './components/FramedSelect';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -111,6 +112,7 @@ function LiveApp({
     saveRecoveryToFile,
     canEdit,
     canEditNow,
+    revisionExhausted,
     canResumeLinked,
     createFile,
     resumeRetainedSession,
@@ -292,6 +294,23 @@ function LiveApp({
 
   const renderRecoveryBanner = () => (
     <>
+      {revisionExhausted && (
+        <div role="alert" className="mb-4 rounded-2xl border border-hairline bg-surface p-4 text-sm text-ink">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-coral" strokeWidth={1.75} />
+              <div className="min-w-0">
+                <div className="font-semibold">{t.revisionLimitTitle}</div>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.revisionLimitHelp}</p>
+              </div>
+            </div>
+            <button type="button" onClick={handleDownloadBackupWithToast} className="inline-flex min-h-[var(--erra-control-height-desktop)] items-center gap-1.5 rounded-full border border-control bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[36px]">
+              <Download className="h-3.5 w-3.5 text-muted" strokeWidth={1.75} />
+              <span>{t.downloadBackup}</span>
+            </button>
+          </div>
+        </div>
+      )}
       {workingCopyConflict && (
         <div
           role="alert"
@@ -444,7 +463,7 @@ function LiveApp({
               >
                 {t.currency}
               </label>
-              <select
+              <FramedSelect
                 id="gimerra-currency-select"
                 disabled={!canEdit}
                 value={data.settings.currency}
@@ -456,18 +475,19 @@ function LiveApp({
                     {CURRENCY_META[code].label}
                   </option>
                 ))}
-              </select>
+              </FramedSelect>
               <p className="mt-1.5 text-xs leading-snug text-muted">{t.currencyNote}</p>
             </div>
 
             <div className="border-t border-hairline pt-3">
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={() => {
                   setOpenMenu(null);
                   if (canEditNow()) setVocabModalOpen(true);
                 }}
-                className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-between rounded-xl border border-control bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+                className="flex min-h-[var(--erra-control-height-touch)] w-full items-center justify-between rounded-xl border border-control bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:opacity-60 lg:min-h-[var(--erra-control-height-desktop)]"
               >
                 <span className="flex items-center gap-2">
                   <BookMarked className="h-4 w-4 text-muted" strokeWidth={1.75} />
@@ -656,11 +676,12 @@ function LiveApp({
                 <button
                   type="button"
                   role="menuitem"
+                  disabled={!canEdit}
                   onClick={() => {
                     setOpenMenu(null);
                     if (canEditNow()) setAiSyncOpen(true);
                   }}
-                  className="flex min-h-[var(--erra-control-height-touch)] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle lg:min-h-[38px]"
+                  className="flex min-h-[var(--erra-control-height-touch)] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-subtle disabled:opacity-60 lg:min-h-[38px]"
                 >
                   <Sparkles className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
                   <span>{t.aiSync}</span>

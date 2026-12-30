@@ -7,8 +7,8 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { example, waitSaved } from './file-test-helpers.mjs';
-import { installNativeFilePicker, putNativeFile, readNativeFile } from './native-file-test-helpers.mjs';
+import { example, waitSaved } from '../browser/file-test-helpers.mjs';
+import { installNativeFilePicker, putNativeFile, readNativeFile } from '../browser/native-file-test-helpers.mjs';
 
 const sizes = (process.env.GIMERRA_BENCHMARK_SIZES || '100,500,1000').split(',').map(Number);
 const trials = Number(process.env.GIMERRA_BENCHMARK_TRIALS || 3);

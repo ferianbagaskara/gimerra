@@ -31,6 +31,7 @@ export interface I18nStrings {
   purchaseDetails: string;
   purchaseDetailsHint: string;
   priceHelp: string;
+  priceInvalid: string;
   aiDetailsCount: string;
   playableHelp: string;
   playableGames: string;
@@ -293,6 +294,8 @@ export interface I18nStrings {
   aiSyncRevisionLabel: string;
   reloadLocalCopy: string;
   idbConflictTitle: string;
+  revisionLimitTitle: string;
+  revisionLimitHelp: string;
   saveRecoveryFile: string;
   downloadRecovery: string;
   errorBoundaryTitle: string;
@@ -331,6 +334,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     purchaseDetails: "Purchase details",
     purchaseDetailsHint: "Price and store",
     priceHelp: "Enter the amount paid. Free and unrecorded prices are both stored as 0 in this version.",
+    priceInvalid: "Enter a valid non-negative price with up to 2 decimals that can be stored exactly.",
     aiDetailsCount: "details set",
     playableHelp: "Games only, excluding software.",
     playableGames: "playable games",
@@ -595,6 +599,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     aiSyncRevisionLabel: 'Rev',
     reloadLocalCopy: 'Reload local copy',
     idbConflictTitle: 'Working copy changed in another tab',
+    revisionLimitTitle: 'This file has reached its revision limit',
+    revisionLimitHelp: 'Editing is paused to protect your data. You can view and download a backup of this library; no further changes can be saved.',
     errorBoundaryTitle: 'Something went wrong in Gimerra',
     errorBoundaryDesc:
       'An unexpected error interrupted rendering. Your local draft and disk JSON file were not deleted.',
@@ -631,6 +637,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     purchaseDetails: "Detail pembelian",
     purchaseDetailsHint: "Harga dan toko",
     priceHelp: "Masukkan harga yang dibayar. Harga gratis dan yang belum dicatat sama-sama disimpan sebagai 0 pada versi ini.",
+    priceInvalid: "Masukkan harga non-negatif yang valid dengan maksimal 2 desimal dan dapat disimpan secara tepat.",
     aiDetailsCount: "detail terisi",
     playableHelp: "Hanya game, tidak termasuk software.",
     playableGames: "game yang dapat dimainkan",
@@ -895,6 +902,8 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     aiSyncRevisionLabel: 'Rev',
     reloadLocalCopy: 'Muat ulang salinan lokal',
     idbConflictTitle: 'Salinan kerja berubah di tab lain',
+    revisionLimitTitle: 'File ini telah mencapai batas revisi',
+    revisionLimitHelp: 'Pengeditan dijeda untuk melindungi data. Anda dapat melihat dan mengunduh cadangan pustaka ini; perubahan tambahan tidak dapat disimpan.',
     errorBoundaryTitle: 'Terjadi masalah di Gimerra',
     errorBoundaryDesc:
       'Kesalahan tak terduga menghentikan tampilan. Draf lokal dan file JSON disk Anda tidak dihapus.',

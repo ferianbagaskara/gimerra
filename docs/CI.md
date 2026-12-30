@@ -48,7 +48,7 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | App | `verify:ci` preserves |
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites; see its current `verify:ci` script for additions |
-| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption, borders and welcome, cross-profile file portability) |
+| Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; Erra token checksum; release metadata; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library, Erra adoption, borders and welcome, cross-profile file portability and numeric/data integrity) |
 | Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all `check:shell` scripts, including migration/upgrade, file safety and inline Library editing; see its current `verify:ci` script for additions |
 
 No existing test or safety assertion is removed. Run narrower existing commands
@@ -65,7 +65,7 @@ also retains its `FILMERRA_V1_DIST`, `FILMERRA_PRE_STANDARD_DIST`,
 `FILMERRA_PRE_INLINE_DIST` options for the matching
 historical fixtures. Gimerra uses `GIMERRA_PRE_FILE_ONLY_DIST=/path/to/old/dist npm run test:upgrade` for a genuine production build from before browser-only editing was removed. See [RELIABILITY.md](RELIABILITY.md) for the actual verified baseline, command and limitations. Run applicable actual-old-build checks for storage/schema releases; never manufacture a passing baseline or remove these scripts.
 
-Browser tests use synthetic records and scripted pickers. Gimerra also uses native Chromium OPFS file handles and streams, with isolated browser contexts and explicit byte transfer. OS file-picker prompts, physical devices, other browser engines and external cloud-folder synchronization remain manual checks. No local check implies cloud locks or simultaneous cross-device write safety. A local pass does not prove a GitHub-hosted run succeeded.
+Browser tests use synthetic records and scripted pickers. Gimerra also uses native Chromium OPFS file handles and streams, with isolated browser contexts and explicit byte transfer. Optional `npm run test:cross-engine` separately exercises matching Chromium, Firefox and WebKit (see [RELIABILITY.md](RELIABILITY.md) for actual capability and scripted boundaries). OS file-picker prompts, physical devices, actual Safari/Edge and external cloud-folder synchronization remain manual checks. No local check implies cloud locks or simultaneous cross-device write safety. A local pass does not prove a GitHub-hosted run succeeded.
 
 ## Deployment safety
 

@@ -1,69 +1,70 @@
 # Gimerra
 
-Gimerra is a private, local-first game library tracker for your backlog, ratings, and game spending. It runs right in your browser and keeps everything in a single `gimerra-data.json` file on your own device.
+A private, local-first game library tracker for your backlog, personal ratings and game spending. Your collection belongs to you, in a single portable JSON file.
 
-**Live app:** [https://ferianbagaskara.github.io/gimerra/](https://ferianbagaskara.github.io/gimerra/)
+[Open Gimerra](https://ferianbagaskara.github.io/gimerra/)
 
-## What You Can Track
+## What it does
 
-- **Overview:** Your playable library count, completion rate, unplayed backlog value, and games missing optional details — plus **Currently Playing** (with quick status updates), **Up Next — Must Play** (`P1 — Must Play` games with one-click **Start Playing**), and **Replay Later**.
-- **Library:** Change status, rating and store directly in the table or responsive cards. Full selected values stay readable, including long store names. Click a price to edit it. Press **Enter** or click away to save; press **Escape** to cancel. Invalid input stays available for correction, and hiding prices cancels any open price draft. Software conversions still use **Edit** because they reset game-only details. Your full catalog with search, sorting, and filters for Status, Priority (`P1`–`P5`), Rating (`S`–`D`), Experience, Category, Store, and **Unanalyzed** games.
-- **Insights:** Total spent, average price (overall and paid average), zero-price games count, **Backlog Health**, **Spend by Status**, **Spend by Store**, and your **Taste Profile** (top experiences and categories from `S — Best` and `A — Great` games), with an **Exclude N/A — Software** toggle.
+- **Overview:** See your playable library, completion rate, backlog spending, currently playing games, replay list and highest-priority games.
+- **Library:** Search, sort and filter your collection. Change status, rating and store directly in the table or mobile cards. Click a price to edit it; press Enter or click away to save, or Escape to cancel. Use Edit for the full game details.
+- **Insights:** Review total and average spending, zero-price games, backlog health, store/status breakdowns, and the experiences and categories you enjoy most.
 
-## How to Use
+## Getting started
 
-### 1. Try it first
-1. Open [https://ferianbagaskara.github.io/gimerra/](https://ferianbagaskara.github.io/gimerra/).
-2. Click **Try demo** to explore the actual Overview, Library and Insights with sample games, without changing any file or library. The preview is read-only; its filters and display controls are temporary. Click **Exit demo** when ready. Refreshing the same tab keeps the preview isolated.
-3. Editing always requires your own writable JSON file. There is no editable browser-only library.
+1. Open the [live app](https://ferianbagaskara.github.io/gimerra/) and choose **Try demo** to explore the real views without changing any personal data.
+2. In a browser that supports writable file access (such as desktop Chrome or Edge), choose **Create new file** or **Open existing file**. Choose your JSON file and grant read/write permission.
+3. Add games with a name, backlog status and personal rating. Purchase details and AI tags are optional.
+4. Wait for **Saved to file** before closing or moving to another device. After a refresh or browser restart, reopen your file to edit again.
 
-### 2. Start with your own library
-1. Use a browser with direct file access, such as desktop Chrome or Edge. Click **Create new file** or **Open existing file**, choose your JSON file, and grant read/write permission.
-2. Changes save directly to that file. **Saved to file** means the write was reread and verified. Wait for it before closing or switching devices. A failed save pauses editing; retry with permission or download recovery JSON.
-3. After refreshing or restarting, use **Open existing file** to reconnect. Your last selected tab returns after opening. A cached copy is emergency recovery only, never an editable replacement for your file.
-4. An older browser-only draft is kept intact. **Download recovery JSON** preserves its captured source, or **Save recovery to new file** writes and verifies it into a new empty file before editing. Creating a file never overwrites a nonempty target. If recovery differs from the selected file, Gimerra stops rather than guessing which is newer.
-5. Gimerra is not a device-sync service. Use the same JSON in a cloud-synced folder and wait for that service to finish syncing, or transfer the latest JSON yourself. Do not edit the file on multiple devices at once.
+On browsers without writable file access, Open/Create are disabled. Use the read-only demo or download a retained recovery copy, then open it in a supported browser. An editable browser-only library is not available.
 
-### 3. Browsers without direct file access
-Editing is unavailable. Use **Try demo** for a read-only preview, or **Download recovery JSON** to rescue an existing draft. Then open the JSON in a supported desktop browser. Downloading a JSON does not update your original file or prove that a cloud-folder sync finished.
+## Data ownership and safety
 
-### 4. Fill missing tags with AI Sync (Bring Your Own LLM)
-1. Add games with **Game Name**, **Backlog Status** and **My Rating**. You can expand **Purchase details** for price and store, and optionally fill priority, experience and categories yourself. AI Sync only proposes missing optional details; review before applying.
-2. Open **AI Sync (Prompt & Merge)** from the file status menu (or click **Sync JSON** on **Overview**).
-3. In **1. Export & Prompt**, click **Copy Prompt + JSON** (or **Copy Prompt Only** and **Download JSON**) and paste it into any AI chat (ChatGPT, Claude, Gemini, etc.).
-4. You can close AI Sync, refresh, or restart the same browser. Reconnect the same unchanged file, then reopen AI Sync to resume the exact pending export if your library has not changed. If you choose **Start new export**, the previous response becomes invalid.
-5. In **2. Import & Review**, paste the AI's JSON response (or click **Upload .json**), click **Analyze JSON**, review the proposed fills, opt in to any tags under **Approve New Vocabulary Tags**, and click **Apply Approved Fills**.
+- No account, backend, automatic sync or tracking. Changes are written to your chosen JSON file and reread before Gimerra reports **Saved to file**.
+- Use the file status menu to **Download backup JSON** or **Close / Switch file**. A download is a separate backup, not a save to the linked file.
+- To continue on another device, close the first session, transfer the latest file or wait for your cloud-folder provider to finish syncing, then open that exact file. Do not edit simultaneously on multiple devices. Gimerra cannot guarantee an external sync has completed.
+- Browser storage exists for emergency recovery only. If a save fails, editing pauses; retry with the proper permission or download the recovery JSON. A valid recovery can be saved to a separate new empty file in a supported browser. Invalid or unsupported JSON is preserved, not silently overwritten.
+- Gimerra rejects invalid price input, preserves unchanged imported precision, and protects against stale writes. A file that reaches the numeric revision limit remains readable and downloadable, but no further edits can be saved.
 
-AI Sync only fills blank **Play Priority** (`P1`–`P5`), **Gameplay Experience**, and **Categories**. Any attempted edits to read-only fields, deletions, or invented games are automatically blocked. A changed library, different export, or response from another library is rejected. Responses are reviewed again after reopening; pasted responses and approvals are not stored. Exports made before this resumable-export update have no recorded identity and must be started again. If browser storage is unavailable, a temporary export is usable only on the current page; applying requires verified storage, a valid current export, and a writable linked file. An applied notice appears only after exact file readback and matching recovery metadata are verified. If a write fails, proposed changes remain recoverable and editing pauses; they are not reported as saved. If that temporary export was never saved, start a new export once storage is restored. Gimerra stores only minimal pending export identity and a fingerprint, not a duplicate of your library, prompt or response.
+## Key features
 
-### Quick Tips
-- **Hide prices:** Click the eye button in the header to mask all prices as `••••••` across views. The collapsed purchase summary is also masked. Expand **Purchase details** deliberately to see or edit the amount.
-- **Library filters:** Search and status are always visible beside sorting; expand **More filters** for priority, rating, experience, category, store, and unanalyzed games. Active filters stay listed even when collapsed, and **Clear filters** returns to the full library.
-- **Priority vs rating:** P1 is highest play priority, P5 is optional; S–D is your own enjoyment rating. These are independent.
-- **Prices & insights:** Enter the amount you paid; this JSON version uses 0 for both free and unrecorded prices. The zero-price count includes both. Completion excludes software, and unplayed backlog cost covers games marked Not Started.
-- **File status menu:** Click the status pill in the header (**Saved to file** / **Saving…** / **Unsaved changes**) to check save status, click **Download backup JSON**, open **AI Sync (Prompt & Merge)**, or **Close / Switch file**.
-- **Settings (gear button):** Switch between **Light** and **Dark** mode, toggle **English** and **Indonesia**, choose a display currency (`IDR`, `USD`, `JPY`, `EUR`, or `GBP` — sets this library’s display unit and formatting, keeping all stored numbers untouched; no conversion), and open **Manage Vocabularies** to customize your **Stores**, **Experiences**, and **Categories**.
-- **Non-game software:** Saving **Backlog Status** to `N/A — Software` sets **My Rating** and **Play Priority** to `N/A — Software` and clears AI tags so utilities stay separate from your playable backlog.
-- **Sync across devices:** Save your `gimerra-data.json` inside your own synced folder, such as Google Drive, OneDrive, iCloud, or Syncthing.
+- **Play priority versus rating:** P1–P5 ranks what you want to play (P1 highest); S–D is your own enjoyment rating. Backlog status is separate.
+- **Spending:** Record the amount paid in your selected display currency (IDR, USD, JPY, EUR or GBP). Changing the currency label never converts stored values. Free and unrecorded prices both use 0; hide prices using the eye button.
+- **Software:** Use N/A — Software to keep non-game software separate from playable backlog statistics. Quick Software status selections on Overview and Library both open the full Edit form to review the associated game-only field reset before saving.
+- **Personalize:** Light/dark appearance, English/Indonesia, and customizable store, gameplay experience and category vocabularies. Expand More filters for optional tags and unanalyzed games.
 
-## Privacy & Your Data
+### Optional AI Sync (Bring Your Own LLM)
 
-Gimerra has no server, no login, and no tracking. Everything runs locally in your browser inside your own `gimerra-data.json` file, and nothing is sent over the internet unless you choose to paste or upload your JSON into an external AI tool during AI Sync.
+Gimerra never calls an AI provider automatically. You choose whether to share the minimized prompt and JSON export with an external tool such as ChatGPT, Gemini or Claude.
 
-For technical details on IndexedDB working copies, `gimerra:*` browser storage, schema migration, hardened file saves, conflict handling, production CSP, and recovery backups, see [Storage, Recovery & Reliability](docs/STORAGE_AND_RECOVERY.md).
+1. Open **AI Sync (Prompt & Merge)** from the file status menu or **Sync JSON** on Overview.
+2. Copy the prompt and JSON into your chosen AI chat, or download the JSON and copy the prompt separately. Purchase prices, store and other unnecessary personal fields are excluded.
+3. Paste or upload the returned JSON in **Import & Review**, analyze it, review every proposed fill (including any new vocabulary tags), and approve only the changes you want.
 
-## Run Locally
+AI Sync only fills blank play priority, gameplay experience and category fields; it cannot replace existing values or invent/delete games. Reopen the same unchanged file in the same browser to resume its pending export after closing the dialog or refreshing. A changed library, different browser profile or superseded export requires a new export. Approval is applied only through the verified save pipeline. No prompts, responses or approvals are retained in browser storage.
 
-If you want to run Gimerra on your own computer:
+## Development and verification
 
-```bash
+Use Node/npm versions pinned in `.nvmrc` and `package.json`:
+
+```sh
 npm ci
 npm run dev
 npm run build
+# With the matching Playwright Chromium installed (see CI.md):
+npm run verify:ci
 ```
 
-For full typecheck, lint, unit test, anti-slop, JSON validation, and browser regression commands (`npm run test:browser`), see [Storage, Recovery & Reliability](docs/STORAGE_AND_RECOVERY.md#verification-scripts).
+`npm run verify:ci` is the full required gate (typecheck, lint, unit/JSON checks, anti-slop, Erra tokens, release metadata, production build and Chromium suites). Optional diagnostics: `npm run test:cross-engine`, `npm run test:upgrade`, and `npm run benchmark:local`; see the reliability guide for setup and limits.
 
-## CI and releases
+## Documentation
 
-The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer. See the [release checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), and [reliability evidence and device checklist](docs/RELIABILITY.md). `npm run benchmark:local` measures the built app with synthetic data; elapsed time is diagnostic, not a flaky CI threshold.
+- [Product requirements](PRD.md) and [Erra design adoption](DESIGN.md)
+- [Storage and recovery](docs/STORAGE_AND_RECOVERY.md)
+- [CI contract](docs/CI.md), [reliability and device checks](docs/RELIABILITY.md), and [release checklist](docs/RELEASE.md)
+- [Changelog](CHANGELOG.md) and [contributor/agent guidance](AGENTS.md)
+
+## License
+
+No LICENSE file is currently included in this repository. Do not assume a software license from public visibility alone.

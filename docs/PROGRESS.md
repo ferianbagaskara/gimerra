@@ -42,7 +42,7 @@ Aligned Gimerra with the shared Erra design system, accessibility standards, har
 
 ### Tooling, Typecheck, Lint & Security
 - Fixed `package.json` `typecheck` to check `tsconfig.app.json` and `tsconfig.node.json` directly instead of the references-only root `tsconfig.json`.
-- Added ESLint flat config (`eslint.config.js`, `npm run lint`) and Playwright regression suite (`scripts/browser-regression.mjs`, `npm run test:browser`).
+- Added ESLint flat config (`eslint.config.js`, `npm run lint`) and Playwright regression suite (`scripts/browser/browser-regression.mjs`, `npm run test:browser`).
 - Upgraded `vitest` from `3.2.4` to `4.1.12` (targeted compatible fix eliminating the 2 critical `tinypool`/`vitest` advisories and 1 moderate `@vitest/mocker` advisory).
 - `npm audit --omit=dev`: **0 vulnerabilities**. Full `npm audit`: **0 critical, 0 high** (9 dev-only low/moderate advisories in ESLint transitive tooling).
 
@@ -104,7 +104,7 @@ Hardened storage CAS, ephemeral Close/Switch gating, delayed disk-save ordering,
 - **`src/lib/storage/jsonSafety.ts`, `src/lib/storage/fileStorage.ts`:** Added pre-read `Blob.size` check and strict UTF-8 decoding (`readFileTextStrictUtf8`), rejected dangerous keys (`__proto__`, `constructor`, `prototype`, including unicode-escaped variants), enforced strict canonical v1 field validation (with explicit legacy migration backup), switched `createWritable` to `{ keepExistingData: false }`, and enforced empty-target checks at both `pre-write` and `pre-close` for `createNewJsonFile` (removed `forceOverwrite: true`).
 - **`src/lib/aiSync/{promptBuilder.ts,diffEngine.ts,applyMerge.ts}`, `src/components/modals/AiSyncModal.tsx`:** Minimized AI Sync exports (omits `boughtPrice`, `gameStore`, `addedAt`, `updatedAt`, `settings`, `vocabularies.stores`), added `sessionId` to `AiSyncMetadata`, required `aiSync` envelope unconditionally, added `updatedAt` to `readOnlyFields`, validated `sessionId` in both diff and apply phases, and replaced `FileReader` with `readFileTextStrictUtf8`.
 - **`package.json`, `package-lock.json`:** Updated `eslint` and `@eslint/js` from `^9.23.0` to `^9.39.5` (same v9 major, retains `typescript@5.9.3` and `typescript-eslint@8.77.0`), resolving both remaining dev-only low advisories (`@eslint/plugin-kit <0.3.4`).
-- **`.github/workflows/deploy.yml`, `scripts/browser-regression.mjs`:** Added cross-platform Chromium discovery and wired `typecheck`, `lint`, `test`, `check:json`, `check:slop`, `build`, Playwright Chromium install, and `npm run test:browser` into CI before deployment.
+- **`.github/workflows/deploy.yml`, `scripts/browser/browser-regression.mjs`:** Added cross-platform Chromium discovery and wired `typecheck`, `lint`, `test`, `check:json`, `check:slop`, `build`, Playwright Chromium install, and `npm run test:browser` into CI before deployment.
 
 ### Verification Summary (v1.2.1)
 - Clean `npm.cmd ci` (after deleting `node_modules`): exit `0`, 218 packages added (225 audited), 0 vulnerabilities.
