@@ -58,7 +58,7 @@ export function PriorityBadge({ priority, lang, compact = false }: PriorityBadge
     return (
       <span
         title={fullLabel}
-        className={`inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-hairline bg-transparent text-xs font-semibold text-muted ${
+        className={`inline-flex items-center min-w-0 max-w-full [overflow-wrap:anywhere] rounded-full border border-dashed border-hairline bg-transparent text-xs font-semibold text-muted ${
           compact ? 'h-6 min-w-6 justify-center px-2' : 'px-2.5 py-0.5'
         }`}
       >
@@ -71,7 +71,7 @@ export function PriorityBadge({ priority, lang, compact = false }: PriorityBadge
     return (
       <span
         title={fullLabel}
-        className={`inline-flex items-center whitespace-nowrap rounded-full bg-subtle text-xs font-semibold text-muted ${
+        className={`inline-flex items-center min-w-0 max-w-full [overflow-wrap:anywhere] rounded-full bg-subtle text-xs font-semibold text-muted ${
           compact ? 'h-6 min-w-6 justify-center px-2' : 'px-2.5 py-0.5'
         }`}
       >
@@ -86,13 +86,13 @@ export function PriorityBadge({ priority, lang, compact = false }: PriorityBadge
   return (
     <span
       title={fullLabel}
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated text-xs text-ink ${
+      className={`inline-flex items-center min-w-0 max-w-full gap-1.5 rounded-full border border-hairline bg-elevated text-xs text-ink ${
         compact ? 'h-6 px-2.5' : 'px-2.5 py-0.5'
       }`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
       <span className="font-semibold tabular-nums-clean">{prefix}</span>
-      {!compact && <span className="font-medium">{fullLabel.slice(2)}</span>}
+      {!compact && <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{fullLabel.slice(2)}</span>}
     </span>
   );
 }
@@ -126,7 +126,7 @@ export interface StatusPillProps {
 
 export function StatusPill({ status, lang }: StatusPillProps) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-elevated px-2.5 py-0.5 text-xs font-medium text-ink">
+    <span className="inline-flex items-center min-w-0 max-w-full gap-1.5 rounded-full border border-hairline bg-elevated px-2.5 py-0.5 text-xs font-medium text-ink">
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_COLOR[status]}`} />
       <span>{getBacklogStatusLabel(status, lang)}</span>
     </span>

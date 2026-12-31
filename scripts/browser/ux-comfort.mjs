@@ -237,8 +237,10 @@ try {
     await button(p, 'Try demo').click();
     await checkDemo(p);
     assert(!(await p.getByText('Private synthetic collection entry', { exact: true }).count()));
+    await button(p, 'Settings').click();
     await button(p, 'Dark').click();
-    await button(p, 'ID — Indonesia').click();
+    await button(p, 'Indonesia').click();
+    await p.keyboard.press('Escape');
     await heading(p, 'Demo baca-saja').waitFor();
     await button(p, 'Sembunyikan harga').click();
     await nav(p, 'Pustaka').click();
@@ -714,7 +716,7 @@ try {
         await heading(p, english ? 'Read-only demo' : 'Demo baca-saja').waitFor();
         await checkGeometry(p, tag + ' demo overview');
         await nav(p, english ? 'Library' : 'Pustaka').click();
-        await button(p, english ? 'More filters' : 'Filter lainnya').click();
+        await button(p, width>=1024 ? (english ? 'More filters' : 'Filter lainnya') : (english ? 'Filters & sort' : 'Filter & urutkan')).click();
         await checkGeometry(p, tag + ' demo library');
         await nav(p, english ? 'Insights' : 'Wawasan').click();
         await checkGeometry(p, tag + ' demo insights');

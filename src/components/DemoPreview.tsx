@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Settings } from 'lucide-react';
 import { createDemoData, type DemoPreferences } from '../lib/demo';
 import { applyTheme, watchSystemTheme } from '../lib/theme';
 import { getStrings } from '../lib/i18n';
 import type { NavTab } from '../types/game';
 import { BrandLogo } from './BrandLogo';
-import { MAIN_CONTENT_ID, SkipToMain } from './AccessibilityPrimitives';
+import { DisclosurePanel, MAIN_CONTENT_ID, SkipToMain } from './AccessibilityPrimitives';
+import { PreferenceControls } from './PreferenceControls';
 import { Navigation } from './Navigation';
+import { useLibraryBrowsing, type LibraryDestination } from '../hooks/useLibraryBrowsing';
 import { OverviewView } from './views/OverviewView';
 import { LibraryView } from './views/LibraryView';
 import { InsightsView } from './views/InsightsView';
@@ -28,7 +30,36 @@ export function DemoPreview({
   const [lang, setLang] = useState(preferences.language);
   const [hidePrices, setHidePrices] = useState(preferences.hidePrices);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const libraryBrowsing = useLibraryBrowsing('demo');
+  const jumpToLibrary = useRef(false);
+  const openLibrary = (destination?: LibraryDestination) => {
+    libraryBrowsing.open(destination);
+    jumpToLibrary.current = true;
+    setActiveTab('library');
+  };
+  useLayoutEffect(() => {
+    if (activeTab === 'library' && jumpToLibrary.current) {
+      jumpToLibrary.current = false;
+      document.getElementById(MAIN_CONTENT_ID)?.focus();
+    }
+  }, [activeTab]);
   const [exitError, setExitError] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const contains = (target: EventTarget | null) => target instanceof Node && settingsRef.current?.contains(target);
+    const outside = (event: Event) => { if (!contains(event.target)) setSettingsOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !contains(event.target)) return;
+      event.preventDefault(); setSettingsOpen(false); settingsButtonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); document.removeEventListener('keydown', escape); };
+  }, [settingsOpen]);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const t = getStrings(lang);
   useLayoutEffect(() => {
@@ -74,22 +105,18 @@ export function DemoPreview({
           >
             {hidePrices ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
-          <button
-            type="button"
-            className={utility}
-            aria-label={theme === 'dark' ? t.light : t.dark}
-            onClick={() => { setThemeExplicit(true); setTheme(theme === 'dark' ? 'light' : 'dark'); }}
-          >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <button
-            type="button"
-            className={utility}
-            aria-label={lang === 'en' ? `ID — ${t.indonesia}` : `EN — ${t.english}`}
-            onClick={() => setLang(lang === 'en' ? 'id' : 'en')}
-          >
-            <span className="text-xs font-semibold">{lang === 'en' ? 'ID' : 'EN'}</span>
-          </button>
+          <div ref={settingsRef} className="relative">
+            <button ref={settingsButtonRef} type="button" className={utility} aria-label={t.settings}
+              aria-expanded={settingsOpen} aria-controls="gimerra-demo-settings" onClick={() => setSettingsOpen(!settingsOpen)}>
+              <Settings size={16} strokeWidth={1.75} aria-hidden />
+            </button>
+            <DisclosurePanel id="gimerra-demo-settings" label={t.settings} open={settingsOpen}
+              className="fixed left-4 right-4 top-[72px] z-40 rounded-2xl border border-hairline bg-elevated p-4 sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-72">
+              <div className="space-y-4">
+                <PreferenceControls theme={theme} language={lang} onTheme={value => { setThemeExplicit(true); setTheme(value); }} onLanguage={setLang} />
+              </div>
+            </DisclosurePanel>
+          </div>
         </div>
       </header>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[var(--erra-layout-max-width)] px-[var(--erra-layout-gutter-mobile)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-[var(--erra-layout-page-top)] lg:px-[var(--erra-layout-gutter-desktop)] lg:pb-16">
@@ -98,9 +125,9 @@ export function DemoPreview({
             <h2 ref={titleRef} tabIndex={-1} className="text-sm font-semibold text-ink">
               {t.demoTitle}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{t.demoDescription}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{t.demoDescription}</p>
             {exitError && (
-              <p role="alert" className="mt-2 text-xs text-ink">
+              <p role="alert" className="mt-2 text-sm text-ink">
                 {t.demoExitError}
               </p>
             )}
@@ -116,9 +143,9 @@ export function DemoPreview({
           </button>
         </section>
         {activeTab === 'overview' && (
-          <OverviewView {...viewProps} onOpenLibrary={() => setActiveTab('library')} />
+          <OverviewView {...viewProps} onOpenLibrary={openLibrary} />
         )}
-        {activeTab === 'library' && <LibraryView {...viewProps} vocabularies={data.vocabularies} />}
+        {activeTab === 'library' && <LibraryView {...viewProps} vocabularies={data.vocabularies} browsing={libraryBrowsing.browsing} onBrowsingChange={libraryBrowsing.change} />}
         {activeTab === 'insights' && <InsightsView {...viewProps} />}
       </main>
       <Navigation activeTab={activeTab} setActiveTab={setActiveTab} lang={lang} mobile />

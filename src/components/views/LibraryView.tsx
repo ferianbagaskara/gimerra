@@ -1,5 +1,6 @@
 import { EmptyLibraryState } from '../EmptyLibraryState';
 import { FramedSelect } from '../FramedSelect';
+import { ALL_VALUE, type LibraryBrowsing, type SortOption } from '../../hooks/useLibraryBrowsing';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Search, Sparkles, X } from 'lucide-react';
 import { formatNumberForPriceInput } from '../../lib/currencyInput';
@@ -32,6 +33,8 @@ export interface LibraryViewProps {
   currency: CurrencyCode;
   hidePrices: boolean;
   lang: Language;
+  browsing: LibraryBrowsing;
+  onBrowsingChange: (patch: Partial<LibraryBrowsing>) => void;
   onUpdateGame?: (id: string, patch: InlineGamePatch) => boolean;
   editingDisabled?: boolean;
   onPriceDraftChange?: (editing: boolean) => void;
@@ -39,10 +42,6 @@ export interface LibraryViewProps {
   onOpenAddGame?: () => void;
   onOpenAiSync?: () => void;
 }
-
-type SortOption = 'updated' | 'name' | 'price-desc' | 'price-asc' | 'priority' | 'rating';
-
-const ALL_VALUE = '__ALL__';
 
 const BACKLOG_STATUSES: BacklogStatus[] = [
   'Not Started',
@@ -138,6 +137,8 @@ export function LibraryView({
   currency,
   hidePrices,
   lang,
+  browsing,
+  onBrowsingChange,
   onSelectGame,
   onUpdateGame,
   editingDisabled = false,
@@ -149,16 +150,12 @@ export function LibraryView({
 
   const searchRef = useRef<HTMLInputElement>(null);
   const libraryRoot = useRef<HTMLDivElement>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>(ALL_VALUE);
-  const [priorityFilter, setPriorityFilter] = useState<string>(ALL_VALUE);
-  const [ratingFilter, setRatingFilter] = useState<string>(ALL_VALUE);
-  const [experienceFilter, setExperienceFilter] = useState<string>(ALL_VALUE);
-  const [categoryFilter, setCategoryFilter] = useState<string>(ALL_VALUE);
-  const [storeFilter, setStoreFilter] = useState<string>(ALL_VALUE);
-  const [unanalyzedOnly, setUnanalyzedOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>('updated');
-  const [moreFilters, setMoreFilters] = useState(false);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const sortResizeFocus = useRef(false);
+  const { searchQuery, statusFilter, priorityFilter, ratingFilter, experienceFilter,
+    categoryFilter, storeFilter, unanalyzedOnly, sortBy, moreFilters } = browsing;
+  const update = <K extends keyof LibraryBrowsing>(key: K, value: LibraryBrowsing[K]) =>
+    onBrowsingChange({ [key]: value });
   // One draft across the two responsive presentations. Only the visible surface
   // owns an input; resize cannot strand or accidentally save a hidden edit.
   type PriceDraft = VisiblePriceDraft & { id: string; original: number; edited: boolean };
@@ -181,6 +178,7 @@ export function LibraryView({
     const sync = () => {
       if (current !== media.matches) {
         const active = document.activeElement;
+        if (active?.id === 'library-sort') sortResizeFocus.current = true;
         // The active input in a price draft is handled by the new surface's
         // autofocus. Preserve an ordinary focused row control by stable ID
         // and accessible name before React replaces its presentation.
@@ -329,33 +327,27 @@ export function LibraryView({
     [vocabularies.stores, games]
   );
 
+  type ActiveFilter = { key: keyof LibraryBrowsing; label: string; reset: () => void };
+  const filter = (key: keyof LibraryBrowsing, label: string, clear: Partial<LibraryBrowsing>): ActiveFilter =>
+    ({ key, label, reset: () => onBrowsingChange(clear) });
   const advancedFilters = [
     priorityFilter !== ALL_VALUE &&
-      `${t.colPriority}: ${priorityFilter === '' ? t.unassigned : getPlayPriorityLabel(priorityFilter as PlayPriority, lang)}`,
+      filter('priorityFilter', `${t.colPriority}: ${priorityFilter === '' ? t.unassigned : getPlayPriorityLabel(priorityFilter as PlayPriority, lang)}`, { priorityFilter: ALL_VALUE }),
     ratingFilter !== ALL_VALUE &&
-      `${t.colRating}: ${getMyRatingLabel(ratingFilter as MyRating, lang)}`,
-    experienceFilter !== ALL_VALUE && `${t.colExperience}: ${experienceFilter}`,
-    categoryFilter !== ALL_VALUE && `${t.colCategories}: ${categoryFilter}`,
-    storeFilter !== ALL_VALUE && `${t.colStore}: ${storeFilter}`,
-    unanalyzedOnly && t.unanalyzed,
-  ].filter((value): value is string => typeof value === 'string');
-  const activeFilters = [
-    searchQuery.trim() !== '' && `${t.searchPlaceholder.split(',')[0]}: ${searchQuery.trim()}`,
-    statusFilter !== ALL_VALUE &&
-      `${t.colStatus}: ${getBacklogStatusLabel(statusFilter as BacklogStatus, lang)}`,
-    ...advancedFilters,
-  ].filter((value): value is string => typeof value === 'string');
-  const hasActiveFilters = activeFilters.length > 0;
+      filter('ratingFilter', `${t.colRating}: ${getMyRatingLabel(ratingFilter as MyRating, lang)}`, { ratingFilter: ALL_VALUE }),
+    experienceFilter !== ALL_VALUE && filter('experienceFilter', `${t.colExperience}: ${experienceFilter}`, { experienceFilter: ALL_VALUE }),
+    categoryFilter !== ALL_VALUE && filter('categoryFilter', `${t.colCategories}: ${categoryFilter}`, { categoryFilter: ALL_VALUE }),
+    storeFilter !== ALL_VALUE && filter('storeFilter', `${t.colStore}: ${storeFilter}`, { storeFilter: ALL_VALUE }),
+    unanalyzedOnly && filter('unanalyzedOnly', t.unanalyzed, { unanalyzedOnly: false }),
+  ].filter((value): value is ActiveFilter => typeof value === 'object');
+  const activeFilterCount = advancedFilters.length + Number(Boolean(searchQuery.trim())) +
+    Number(statusFilter !== ALL_VALUE);
+  const hasActiveFilters = activeFilterCount > 0;
 
   const clearFilters = () => {
-    setSearchQuery('');
-    setStatusFilter(ALL_VALUE);
-    setPriorityFilter(ALL_VALUE);
-    setRatingFilter(ALL_VALUE);
-    setExperienceFilter(ALL_VALUE);
-    setCategoryFilter(ALL_VALUE);
-    setStoreFilter(ALL_VALUE);
-    setUnanalyzedOnly(false);
+    onBrowsingChange({ searchQuery: '', statusFilter: ALL_VALUE, priorityFilter: ALL_VALUE,
+      ratingFilter: ALL_VALUE, experienceFilter: ALL_VALUE, categoryFilter: ALL_VALUE,
+      storeFilter: ALL_VALUE, unanalyzedOnly: false });
     searchRef.current?.focus();
   };
 
@@ -450,6 +442,12 @@ export function LibraryView({
     }
   }, [filteredGames, editingDisabled]);
   useLayoutEffect(() => {
+    if (sortResizeFocus.current) {
+      sortResizeFocus.current = false;
+      if (document.activeElement === document.body) {
+        (libraryRoot.current?.querySelector<HTMLElement>('#library-sort') ?? moreButtonRef.current)?.focus();
+      }
+    }
     const anchor = resizeFocus.current;
     if (!anchor) return;
     resizeFocus.current = null;
@@ -506,6 +504,20 @@ export function LibraryView({
   const selectClassName =
     'h-[var(--erra-control-height-touch)] min-w-0 w-full rounded-xl border border-control bg-elevated px-2.5 text-base font-medium text-ink lg:text-xs lg:h-[var(--erra-control-height-desktop)]';
 
+  const sortOptions: Record<SortOption, string> = {
+    updated: t.sortUpdated, name: t.sortName, 'price-desc': t.sortPriceDesc,
+    'price-asc': t.sortPriceAsc, priority: t.sortPriority, rating: t.sortRating,
+  };
+  const sortControl = <div className="min-w-0">
+    <label className={desktopLayout ? 'sr-only' : 'mb-1 block text-sm text-muted'} htmlFor="library-sort">{t.sortBy}</label>
+    <FramedSelect id="library-sort" value={sortBy} onChange={event => update('sortBy', event.target.value as SortOption)} className={selectClassName}>
+      {Object.entries(sortOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </FramedSelect>
+  </div>;
+  const resultCount = <p className="min-w-0 self-center text-sm text-muted lg:text-xs" aria-live="polite" aria-atomic="true">
+    {t.showingCount}{' '}<span className="tabular-nums-clean font-semibold text-ink">{filteredGames.length} / {games.length}</span>
+  </p>;
+
   if (games.length === 0) {
     return (
       <div>
@@ -529,8 +541,8 @@ export function LibraryView({
 
       {/* Toolbar & Filters */}
       <fieldset disabled={priceDraft !== null} className="min-w-0 rounded-2xl border border-hairline bg-surface p-[var(--erra-layout-card-padding-mobile)] md:rounded-3xl md:p-[var(--erra-layout-card-padding-desktop)]">
-        <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,180px)_minmax(0,200px)_auto]">
-          <div className="relative min-w-0">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,180px)_minmax(0,200px)_auto]">
+          <div className="relative col-span-2 min-w-0 lg:col-span-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
               strokeWidth={1.75}
@@ -539,53 +551,37 @@ export function LibraryView({
               type="search"
               ref={searchRef}
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) => update('searchQuery', event.target.value)}
               placeholder={t.searchPlaceholder}
-              aria-label={t.searchPlaceholder}
+              aria-label={t.searchLabel}
               className="h-[var(--erra-control-height-touch)] w-full rounded-xl border border-control bg-elevated pl-9 pr-3 text-base text-ink lg:text-sm placeholder:text-muted lg:h-[var(--erra-control-height-desktop)]"
             />
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:contents">
+          <div className="col-span-2 min-w-0 lg:col-span-1">
             <FramedSelect
               aria-label={t.colStatus}
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => update('statusFilter', event.target.value)}
               className={selectClassName}
             >
               <option value={ALL_VALUE}>{t.allStatuses}</option>
               {BACKLOG_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {getBacklogStatusLabel(status, lang)}
-                </option>
+                <option key={status} value={status}>{getBacklogStatusLabel(status, lang)}</option>
               ))}
             </FramedSelect>
-            <label className="sr-only" htmlFor="library-sort">
-              {t.sortBy}
-            </label>
-            <FramedSelect
-              id="library-sort"
-              value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as SortOption)}
-              className={selectClassName}
-            >
-              <option value="updated">{t.sortUpdated}</option>
-              <option value="name">{t.sortName}</option>
-              <option value="price-desc">{t.sortPriceDesc}</option>
-              <option value="price-asc">{t.sortPriceAsc}</option>
-              <option value="priority">{t.sortPriority}</option>
-              <option value="rating">{t.sortRating}</option>
-            </FramedSelect>
           </div>
+          {desktopLayout ? sortControl : resultCount}
           <button
             type="button"
             aria-expanded={moreFilters}
             aria-controls="library-more-filters"
-            onClick={() => setMoreFilters(!moreFilters)}
-            className="flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-between gap-2 rounded-xl border border-control bg-elevated px-3 text-xs font-semibold text-ink hover:bg-subtle lg:min-h-[var(--erra-control-height-desktop)]"
+            ref={moreButtonRef}
+            onClick={() => update('moreFilters', !moreFilters)}
+            className="flex min-h-[var(--erra-control-height-touch)] min-w-0 items-center justify-between gap-2 rounded-xl border border-control bg-elevated px-3 text-sm font-semibold text-ink hover:bg-subtle lg:text-xs lg:min-h-[var(--erra-control-height-desktop)]"
           >
             <span>
-              {t.moreFilters}
+              {desktopLayout ? t.moreFilters : t.filtersAndSort}
               {advancedFilters.length > 0 ? ` (${advancedFilters.length})` : ''}
             </span>
             {moreFilters ? (
@@ -597,11 +593,12 @@ export function LibraryView({
         </div>
         {moreFilters && (
           <div id="library-more-filters" className="mt-3 space-y-2 border-t border-hairline pt-3">
+            {!desktopLayout && sortControl}
             <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <FramedSelect
                 aria-label={t.colPriority}
                 value={priorityFilter}
-                onChange={(event) => setPriorityFilter(event.target.value)}
+                onChange={(event) => update('priorityFilter', event.target.value)}
                 className={selectClassName}
               >
                 <option value={ALL_VALUE}>{t.allPriorities}</option>
@@ -615,7 +612,7 @@ export function LibraryView({
               <FramedSelect
                 aria-label={t.colRating}
                 value={ratingFilter}
-                onChange={(event) => setRatingFilter(event.target.value)}
+                onChange={(event) => update('ratingFilter', event.target.value)}
                 className={selectClassName}
               >
                 <option value={ALL_VALUE}>{t.allRatings}</option>
@@ -629,7 +626,7 @@ export function LibraryView({
               <FramedSelect
                 aria-label={t.colExperience}
                 value={experienceFilter}
-                onChange={(event) => setExperienceFilter(event.target.value)}
+                onChange={(event) => update('experienceFilter', event.target.value)}
                 className={selectClassName}
               >
                 <option value={ALL_VALUE}>{t.allExperiences}</option>
@@ -643,7 +640,7 @@ export function LibraryView({
               <FramedSelect
                 aria-label={t.colCategories}
                 value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
+                onChange={(event) => update('categoryFilter', event.target.value)}
                 className={selectClassName}
               >
                 <option value={ALL_VALUE}>{t.allCategories}</option>
@@ -657,7 +654,7 @@ export function LibraryView({
               <FramedSelect
                 aria-label={t.colStore}
                 value={storeFilter}
-                onChange={(event) => setStoreFilter(event.target.value)}
+                onChange={(event) => update('storeFilter', event.target.value)}
                 className={selectClassName}
               >
                 <option value={ALL_VALUE}>{t.allStores}</option>
@@ -671,7 +668,7 @@ export function LibraryView({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setUnanalyzedOnly((prev) => !prev)}
+                onClick={() => update('unanalyzedOnly', !unanalyzedOnly)}
                 aria-pressed={unanalyzedOnly}
                 className={`inline-flex h-[var(--erra-control-height-touch)] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold lg:h-[var(--erra-control-height-desktop)] ${
                   unanalyzedOnly
@@ -696,41 +693,35 @@ export function LibraryView({
           </div>
         )}
         {!moreFilters && <div id="library-more-filters" hidden />}
-        {hasActiveFilters && (
-          <p className="mt-3 break-words text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-ink">
-              {t.activeFilters} ({activeFilters.length}):
-            </span>{' '}
-            {activeFilters.join(' · ')}
-          </p>
+        {!desktopLayout && !moreFilters && sortBy !== 'updated' && (
+          <p className="mt-2 text-sm text-muted">{t.sortBy}: {sortOptions[sortBy]}</p>
         )}
-
-        {/* Meta strip: count + clear filters */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-          <p className="text-xs text-muted" aria-live="polite">
-            {t.showingCount}{' '}
-            <span className="tabular-nums-clean font-semibold text-ink">
-              {filteredGames.length} / {games.length}
-            </span>
-          </p>
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 rounded-full border border-control bg-subtle px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-hairline lg:min-h-[36px]"
-            >
-              <X className="h-3 w-3" strokeWidth={1.75} />
-              <span>{t.clearFilters}</span>
-            </button>
-          )}
-        </div>
+        {hasActiveFilters && (
+          <div className="mt-3 border-t border-hairline pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">{t.activeFilters} ({activeFilterCount})</p>
+              <button type="button" onClick={clearFilters} className="inline-flex min-h-[var(--erra-control-height-touch)] items-center gap-1 rounded-full px-2 text-sm font-medium text-muted hover:bg-subtle hover:text-ink lg:min-h-9 lg:text-xs">
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t.clearFilters}
+              </button>
+            </div>
+            {advancedFilters.length > 0 && <div className="mt-1 flex flex-wrap gap-2">
+              {advancedFilters.map(item => (
+                <button key={item.key} type="button" aria-label={`${t.removeFilter}: ${item.label}`}
+                  onClick={() => { item.reset(); searchRef.current?.focus(); }}
+                  className="inline-flex min-h-[var(--erra-control-height-touch)] max-w-full items-center gap-1.5 rounded-xl bg-subtle px-3 py-1.5 text-left text-sm font-medium text-ink hover:bg-hairline lg:min-h-9 lg:text-xs">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span><X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+            </div>}
+          </div>
+        )}
+        {desktopLayout && <div className="mt-3 border-t border-hairline pt-3">{resultCount}</div>}
       </fieldset>
 
       {/* Filtered empty state */}
       {filteredGames.length === 0 ? (
         <section className="mt-4 rounded-2xl border border-hairline bg-surface px-6 py-12 text-center md:rounded-3xl">
-          <p className="text-sm font-medium text-muted">{t.noGamesMatch}</p>
+          <p className="text-sm font-medium text-ink">{t.noGamesMatch}</p>
           <div className="mt-4 flex justify-center">
             <button
               type="button"
@@ -779,11 +770,10 @@ export function LibraryView({
                           <PriorityBadge priority={game.playPriority} lang={lang} compact />
                           {game.gameplayExperience && <span className="min-w-0 [overflow-wrap:anywhere]">{game.gameplayExperience}</span>}
                         </div>
-                        {game.category.length > 0 && (
-                          <div className="mt-1 flex flex-wrap gap-1 text-xs font-normal">
-                            {game.category.map(tag => <span key={tag} className="max-w-full rounded-full bg-subtle px-2 py-0.5 text-muted-subtle [overflow-wrap:anywhere]">{tag}</span>)}
-                          </div>
-                        )}
+                        {game.category.length > 0 && <p className="mt-1 text-xs font-normal leading-relaxed text-muted [overflow-wrap:anywhere]">
+                          <span className="sr-only">{t.colCategories}: </span>{game.category.join(' · ')}
+                        </p>}
+
                       </th>
                       <td className="px-2 py-3">{statusCell(game)}</td>
                       <td className="px-2 py-3">{ratingCell(game)}</td>
@@ -814,30 +804,22 @@ export function LibraryView({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-2">
-                  <div className="text-xs text-muted">{t.colPrice}<div className="mt-1 text-sm text-ink">{priceCell(game, 'mobile')}</div></div>
-                  <div className="text-xs text-muted">{t.colStatus}<div className="mt-1">{statusCell(game)}</div></div>
-                  <div className="text-xs text-muted">{t.colRating}<div className="mt-1">{ratingCell(game)}</div></div>
-                  <PriorityBadge priority={game.playPriority} lang={lang} compact />
+                <div className="mt-3 grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
+                  <div className="min-w-0 text-sm text-muted">{t.colStatus}<div className="mt-1">{statusCell(game)}</div></div>
+                  <div className="min-w-0 text-sm text-muted">{t.colRating}<div className="mt-1">{ratingCell(game)}</div></div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>{t.colPriority}</span><PriorityBadge priority={game.playPriority} lang={lang} />
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                  <div className="w-full">{t.colStore}<div className="mt-1">{storeCell(game)}</div></div>
-                  {game.gameplayExperience && (
-                    <span className="min-w-0 text-ink [overflow-wrap:anywhere]">{game.gameplayExperience}</span>
-                  )}
+                <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 border-t border-hairline pt-3 min-[28rem]:grid-cols-2">
+                  <div className="min-w-0 text-sm text-muted">{t.colStore}<div className="mt-1">{storeCell(game)}</div></div>
+                  <div className="min-w-0 text-sm text-muted">{t.colPrice}<div className="mt-1 text-sm text-ink">{priceCell(game, 'mobile')}</div></div>
                 </div>
-
-                {game.category.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1">
-                    {game.category.map((tag) => (
-                      <span
-                        key={tag}
-                        className="inline-flex max-w-full break-all items-center rounded-full bg-subtle px-2 py-0.5 text-xs text-muted-subtle"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                {(game.gameplayExperience || game.category.length > 0) && (
+                  <div className="mt-3 space-y-1 text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">
+                    {game.gameplayExperience && <p>{game.gameplayExperience}</p>}
+                    {game.category.length > 0 && <p><span className="sr-only">{t.colCategories}: </span>{game.category.join(' · ')}</p>}
                   </div>
                 )}
                 {onSelectGame && (

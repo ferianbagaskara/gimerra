@@ -24,13 +24,16 @@ export interface I18nStrings {
   savingFileDetail: string;
   retainedCopyDetail: string;
   moreFilters: string;
+  filtersAndSort: string;
   activeFilters: string;
+  removeFilter: string;
+  reviewMissingDetails: string;
+  browseUnstarted: string;
   missingDetails: string;
   priorityHelp: string;
   ratingHelp: string;
   purchaseDetails: string;
   purchaseDetailsHint: string;
-  priceHelp: string;
   priceInvalid: string;
   aiDetailsCount: string;
   playableHelp: string;
@@ -144,6 +147,9 @@ export interface I18nStrings {
 
   // Library
   searchPlaceholder: string;
+  searchLabel: string;
+  gameAddedNotice: string;
+  gameAddedFilteredNotice: string;
   allStatuses: string;
   allPriorities: string;
   allRatings: string;
@@ -216,6 +222,8 @@ export interface I18nStrings {
 
   // AiSyncModal
   aiSyncTitle: string;
+  aiSharingHelp: string;
+  aiOptionalHelp: string;
   step1Export: string;
   step2Import: string;
   gamesNeedFill: string;
@@ -326,25 +334,28 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     browserCopyDetail: "Recovery only, not saved to your file. Reconnect the original file or save recovery to a new file before editing.",
     linkedCopyDetail: "Changes are not saved to your file. Editing is paused until a verified file save.",
     diskCopyDetail: "Your JSON file was saved and verified. Cloud-folder syncing is separate.",
-    browserCopyUnavailable: "Browser copy could not be saved safely. Check the recovery message or download a backup.",
+    browserCopyUnavailable: "Recovery copy could not be saved safely. Check the recovery message or download a backup.",
     savingFileDetail: "Saving your changes…",
-    retainedCopyDetail: "Recovery only. Open your current file to reconnect, or save this recovery to a new file. Do not replace newer data from another device.",
+    retainedCopyDetail: "Recovery is local, not synced. Open your latest file; never overwrite newer data.",
     moreFilters: "More filters",
+    filtersAndSort: "Filters & sort",
     activeFilters: "Active filters",
+    removeFilter: "Remove filter",
+    reviewMissingDetails: "Review games",
+    browseUnstarted: "View not started",
     missingDetails: "Missing game details",
     priorityHelp: "P1 is highest priority; P5 is optional. Priority is what you want to play, not your rating.",
     ratingHelp: "Your enjoyment rating, from S (best) to D (lowest). Leave it unrated if you have not played.",
     purchaseDetails: "Purchase details",
     purchaseDetailsHint: "Price and store",
-    priceHelp: "Enter the amount paid. Free and unrecorded prices are both stored as 0 in this version.",
     priceInvalid: "Enter a valid non-negative price with up to 2 decimals that can be stored exactly.",
     aiDetailsCount: "details set",
     playableHelp: "Games only, excluding software.",
     playableGames: "playable games",
     completionHelp: "Completed games out of all playable games.",
     completionUnavailable: "Add a playable game to see completion.",
-    unplayedHelp: "Recorded purchase cost of Not Started games only.",
-    aiFillHelp: "Optional: priority, experience or categories are blank.",
+    unplayedHelp: "Recorded cost of Not Started games.",
+    aiFillHelp: "Optional priority, experience or category is missing.",
     allDetailsSet: "No missing game details.",
     libraryEmptyHelp: "Start with a game you own. Only its name is required.",
     zeroPriceHelp: "0 includes both free games and prices not recorded.",
@@ -385,7 +396,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     skipToMain: 'Skip to main content',
     fileActions: 'File actions',
-    fileStartHelp: 'Open a saved JSON file or create a new empty file and choose its location.',
+    fileStartHelp: 'Open an existing JSON file or create a new one.',
     welcomeTitle: 'Your game library',
     welcomeSubtitle:
       'Track your game collection, what you want to play and what you enjoy.',
@@ -442,14 +453,17 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     replayLater: 'Replay Later',
     replayLaterEmpty: 'Nothing queued for replay. Mark games you want to revisit as Replay Later.',
 
-    searchPlaceholder: 'Search games, stores, tags...',
+    searchPlaceholder: 'Search library',
+    searchLabel: 'Search library by game, store or tag',
+    gameAddedNotice: 'Game added to Library. Check file status.',
+    gameAddedFilteredNotice: 'Game added. Active filters may hide it. Check file status.',
     allStatuses: 'All Statuses',
     allPriorities: 'All Priorities',
     allRatings: 'All Ratings',
     allExperiences: 'All Experiences',
     allCategories: 'All Categories',
     allStores: 'All Stores',
-    unanalyzed: 'Unanalyzed',
+    unanalyzed: 'Missing details',
     sortBy: 'Sort',
     sortUpdated: 'Updated (Newest)',
     sortName: 'Name (A–Z)',
@@ -513,10 +527,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     gamesUnit: 'games',
 
     aiSyncTitle: 'AI Sync (Prompt & Merge)',
+    aiOptionalHelp: 'Optional: fill blank priority, experience and category fields yourself, or ask an AI tool and review its suggestions.',
+    aiSharingHelp: 'Nothing uploads automatically. If shared, your AI provider can read all game names, IDs, status, ratings, priorities, tags, custom tag lists and export IDs. Prices, stores and game timestamps stay out.',
     step1Export: '1. Export & Prompt',
     step2Import: '2. Import & Review',
-    gamesNeedFill: 'games need AI fill',
-    promptPreview: 'Strict Schema Prompt Preview',
+    gamesNeedFill: 'games with optional details missing',
+    promptPreview: 'Prompt preview',
     copyPromptOnly: 'Copy Prompt Only',
     downloadJson: 'Download JSON',
     copyPromptAndJson: 'Copy Prompt + JSON',
@@ -617,7 +633,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
       'An interrupted file save was recovered. Editing is paused. Save recovery to a new file or download recovery JSON; no file was updated automatically.',
   },
   id: {
-    saveRecoveryFile: "Simpan pemulihan ke file baru",
+    saveRecoveryFile: "Simpan ke file baru",
     downloadRecovery: "Unduh JSON pemulihan",
     tryDemo: "Coba demo",
     demoTitle: "Demo baca-saja",
@@ -632,25 +648,28 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     browserCopyDetail: "Hanya untuk pemulihan, belum tersimpan ke file. Hubungkan file atau simpan pemulihan ke file baru sebelum mengedit.",
     linkedCopyDetail: "Perubahan belum tersimpan ke file. Pengeditan dijeda sampai penyimpanan terverifikasi.",
     diskCopyDetail: "File JSON terkait Anda sudah tersimpan.",
-    browserCopyUnavailable: "Salinan browser tidak dapat disimpan dengan aman. Lihat pesan pemulihan atau unduh cadangan.",
+    browserCopyUnavailable: "Salinan pemulihan tidak dapat disimpan dengan aman. Lihat pesan pemulihan atau unduh cadangan.",
     savingFileDetail: "Menyimpan perubahan Anda…",
-    retainedCopyDetail: "Hanya untuk pemulihan. Buka file terbaru untuk menghubungkan, atau simpan pemulihan ke file baru. Jangan menimpa data yang lebih baru.",
+    retainedCopyDetail: "Pemulihan lokal, tidak tersinkron. Buka file terbaru; jangan timpa data yang lebih baru.",
     moreFilters: "Filter lainnya",
+    filtersAndSort: "Filter & urutkan",
     activeFilters: "Filter aktif",
+    removeFilter: "Hapus filter",
+    reviewMissingDetails: "Tinjau game",
+    browseUnstarted: "Lihat belum dimulai",
     missingDetails: "Detail game belum lengkap",
     priorityHelp: "P1 prioritas tertinggi; P5 opsional. Prioritas adalah urutan bermain, bukan rating Anda.",
     ratingHelp: "Rating kesukaan Anda, dari S (terbaik) hingga D (terendah). Biarkan tanpa rating jika belum bermain.",
     purchaseDetails: "Detail pembelian",
     purchaseDetailsHint: "Harga dan toko",
-    priceHelp: "Masukkan harga yang dibayar. Harga gratis dan yang belum dicatat sama-sama disimpan sebagai 0 pada versi ini.",
     priceInvalid: "Masukkan harga non-negatif yang valid dengan maksimal 2 desimal dan dapat disimpan secara tepat.",
     aiDetailsCount: "detail terisi",
     playableHelp: "Hanya game, tidak termasuk software.",
     playableGames: "game yang dapat dimainkan",
     completionHelp: "Game yang tamat dari seluruh game yang dapat dimainkan.",
     completionUnavailable: "Tambahkan game untuk melihat tingkat tamat.",
-    unplayedHelp: "Harga beli tercatat untuk game berstatus Belum Dimulai saja.",
-    aiFillHelp: "Opsional: prioritas, pengalaman, atau kategori masih kosong.",
+    unplayedHelp: "Harga tercatat untuk game Belum Dimulai.",
+    aiFillHelp: "Detail opsional belum lengkap: prioritas, pengalaman atau kategori.",
     allDetailsSet: "Tidak ada detail game yang kosong.",
     libraryEmptyHelp: "Mulai dengan game yang Anda miliki. Hanya nama yang wajib diisi.",
     zeroPriceHelp: "Nilai 0 mencakup game gratis dan harga yang belum dicatat.",
@@ -691,16 +710,16 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
 
     skipToMain: 'Lewati ke konten utama',
     fileActions: 'Tindakan file',
-    fileStartHelp: 'Buka file JSON yang sudah disimpan atau buat file kosong baru dan pilih lokasinya.',
+    fileStartHelp: 'Buka file JSON yang ada atau buat file baru.',
     welcomeTitle: 'Pustaka game Anda',
     welcomeSubtitle:
       'Catat koleksi game, rencana bermain, dan game yang Anda sukai.',
     openFile: 'Buka file yang ada',
     createNewFile: 'Buat file baru',
     loadingLibrary: 'Memuat pustaka lokal Anda...',
-    resumeSessionTitle: 'Salinan pemulihan tersedia',
+    resumeSessionTitle: 'Salinan pemulihan',
     resumeSessionAction: 'Kembali ke file terhubung',
-    discardLocalCopy: 'Buang salinan lokal',
+    discardLocalCopy: 'Buang salinan pemulihan',
     confirmDiscardLocalCopy: 'Konfirmasi buang',
     localFirstNote: 'Data Anda tetap berada di file JSON. Tanpa akun atau sinkronisasi otomatis.',
     localFileTransferNote: 'Untuk melanjutkan di perangkat lain, pindahkan file terbaru atau tunggu sinkronisasi cloud selesai. Penyimpanan browser hanya untuk pemulihan.',
@@ -748,14 +767,17 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     replayLater: 'Main Lagi',
     replayLaterEmpty: 'Belum ada game untuk dimainkan ulang. Tandai game yang ingin Anda mainkan lagi.',
 
-    searchPlaceholder: 'Cari game, toko, tag...',
+    searchPlaceholder: 'Cari di pustaka',
+    searchLabel: 'Cari di pustaka berdasarkan game, toko, atau tag',
+    gameAddedNotice: 'Game ditambahkan ke Pustaka. Cek status file.',
+    gameAddedFilteredNotice: 'Game ditambahkan. Filter aktif bisa menyembunyikannya. Cek status file.',
     allStatuses: 'Semua Status',
     allPriorities: 'Semua Prioritas',
     allRatings: 'Semua Rating',
     allExperiences: 'Semua Pengalaman',
     allCategories: 'Semua Kategori',
     allStores: 'Semua Toko',
-    unanalyzed: 'Belum Dianalisis',
+    unanalyzed: 'Detail belum lengkap',
     sortBy: 'Urutkan',
     sortUpdated: 'Diperbarui (Terbaru)',
     sortName: 'Nama (A–Z)',
@@ -819,10 +841,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     gamesUnit: 'game',
 
     aiSyncTitle: 'Sinkron AI (Prompt & Merge)',
+    aiOptionalHelp: 'Opsional: isi prioritas, pengalaman dan kategori yang kosong sendiri, atau gunakan alat AI lalu tinjau sarannya.',
+    aiSharingHelp: 'Tidak diunggah otomatis. Jika dibagikan, penyedia AI dapat membaca semua nama game, ID, status, rating, prioritas, label, daftar label khusus dan ID ekspor. Harga, toko dan waktu pencatatan game tidak disertakan.',
     step1Export: '1. Ekspor & Prompt',
     step2Import: '2. Impor & Tinjau',
-    gamesNeedFill: 'game perlu diisi AI',
-    promptPreview: 'Pratinjau Prompt Skema Ketat',
+    gamesNeedFill: 'game dengan detail opsional yang belum lengkap',
+    promptPreview: 'Pratinjau prompt',
     copyPromptOnly: 'Salin Prompt Saja',
     downloadJson: 'Unduh JSON',
     copyPromptAndJson: 'Salin Prompt + JSON',
@@ -950,8 +974,8 @@ const MY_RATING_LABELS: Record<Language, Record<MyRating, string>> = {
     'S — Best': 'S — Best',
     'A — Great': 'A — Great',
     'B — Good': 'B — Good',
-    'C — Bad': 'C — Bad',
-    'D — Trash': 'D — Trash',
+    'C — Bad': 'C — Mixed',
+    'D — Trash': 'D — Not for me',
     'N/A — Software': 'N/A — Software',
     'N/A — Not Started': 'N/A — Not Started',
   },
@@ -960,7 +984,7 @@ const MY_RATING_LABELS: Record<Language, Record<MyRating, string>> = {
     'A — Great': 'A — Hebat',
     'B — Good': 'B — Bagus',
     'C — Bad': 'C — Kurang',
-    'D — Trash': 'D — Buruk',
+    'D — Trash': 'D — Kurang cocok',
     'N/A — Software': 'N/A — Software',
     'N/A — Not Started': 'N/A — Belum Main',
   },

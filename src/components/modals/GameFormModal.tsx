@@ -45,7 +45,7 @@ export interface GameFormModalProps {
   hidePrices?: boolean;
   lang: Language;
   onClose: () => void;
-  onCreate: (input: NewGameInput) => void;
+  onCreate: (input: NewGameInput) => boolean;
   onUpdate: (id: string, patch: GamePatch) => void;
   onDelete?: (id: string) => void;
 }
@@ -373,8 +373,9 @@ export function GameFormModal({
 
     if (mode === 'edit' && initialGame) {
       onUpdate(initialGame.id, payload);
-    } else {
-      onCreate(payload);
+    } else if (!onCreate(payload)) {
+      // Do not dismiss a new entry that the writable-file pipeline rejected.
+      return;
     }
     onClose();
   };
@@ -492,7 +493,7 @@ export function GameFormModal({
                   </option>
                 ))}
               </FramedSelect>
-              <p id="game-rating-help" className="mt-1.5 text-xs leading-relaxed text-muted">
+              <p id="game-rating-help" className="mt-1.5 text-sm leading-relaxed text-muted">
                 {t.ratingHelp}
               </p>
             </div>
@@ -545,7 +546,7 @@ export function GameFormModal({
                       <input
                         ref={priceInputRef}
                         id="game-form-price"
-                        aria-describedby={priceError ? "game-price-help game-price-error" : "game-price-help"}
+                        aria-describedby={priceError ? "game-price-error" : undefined}
                         aria-invalid={priceError}
                         type="text"
                         inputMode="decimal"
@@ -558,10 +559,7 @@ export function GameFormModal({
                         className="h-full w-full min-w-0 bg-transparent text-base lg:text-sm text-ink placeholder:text-muted focus-visible:outline-none tabular-nums-clean"
                       />
                     </div>
-                    <p id="game-price-help" className="mt-1.5 text-xs leading-relaxed text-muted">
-                      {t.priceHelp}
-                    </p>
-                    {priceError && <p id="game-price-error" role="alert" className="mt-1.5 text-xs font-medium text-danger">{t.priceInvalid}</p>}
+                    {priceError && <p id="game-price-error" role="alert" className="mt-1.5 text-sm font-medium text-danger">{t.priceInvalid}</p>}
                   </div>
 
                   <div>
@@ -641,7 +639,7 @@ export function GameFormModal({
                       </FramedSelect>
                       <p
                         id="game-priority-help"
-                        className="mt-1.5 text-xs leading-relaxed text-muted"
+                        className="mt-1.5 text-sm leading-relaxed text-muted"
                       >
                         {t.priorityHelp}
                       </p>
