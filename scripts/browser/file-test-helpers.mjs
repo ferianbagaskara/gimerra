@@ -27,6 +27,7 @@ export async function installFileHarness(target, initial = example) {
     const handle = makeHandle(key, 'example-gimerra-data.json');
     const newHandle = makeHandle('__gimerra_test_new_file__', 'new-gimerra-data.json');
     window.__fileTestHandle = handle;
+    window.__fileTestNewHandle = newHandle;
     window.showOpenFilePicker = async () => { if(state.openCancelled) throw new DOMException('Cancelled','AbortError'); return [handle]; };
     window.showSaveFilePicker = async () => { if(state.saveCancelled) throw new DOMException('Cancelled','AbortError'); localStorage.setItem('__gimerra_test_new_file__', state.newContent); return newHandle; };
   }, { initial });
@@ -42,3 +43,11 @@ export async function openFile(p, data, lang='en') {
 export const reopenAfterReload = p => openFile(p);
 
 export const savedTargetData = p => p.evaluate(() => localStorage.getItem('__gimerra_test_new_file__'));
+
+// Rescue verifies a new native target, then returns to welcome, never the editor.
+export async function reopenSavedRecovery(p) {
+  await p.getByRole('button', {name:'Open existing file',exact:true}).waitFor();
+  if (await p.getByRole('button', {name:'Add Game',exact:true}).count()) throw new Error('Recovery save entered editing without explicit Open');
+  await p.evaluate(() => { window.showOpenFilePicker = async () => [window.__fileTestNewHandle]; });
+  await openFile(p);
+}

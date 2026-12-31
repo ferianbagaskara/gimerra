@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node scripts/browser/browser-regression.mjs && node scripts/browser/ai-sync-resume.mjs && node scripts/browser/ux-comfort.mjs && node scripts/browser/file-only.mjs && node scripts/browser/library-inline.mjs && node scripts/browser/erra-adoption.mjs && node scripts/browser/erra-borders.mjs && node scripts/browser/file-portability.mjs && node scripts/browser/erra-welcome.mjs && node scripts/browser/numeric-integrity.mjs && node scripts/browser/ux-refinement.mjs && node scripts/browser/task-flow.mjs",
+    "test:browser": "node scripts/browser/browser-regression.mjs && node scripts/browser/ai-sync-resume.mjs && node scripts/browser/ux-comfort.mjs && node scripts/browser/file-only.mjs && node scripts/browser/library-inline.mjs && node scripts/browser/erra-adoption.mjs && node scripts/browser/erra-borders.mjs && node scripts/browser/file-portability.mjs && node scripts/browser/erra-welcome.mjs && node scripts/browser/numeric-integrity.mjs && node scripts/browser/ux-refinement.mjs && node scripts/browser/task-flow.mjs && node scripts/browser/portable-welcome.mjs && node scripts/browser/toast-layout.mjs",
     "check:slop": "node scripts/checks/check-slop.mjs",
     "check:json": "node scripts/checks/validate-gimerra-json.mjs example-gimerra-data.json",
     "test:ux": "node scripts/browser/ux-comfort.mjs",
@@ -29,7 +29,10 @@
     "test:cross-engine": "node scripts/browser/cross-engine.mjs",
     "verify:a11y": "node scripts/browser/a11y.mjs",
     "test:ux-refinement": "node scripts/browser/ux-refinement.mjs",
-    "test:task-flow": "node scripts/browser/task-flow.mjs"
+    "test:task-flow": "node scripts/browser/task-flow.mjs",
+    "test:portable-welcome": "node scripts/browser/portable-welcome.mjs",
+    "test:welcome-upgrade": "node scripts/browser/welcome-upgrade.mjs",
+    "test:toast-layout": "node scripts/browser/toast-layout.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.1",

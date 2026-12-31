@@ -855,8 +855,8 @@ export function parseDraftMeta(raw: string | null, fallbackFileName: string): Dr
         typeof parsed.updatedAt === 'string' && parsed.updatedAt.length > 0
           ? parsed.updatedAt
           : fallback.updatedAt,
-      hasDiskTarget: Boolean(parsed.hasDiskTarget),
-      hasUnsavedDiskChanges: Boolean(parsed.hasUnsavedDiskChanges),
+      hasDiskTarget: parsed.hasDiskTarget === true,
+      hasUnsavedDiskChanges: parsed.hasUnsavedDiskChanges !== false,
       lastDiskModified:
         typeof parsed.lastDiskModified === 'number' ? parsed.lastDiskModified : null,
       lastDiskSize: typeof parsed.lastDiskSize === 'number' ? parsed.lastDiskSize : null,
@@ -1393,4 +1393,16 @@ export function createExampleDataFile(): GimerraDataFile {
       },
     ],
   };
+}
+
+/** Only explicit, complete saved-file metadata may bypass exceptional rescue.
+ * This is a last verified checkpoint, not a claim that a file or cloud is current.
+ * Legacy browser copies and unknown metadata remain protected until explicit Open.
+ */
+export function hasVerifiedFileCheckpoint(meta: DraftMeta | null | undefined, data: GimerraDataFile): boolean {
+  return Boolean(meta && meta.hasDiskTarget === true && meta.hasUnsavedDiskChanges === false &&
+    meta.migratedFromLocalStorage !== true && meta.datasetId === data.datasetId && meta.revision === data.revision &&
+    typeof meta.lastDiskModified === 'number' && Number.isFinite(meta.lastDiskModified) && meta.lastDiskModified >= 0 &&
+    typeof meta.lastDiskSize === 'number' && Number.isSafeInteger(meta.lastDiskSize) && meta.lastDiskSize > 0 &&
+    typeof meta.lastDiskContentHash === 'string' && /^[a-f0-9]{8}$/.test(meta.lastDiskContentHash));
 }

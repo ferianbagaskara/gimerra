@@ -1326,6 +1326,42 @@ describe('file-session race guards', () => {
 });
 
 
+describe('migration cannot replace another preserved original', () => {
+  it('loading corrupt active A with distinct preserved B keeps both, then exposes A after B is explicitly archived', async () => {
+    const fake = createFakeIdbFactory(); const localStorage = createMemoryStorage(); const options = {idbFactory:fake.factory,localStorage};
+    const doc = {rawText:'{preserved B',fileName:'B.json',reason:'corrupted_json' as const,message:'Invalid B',capturedAt:'2026-12-31'};
+    await preserveRecoveryInDb(doc,options);
+    const active = {id:'active',version:1,data:makeSampleData(),rawText:'{active A',meta:{fileName:'A.json'}};
+    fake.setRecord('active',active);
+    const loaded=await loadAndMigrateWorkingCopy(options);
+    expect(loaded.kind).toBe('migration-failed');
+    expect(fake.getRecord('active')).toEqual(active);expect((fake.getRecord('recovery') as {doc:unknown}).doc).toEqual(doc);
+    expect((await clearRecoveryInDb(doc,options)).ok).toBe(true);
+    const next=await loadAndMigrateWorkingCopy(options);expect(next.kind).toBe('corrupted');
+    if(next.kind==='corrupted')expect(next.preserved.rawText).toBe('{active A');
+    expect((fake.getRecord('retired-recovery') as {doc:unknown}).doc).toEqual(doc);
+    expect(fake.getRecord('active')).toEqual(active);
+  });
+
+  it('keeps current recovery and local mirror byte-for-byte on a different incoming source', async () => {
+    const fake = createFakeIdbFactory(); const localStorage = createMemoryStorage();
+    const options = { idbFactory: fake.factory, localStorage };
+    const doc = { rawText: '{invalid original', fileName: 'original.json', reason: 'corrupted_json' as const, message: 'Invalid', capturedAt: '2026-12-31' };
+    await preserveRecoveryInDb(doc, options); const before = fake.getRecord('recovery');
+    const mirrors = Object.fromEntries(Array.from({length: localStorage.length}, (_, i) => localStorage.key(i)!).map(key => [key, localStorage.getItem(key)]));
+    const result = await preserveRecoveryInDb({ ...doc, rawText: '{different legacy source' }, { ...options, preserveExistingRecovery: true });
+    expect(result.ok).toBe(false); expect(fake.getRecord('recovery')).toEqual(before);
+    expect(Object.fromEntries(Object.keys(mirrors).map(key => [key, localStorage.getItem(key)]))).toEqual(mirrors);
+  });
+  it('atomically refuses a newer IDB original even if no local mirror exists', async () => {
+    const fake = createFakeIdbFactory(); const localStorage = createMemoryStorage();
+    const doc = { rawText: '{other tab original', fileName: 'original.json', reason: 'corrupted_json' as const, message: 'Invalid', capturedAt: '2026-12-31' };
+    await preserveRecoveryInDb(doc, { idbFactory: fake.factory, localStorage }); localStorage.clear(); const before = fake.getRecord('recovery');
+    const result = await preserveRecoveryInDb({ ...doc, rawText: '{incoming source' }, { idbFactory: fake.factory, localStorage, preserveExistingRecovery: true });
+    expect(result.ok).toBe(false); expect(fake.getRecord('recovery')).toEqual(before); expect(localStorage.length).toBe(0);
+  });
+});
+
 describe('captured recovery retirement', () => {
   const doc = { rawText: '{broken old raw', fileName: 'old.json', reason: 'corrupted_json' as const, message: 'Invalid JSON', capturedAt: '2026-12-29T00:00:00.000Z' };
   const meta = { fileName: 'current.json', updatedAt: doc.capturedAt, hasDiskTarget: true, hasUnsavedDiskChanges: false, lastDiskModified: 1, lastDiskSize: 1, lastDiskContentHash: 'saved' };

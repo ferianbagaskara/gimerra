@@ -66,7 +66,7 @@ try {
   assert(await privacy.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 14));
   assert.match(await privacy.innerText(), /custom tag lists and export IDs/);
   await button(dialog, 'Cancel').click(); await p.reload(); await button(p, 'Try demo').waitFor();
-  const actions = p.locator('.erra-welcome-recovery-actions button'); assert.equal(await actions.first().innerText(), 'Download recovery JSON');
+  assert.equal(await p.locator('.erra-welcome-recovery-actions button').count(),0); assert.equal(await p.locator('.erra-welcome-actions button').count(),3);
   const create = button(p, 'Create new file'); await create.scrollIntoViewIfNeeded(); const r = await create.boundingBox(); assert(r.y >= 0 && r.y + r.height <= 900, 'New file action remains scroll reachable with recovery');
   await bounded(p); assert.deepEqual(await p.evaluate(() => window.__uxCsp), []); await c.close(); done('Linked file: all tags, optional missing details, unchanged canonical rating, visible AI sharing and recovery download first');
   for (const lang of ['en', 'id']) {
@@ -78,11 +78,11 @@ try {
     assert(await privacy.evaluate(el => { const r = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect(); return r.top >= parent.top && r.bottom <= parent.bottom; }), 'Full sharing notice is visible before initial copy actions');
     assert.match(await privacy.innerText(), lang === 'en' ? /all game names, IDs/ : /semua nama game, ID/);
     await button(p, lang === 'en' ? 'Cancel' : 'Batal').click();
-    await p.reload({ waitUntil: 'domcontentloaded' }); await p.locator('.erra-welcome-recovery').waitFor();
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.locator('.erra-welcome-actions').waitFor();
     for (const fontState of ['pending', 'settled']) {
       if (fontState === 'settled') { releaseFont(); await p.evaluate(() => document.fonts.ready); }
       for (const el of await p.locator('.erra-welcome-actions button').all()) { const r = await el.boundingBox(); assert(r.y >= 0 && r.y + r.height <= 640, `${lang} ${fontState}: initial Open/Create visible at 320×640; bottom=${r.y + r.height}`); assert(r.height >= 44); }
-      assert(await p.locator('.erra-welcome-discard').evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.erra-welcome-actions').getBoundingClientRect().bottom), 'Destructive discard follows safe file actions');
+      assert.equal(await p.locator('.erra-welcome-discard').count(),0,'Clean welcome has no recovery/discard action');
       await bounded(p);
     }
     await c.close(); done(`320×640 ${lang}: AI sharing initially visible and safe recovery/file actions above fold with pending/settled fonts`);

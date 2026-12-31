@@ -309,12 +309,12 @@ try {
     assert.deepEqual(await p.evaluate(() => window.__mock), before);
     assert.deepEqual(await counters(p), io);
     await button(p, 'Exit demo').click();
-    await button(p, 'Return to connected file').click();
+    await button(p, 'Open existing file').click();
     await p.getByRole('button', { name: /Saved to file/ }).waitFor();
     assert.deepEqual(await snapshot(p), records);
-    assert.deepEqual(await p.evaluate(() => window.__mock), before);
+    assert.equal((await p.evaluate(() => window.__mock)).writes,before.writes);
     await close(context);
-    done('safe linked file handle preserved, zero demo reads or writes');
+    done('safe explicit reopen after demo, zero demo writes');
   }
 
   // Volatile mutation, unload protection, safe gate with no preview.
@@ -343,7 +343,7 @@ try {
       .getByText('Your latest changes are not confirmed in browser storage.', { exact: false })
       .waitFor();
     await button(dialog(p), 'Keep recovery & switch').click();
-    assert.equal(await button(p, 'Try demo').isDisabled(), true);
+    assert.equal(await button(p, 'Try demo').count(), 0);
     assert.equal(await unloadBlocked(), true);
     assert.equal(await button(p, 'Return to connected file').count(), 0);
     assert.equal(await button(p, 'Download recovery JSON').isVisible(), true);
@@ -510,7 +510,7 @@ try {
     assert.equal(await button(p, 'Download recovery JSON').isVisible(), true);
     assert.equal(await button(p, 'Save recovery to new file').isVisible(), true);
     assert.deepEqual(await snapshot(p), before);
-    assert.equal(await button(p, 'Try demo').isDisabled(), true);
+    assert.equal(await button(p, 'Try demo').count(), 0);
     await close(context);
     done('recovered detached dirty copy is truthful and preview remains blocked');
   }
@@ -529,7 +529,8 @@ try {
     await button(p, 'Open existing file').click();
     await button(p, 'Try demo').waitFor();
     assert.deepEqual(await snapshot(p), before);
-    await button(p, 'Return to connected file').click();
+    await p.evaluate(() => { window.__fileTest.openCancelled = false; });
+    await button(p, 'Open existing file').click();
     await nav(p, 'Library').click();
     await button(p.locator('table'), 'Edit Kept recovery entry').waitFor();
     await close(context);

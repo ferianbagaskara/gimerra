@@ -64,6 +64,7 @@ export interface WorkingCopyDbOptions {
   localStorage?: Storage | null;
   openTimeoutMs?: number;
   aiSyncGuard?: { record: PendingAiSyncRecord; canonical: string };
+  preserveExistingRecovery?: boolean;
 }
 
 export interface AtomicWriteResult {
@@ -952,7 +953,7 @@ export async function preserveRecoveryInDb(
   options?: WorkingCopyDbOptions
 ): Promise<{ ok: boolean; error: string | null }> {
   // Mirror to localStorage when writable for boot-guard compatibility.
-  preserveRecoveryDocument(doc, options?.localStorage);
+  if (!options?.preserveExistingRecovery) preserveRecoveryDocument(doc, options?.localStorage);
 
   const factory = getIdbFactory(options?.idbFactory);
   if (!factory) {
@@ -967,11 +968,29 @@ export async function preserveRecoveryInDb(
       doc,
       updatedAt: new Date().toISOString(),
     };
-    await putRecord(db, record);
+    if (options?.preserveExistingRecovery) {
+      const localOriginal = await readRecoveryFromDb({ idbFactory: null, localStorage: options.localStorage });
+      if (localOriginal && localOriginal.rawText !== doc.rawText) throw new Error('Export or explicitly archive the preserved original before opening a different legacy file.');
+      await new Promise<void>((resolve, reject) => {
+        const tx = db!.transaction(GIMERRA_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(GIMERRA_STORE_NAME);
+        const request = store.get(KEY_RECOVERY);
+        let protectedOriginal = false;
+        request.onsuccess = () => {
+          const existing = request.result as RecoveryRecord | undefined;
+          if (existing?.doc?.rawText && existing.doc.rawText !== doc.rawText) { protectedOriginal = true; tx.abort(); return; }
+          store.put(record);
+        };
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(new Error(protectedOriginal ? 'A preserved original already exists. Export or explicitly archive it before opening a different legacy file.' : 'Migration backup transaction failed.'));
+        tx.onerror = () => reject(tx.error ?? new Error('Migration backup failed.'));
+      });
+    } else await putRecord(db, record);
     const verified = await readRecord<RecoveryRecord>(db, KEY_RECOVERY);
     if (!verified || verified.doc.rawText !== doc.rawText) {
       return { ok: false, error: 'Recovery backup verification failed.' };
     }
+    if (options?.preserveExistingRecovery) preserveRecoveryDocument(doc, options.localStorage);
     return { ok: true, error: null };
   } catch (err) {
     return {
@@ -1284,7 +1303,7 @@ export async function loadAndMigrateWorkingCopy(
             message: `Original working copy preserved before migrating from ${parsed.migratedFrom} to schemaVersion 1.`,
             capturedAt: new Date().toISOString(),
           };
-          const backupRes = await preserveRecoveryInDb(doc, options);
+          const backupRes = await preserveRecoveryInDb(doc, { ...options, preserveExistingRecovery: true });
           if (backupRes.ok) {
             nextPreservedBackup = doc;
           } else {
@@ -1326,7 +1345,8 @@ export async function loadAndMigrateWorkingCopy(
           message: incompatible.message,
           capturedAt: new Date().toISOString(),
         };
-        const backupRes = await preserveRecoveryInDb(doc, options);
+        const backupRes = await preserveRecoveryInDb(doc, { ...options, preserveExistingRecovery: true });
+        if (!backupRes.ok && preservedBackup) return { kind: 'migration-failed', error: backupRes.error ?? 'Existing original retained; active source is also unchanged.', preservedBackup };
         return {
           kind: 'corrupted',
           preserved: doc,
@@ -1407,7 +1427,8 @@ export async function loadAndMigrateWorkingCopy(
         message: incompatible.message,
         capturedAt: new Date().toISOString(),
       };
-      const preserveRes = await preserveRecoveryInDb(doc, options);
+      const preserveRes = await preserveRecoveryInDb(doc, { ...options, preserveExistingRecovery: true });
+      if (!preserveRes.ok && preservedBackup) return { kind: 'migration-failed', error: preserveRes.error ?? 'Existing original retained; legacy source is also unchanged.', preservedBackup };
       return {
         kind: 'corrupted',
         preserved: doc,

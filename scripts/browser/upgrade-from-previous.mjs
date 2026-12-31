@@ -7,8 +7,7 @@ import { resolve, extname, relative, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { installNativeFilePicker, readNativeFile, readJournal } from './native-file-test-helpers.mjs';
-import { waitSaved } from './file-test-helpers.mjs';
+import { reopenNativeRecovery, installNativeFilePicker, readNativeFile, readJournal } from './native-file-test-helpers.mjs';
 
 const previous = process.env.GIMERRA_PRE_FILE_ONLY_DIST;
 if (!previous) throw new Error('Set GIMERRA_PRE_FILE_ONLY_DIST to a genuine pre-file-only production dist directory (see docs/RELIABILITY.md).');
@@ -73,7 +72,7 @@ try {
   assert.equal((await readJournal(p)).active.rawText, old.active.rawText, 'Old raw working copy is untouched');
   const rescue = await download(button(p, 'Download recovery JSON').first());
   assert.equal(rescue, old.active.rawText);
-  await button(p, 'Save recovery to new file').click(); await waitSaved(p);
+  await button(p, 'Save recovery to new file').click(); await reopenNativeRecovery(p);
   assert.equal(await readNativeFile(p, 'recovery-gimerra.json'), old.active.rawText);
   await button(p.locator('nav:visible'), 'Library').click();
   await button(p, `Edit ${name}`).waitFor();

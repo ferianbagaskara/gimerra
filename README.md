@@ -15,7 +15,7 @@ A private, local-first game library tracker for your backlog, personal ratings a
 1. Open the [live app](https://ferianbagaskara.github.io/gimerra/) and choose **Try demo** to explore the real views without changing any personal data.
 2. In a browser that supports writable file access (such as desktop Chrome or Edge), choose **Create new file** or **Open existing file**. Choose your JSON file and grant read/write permission.
 3. Add games with a name, backlog status and personal rating. Purchase details and AI tags are optional.
-4. Wait for **Saved to file** before closing or moving to another device. After a refresh or browser restart, reopen your file to edit again.
+4. Wait for **Saved to file** before closing or moving to another device. After a refresh, browser restart or Close / Switch file, use **Open existing file** to edit again. The normal welcome has only Open existing file, Create new file and Try demo.
 
 On browsers without writable file access, Open/Create are disabled. Use the read-only demo or download a retained recovery copy, then open it in a supported browser. An editable browser-only library is not available.
 
@@ -24,7 +24,7 @@ On browsers without writable file access, Open/Create are disabled. Use the read
 - No account, backend, automatic sync or tracking. Changes are written to your chosen JSON file and reread before Gimerra reports **Saved to file**.
 - Use the file status menu to **Download backup JSON** or **Close / Switch file**. A download is a separate backup, not a save to the linked file.
 - To continue on another device, close the first session, transfer the latest file or wait for your cloud-folder provider to finish syncing, then open that exact file. Do not edit simultaneously on multiple devices. Gimerra cannot guarantee an external sync has completed.
-- Browser storage exists for emergency recovery only. If a save fails, editing pauses; retry with the proper permission or download the recovery JSON. A valid recovery can be saved to a separate new empty file in a supported browser. Invalid or unsupported JSON is preserved, not silently overwritten.
+- Browser storage exists for emergency recovery only. If a save fails, editing pauses; retry with the proper permission or download the recovery JSON. Only genuinely unsaved/legacy data opens a separate protection screen. Download preserves it here; a verified save to a separate new empty file returns to welcome, where you explicitly open the saved JSON. Invalid or unsupported JSON is preserved, not silently overwritten.
 - Gimerra rejects invalid price input, preserves unchanged imported precision, and protects against stale writes. A file that reaches the numeric revision limit remains readable and downloadable, but no further edits can be saved.
 
 ## Key features
@@ -44,6 +44,10 @@ Gimerra never calls an AI provider automatically. You choose whether to share th
 3. Paste or upload the returned JSON in **Import & Review**, analyze it, review every proposed fill (including any new vocabulary tags), and approve only the changes you want.
 
 AI Sync only fills blank play priority, gameplay experience and category fields; it cannot replace existing values or invent/delete games. Reopen the same unchanged file in the same browser to resume its pending export after closing the dialog or refreshing. A changed library, different browser profile or superseded export requires a new export. Approval is applied only through the verified save pipeline. No prompts, responses or approvals are retained in browser storage.
+
+## Hosting
+
+The same production `dist/` works at `/gimerra/` or a site root, with Vite `base: './'` and locally bundled assets. Gimerra has no PWA, service worker or offline app cache. Loading the app requires network access; your JSON file is separate. A new domain is a different browser origin, so transfer/open the latest JSON explicitly. This does not change the current live URL or configure DNS.
 
 ## Development and verification
 
