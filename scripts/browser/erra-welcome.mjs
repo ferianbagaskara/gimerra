@@ -86,9 +86,9 @@ async function validateFresh(p, theme, expectedDesktop) {
   near(m.subtitle.y-m.heading.bottom,8,'heading/subtitle gap'); near(m.open.y-m.subtitle.bottom,20,'subtitle/actions gap');
   near(m.create.y-m.open.bottom,8,'file actions gap');
   near(m.demoBlock.y-m.create.bottom,20,'demo divider gap'); assert.equal(m.demoBlock.border[0],1); assert.equal(m.demoBlock.borderColor[0],structural); assert.equal(m.demoBlock.padding[0],16);
-  near(m.demoText.y-m.demo.bottom,8,'demo explanatory gap'); assert.equal(m.demoText.font,12); assert.equal(m.demoText.line,18); assert.equal(m.demoText.color,muted);
+  near(m.demoText.y-m.demo.bottom,8,'demo explanatory gap'); assert.equal(m.demoText.font,14); assert.equal(m.demoText.line,21); assert.equal(m.demoText.color,muted);
   near(m.privacy.y-m.demoBlock.bottom,20,'privacy divider gap'); assert.equal(m.privacy.border[0],1); assert.equal(m.privacy.borderColor[0],structural); assert.equal(m.privacy.padding[0],16);
-  assert.equal(m.privacyText.font,12); assert.equal(m.privacyText.line,18); assert.equal(m.privacyText.color,muted); assert.equal(m.privacyText.textAlign,'left'); near(m.privacySecond.y-m.privacyText.bottom,4,'shared privacy paragraph gap');
+  assert.equal(m.privacyText.font,14); assert.equal(m.privacyText.line,21); assert.equal(m.privacyText.color,muted); assert.equal(m.privacyText.textAlign,'left'); near(m.privacySecond.y-m.privacyText.bottom,4,'shared privacy paragraph gap');
   near(m.privacyIcon.w,16,'privacy icon'); near(m.privacyIcon.h,16,'privacy icon');
   for(const a of [m.open,m.create,m.demo]){
     near(a.w,m.card.w-2*padding-2,'full width action'); assert.equal(a.minHeight,controlHeight); assert(a.h>=controlHeight); assert.equal(a.radius,999); assert.equal(a.font,14); assert.equal(a.line,21);
@@ -161,7 +161,7 @@ try {
     const rescue=await readFile(await (await pending).path(),'utf8'); assert.equal(JSON.parse(rescue).games[0].backlogStatus,'Completed');
     await p.evaluate(()=>window.__fileTest.holdClose=true);
     await button(panel,'Save recovery to new file').click(); await p.waitForFunction(()=>typeof window.__fileTest.releaseClose==='function');
-    for(const name of ['Save recovery to new file','Download recovery JSON','Discard recovery copy']) assert(await button(panel,name).isDisabled(), 'Busy recovery action must be disabled');
+    for(const name of ['Save recovery to new file','Download recovery JSON','Discard recovery copy']) assert(await button(p,name).isDisabled(), 'Busy recovery action must be disabled');
     await p.evaluate(()=>window.__fileTest.releaseClose()); await waitSaved(p); assert.equal(await savedTargetData(p),rescue); assert.deepEqual(await diskData(p),original);
     await context.close(); done('320x480 dirty recovery: long file name, stacked reachable actions, demo block and exact rescue save-as');
   }

@@ -1,3 +1,4 @@
+import { PreferenceControls } from './components/PreferenceControls';
 import { FramedSelect } from './components/FramedSelect';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DisclosurePanel, MAIN_CONTENT_ID, SkipToMain } from './components/AccessibilityPrimitives';
@@ -12,12 +13,10 @@ import {
   Eye,
   EyeOff,
   FolderOutput,
-  Moon,
   Plus,
   RefreshCw,
   Settings,
   Sparkles,
-  Sun,
   X,
 } from 'lucide-react';
 import { DemoPreview } from './components/DemoPreview';
@@ -35,6 +34,7 @@ import { LibraryView } from './components/views/LibraryView';
 import { OverviewView } from './components/views/OverviewView';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useGimerraStore } from './hooks/useGimerraStore';
+import { ALL_VALUE, useLibraryBrowsing, type LibraryDestination } from './hooks/useLibraryBrowsing';
 import { CURRENCY_META } from './lib/defaults';
 import { getStrings } from './lib/i18n';
 import type { CurrencyCode, GameEntry, SaveStatus } from './types/game';
@@ -154,6 +154,19 @@ function LiveApp({
     removeVocabularyItem,
   } = useGimerraStore(!previewActive);
 
+  const libraryBrowsing = useLibraryBrowsing(!data || isSwitchGateOpen || previewActive ? null : JSON.stringify([data.datasetId, fileName]));
+  const jumpToLibrary = useRef(false);
+  const openLibrary = (destination?: LibraryDestination) => {
+    libraryBrowsing.open(destination);
+    jumpToLibrary.current = true;
+    setActiveTab('library');
+  };
+  useLayoutEffect(() => {
+    if (activeTab === 'library' && jumpToLibrary.current) {
+      jumpToLibrary.current = false;
+      document.getElementById(MAIN_CONTENT_ID)?.focus();
+    }
+  }, [activeTab]);
   const t = getStrings(language);
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [vocabModalOpen, setVocabModalOpen] = useState(false);
@@ -403,67 +416,7 @@ function LiveApp({
       className="fixed left-4 right-4 top-[72px] z-40 rounded-2xl border border-hairline bg-elevated p-4 sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-72"
     >
       <div className="space-y-4">
-        <div>
-          <div className="mb-1.5 text-xs font-medium text-muted">{t.appearance}</div>
-          <div className="grid grid-cols-2 gap-1 rounded-full border border-hairline bg-subtle p-1">
-            <button
-              type="button"
-              aria-pressed={theme === 'light'}
-              onClick={() => setTheme('light')}
-              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
-                theme === 'light'
-                  ? 'bg-active-pill text-active-ink'
-                  : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>{t.light}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={theme === 'dark'}
-              onClick={() => setTheme('dark')}
-              className={`flex min-h-[var(--erra-control-height-desktop)] items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
-                theme === 'dark'
-                  ? 'bg-active-pill text-active-ink'
-                  : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>{t.dark}</span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-1.5 text-xs font-medium text-muted">{t.language}</div>
-          <div className="grid grid-cols-2 gap-1 rounded-full border border-hairline bg-subtle p-1">
-            <button
-              type="button"
-              aria-pressed={language === 'en'}
-              onClick={() => setLanguage('en')}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
-                language === 'en'
-                  ? 'bg-active-pill text-active-ink'
-                  : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              {t.english}
-            </button>
-            <button
-              type="button"
-              aria-pressed={language === 'id'}
-              onClick={() => setLanguage('id')}
-              className={`min-h-[var(--erra-control-height-desktop)] rounded-full py-1.5 text-xs font-medium lg:min-h-[34px] ${
-                language === 'id'
-                  ? 'bg-active-pill text-active-ink'
-                  : 'text-muted-subtle hover:text-ink'
-              }`}
-            >
-              {t.indonesia}
-            </button>
-          </div>
-        </div>
+        <PreferenceControls theme={theme} language={language} onTheme={setTheme} onLanguage={setLanguage} />
 
         {includeLibrarySettings && data && (
           <>
@@ -488,7 +441,7 @@ function LiveApp({
                   </option>
                 ))}
               </FramedSelect>
-              <p id="gimerra-currency-help" className="mt-1.5 text-xs leading-snug text-muted">{t.currencyNote}</p>
+              <p id="gimerra-currency-help" className="mt-1.5 text-sm leading-relaxed text-muted">{t.currencyNote}</p>
             </div>
 
             <div className="border-t border-hairline pt-3">
@@ -519,7 +472,7 @@ function LiveApp({
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-hairline bg-elevated px-4 py-2 text-xs font-medium text-ink lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-hairline bg-elevated px-4 py-2 text-sm font-medium text-ink lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
       >
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${
@@ -527,12 +480,12 @@ function LiveApp({
           }`}
           aria-hidden="true"
         />
-        <span className="truncate">{toast.message}</span>
+        <span className="min-w-0 break-words">{toast.message}</span>
         <button
           type="button"
           aria-label={t.dismiss}
           onClick={dismissToast}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
@@ -651,7 +604,7 @@ function LiveApp({
               >
                 <div className="px-3 py-2">
                   <div className="truncate text-sm font-semibold text-ink">{fileName}</div>
-                  <div className="mt-0.5 flex items-start gap-1.5 text-xs text-muted">
+                  <div className="mt-0.5 flex items-start gap-1.5 text-sm text-muted">
                     <span
                       className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${statusDot}`}
                       aria-hidden="true"
@@ -775,13 +728,15 @@ function LiveApp({
             onUpdateGame={canEdit ? updateGame : undefined}
             onOpenAiSync={canEdit ? () => { if (canEditNow()) setAiSyncOpen(true); } : undefined}
             onSelectGame={canEdit ? openEditGameModal : undefined}
-            onOpenLibrary={() => setActiveTab('library')}
+            onOpenLibrary={openLibrary}
             onOpenAddGame={canEdit ? openAddGameModal : undefined}
           />
         )}
 
         {activeTab === 'library' && (
           <LibraryView
+            browsing={libraryBrowsing.browsing}
+            onBrowsingChange={libraryBrowsing.change}
             games={data.games}
             vocabularies={data.vocabularies}
             currency={data.settings.currency}
@@ -830,7 +785,14 @@ function LiveApp({
         hidePrices={hidePrices}
         lang={language}
         onClose={closeGameModal}
-        onCreate={addGame}
+        onCreate={input => {
+          if (!addGame(input)) return false;
+          const b = libraryBrowsing.browsing;
+          const filtered = activeTab === 'library' && (Boolean(b.searchQuery.trim()) || b.unanalyzedOnly ||
+            [b.statusFilter, b.priorityFilter, b.ratingFilter, b.experienceFilter, b.categoryFilter, b.storeFilter].some(value => value !== ALL_VALUE));
+          showToast(filtered ? t.gameAddedFilteredNotice : t.gameAddedNotice);
+          return true;
+        }}
         onUpdate={updateGame}
         onDelete={deleteGame}
       />

@@ -7,7 +7,7 @@ A private, local-first game library tracker for your backlog, personal ratings a
 ## What it does
 
 - **Overview:** See your playable library, completion rate, backlog spending, currently playing games, replay list and highest-priority games.
-- **Library:** Search, sort and filter your collection. Change status, rating and store directly in the table or mobile cards. Click a price to edit it; press Enter or click away to save, or Escape to cancel. Use Edit for the full game details.
+- **Library:** Search, sort and filter your collection. On smaller screens, open Filters & sort for advanced options and sorting. Your current search and filters stay in place as you move between pages until you switch files. Change status, rating and store directly in the table or mobile cards. Click a price to edit it; press Enter or click away to save, or Escape to cancel. Use Edit for the full game details.
 - **Insights:** Review total and average spending, zero-price games, backlog health, store/status breakdowns, and the experiences and categories you enjoy most.
 
 ## Getting started
@@ -29,14 +29,15 @@ On browsers without writable file access, Open/Create are disabled. Use the read
 
 ## Key features
 
+- **Approachable ratings:** Displayed C means Mixed and D means Not for me. Existing JSON values and your saved ratings remain compatible.
 - **Play priority versus rating:** P1–P5 ranks what you want to play (P1 highest); S–D is your own enjoyment rating. Backlog status is separate.
 - **Spending:** Record the amount paid in your selected display currency (IDR, USD, JPY, EUR or GBP). Changing the currency label never converts stored values. Free and unrecorded prices both use 0; hide prices using the eye button.
 - **Software:** Use N/A — Software to keep non-game software separate from playable backlog statistics. Quick Software status selections on Overview and Library both open the full Edit form to review the associated game-only field reset before saving.
-- **Personalize:** Light/dark appearance, English/Indonesia, and customizable store, gameplay experience and category vocabularies. Expand More filters for optional tags and unanalyzed games.
+- **Personalize:** Light/dark appearance, English/Indonesia, and customizable store, gameplay experience and category vocabularies. Use Settings for appearance, language and currency. Expand More filters for optional tags and games with missing details; AI enrichment is never required.
 
 ### Optional AI Sync (Bring Your Own LLM)
 
-Gimerra never calls an AI provider automatically. You choose whether to share the minimized prompt and JSON export with an external tool such as ChatGPT, Gemini or Claude.
+Gimerra never calls an AI provider automatically. You choose whether to share the minimized prompt and JSON export with an external tool such as ChatGPT, Gemini or Claude. That provider can read the names, status, ratings, priorities, tags, custom tag lists and export identifiers you share; prices, stores and game timestamps are excluded.
 
 1. Open **AI Sync (Prompt & Merge)** from the file status menu or **Sync JSON** on Overview.
 2. Copy the prompt and JSON into your chosen AI chat, or download the JSON and copy the prompt separately. Purchase prices, store and other unnecessary personal fields are excluded.

@@ -391,10 +391,10 @@ export function AiSyncModal({
 
   const exportStatus = <div className="space-y-2">
       {sessionIsStale && (
-        <p role="alert" className="rounded-xl border border-hairline bg-subtle px-3 py-2 text-xs text-ink">{t.aiSyncStaleWarning}</p>
+        <p role="alert" className="rounded-xl border border-hairline bg-subtle px-3 py-2 text-sm text-ink">{t.aiSyncStaleWarning}</p>
       )}
       {statusError && <p role="alert" className="text-sm text-ink">{statusError}</p>}
-      <div className="flex flex-col items-start gap-2 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col items-start gap-2 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 sm:flex-1">
           <p role="status">{busy === 'loading' ? t.aiSyncLoading : pending?.durable ? t.aiSyncPendingStatus : pending ? t.aiSyncMemoryStatus : t.aiSyncNoExport}</p>
           <p>{t.aiSyncNewExportHelp}</p>
@@ -443,7 +443,9 @@ export function AiSyncModal({
         <SegmentedTabPanel prefix="gimerra-ai-sync" value={1} active={step === 1} className="flex min-h-0 flex-1 flex-col">
           <>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:p-5">
+              <p data-ai-sharing-help className="text-sm leading-relaxed text-muted">{t.aiSharingHelp}</p>
               {exportStatus}
+              <p className="text-sm leading-relaxed text-muted">{t.aiOptionalHelp}</p>
               {/* Summary card */}
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-elevated p-4">
                 <div className="flex items-center gap-3">
@@ -477,7 +479,7 @@ export function AiSyncModal({
                     {t.promptPreview}
                   </h3>
                 </div>
-                {promptOnly ? <pre tabIndex={0} role="region" aria-label={t.promptPreview} className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
+                {promptOnly ? <pre tabIndex={0} role="region" aria-label={t.promptPreview} className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-hairline bg-canvas p-4 font-mono text-sm leading-relaxed text-ink">
                   {promptOnly}
                 </pre> : <p className="text-sm text-muted">{busy === 'loading' ? t.aiSyncLoading : t.aiSyncNoExport}</p>}
               </div>
@@ -590,7 +592,7 @@ export function AiSyncModal({
                   }}
                   placeholder={t.pasteJsonPlaceholder}
                   rows={5}
-                  className="w-full resize-y rounded-xl border border-control bg-elevated p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted"
+                  className="w-full resize-y rounded-xl border border-control bg-elevated p-3.5 font-mono text-sm leading-relaxed text-ink placeholder:text-muted"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -653,7 +655,7 @@ export function AiSyncModal({
                           ({report.blocked.length})
                         </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-ink">{t.autoRejectedBanner}</p>
+                      <p className="text-sm leading-relaxed text-ink">{t.autoRejectedBanner}</p>
                       <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
                         {report.blocked.map((item, idx) => (
                           <li
@@ -693,7 +695,7 @@ export function AiSyncModal({
                               {t.approveNewTagsTitle}
                             </h3>
                           </div>
-                          <p className="mt-0.5 text-xs text-muted">{t.approveNewTagsHint}</p>
+                          <p className="mt-0.5 text-sm text-muted">{t.approveNewTagsHint}</p>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button

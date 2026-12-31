@@ -108,7 +108,7 @@ try {
     await button(nav(p),'Library').click();
     await frame(p.locator('main fieldset:visible').first(),'structure',colors,'filter panel');
     await frame(p.getByRole('combobox',{name:'Status',exact:true}),'control',colors,'status filter','12px');
-    await frame(button(p,'More filters'),'control',colors,'filter disclosure','12px');
+    await frame(button(p,width>=1024?'More filters':'Filters & sort'),'control',colors,'filter disclosure','12px');
     const structure=width>=1024?p.locator('main section:visible').filter({has:p.locator('table:visible')}):p.locator('main article:visible').first();
     await frame(structure,'structure',colors,'Library table/card');
     for(const field of ['Status','Rating','Store']) await frame(select(p,field).locator('..'),'control',colors,`inline ${field}`,'12px');

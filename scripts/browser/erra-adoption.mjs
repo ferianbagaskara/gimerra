@@ -212,7 +212,7 @@ try {
     await button(p, 'Settings').click(); await button(p, 'Light').click(); await p.keyboard.press('Escape'); await expectTheme(p, 'light');
     assert.equal(await p.evaluate(() => localStorage.getItem('gimerra:theme')), 'light');
     await p.reload(); await button(p, 'Open existing file').waitFor(); m = await expectTheme(p, 'light'); assert.equal(m.history[0], 'light');
-    await button(p, 'Try demo').click(); await button(p, 'Dark').click(); await expectTheme(p, 'dark');
+    await button(p, 'Try demo').click(); await button(p, 'Settings').click(); await button(p, 'Dark').click(); await p.keyboard.press('Escape'); await expectTheme(p, 'dark');
     assert.equal(await p.evaluate(() => localStorage.getItem('gimerra:theme')), 'light');
     await button(p, 'Exit demo').click(); await expectTheme(p, 'light');
     await context.close(); done('OS theme default and media changes; explicit preference reload; isolated demo theme restored');

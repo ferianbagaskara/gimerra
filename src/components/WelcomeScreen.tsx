@@ -72,15 +72,6 @@ export function WelcomeScreen({
           <div className="erra-welcome-recovery-actions">
             <button
               type="button"
-              onClick={canResumeLinked ? onResumeRetained : onSaveRecovery}
-              disabled={busy || !fsaSupported}
-              className="erra-welcome-action erra-welcome-recovery-primary"
-            >
-              <RotateCcw aria-hidden="true" strokeWidth={1.75} />
-              <span>{canResumeLinked ? t.resumeSessionAction : t.saveRecoveryFile}</span>
-            </button>
-            <button
-              type="button"
               onClick={onDownloadRetainedBackup}
               disabled={busy}
               className="erra-welcome-action erra-welcome-secondary"
@@ -90,20 +81,12 @@ export function WelcomeScreen({
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (busy) return;
-                if (!confirmDiscard) {
-                  setConfirmDiscard(true);
-                  return;
-                }
-                setConfirmDiscard(false);
-                onDiscardRetained();
-              }}
-              disabled={busy}
-              className="erra-welcome-action erra-welcome-secondary"
+              onClick={canResumeLinked ? onResumeRetained : onSaveRecovery}
+              disabled={busy || !fsaSupported}
+              className="erra-welcome-action erra-welcome-recovery-primary"
             >
-              <Trash2 aria-hidden="true" strokeWidth={1.75} />
-              <span>{confirmDiscard ? t.confirmDiscardLocalCopy : t.discardLocalCopy}</span>
+              <RotateCcw aria-hidden="true" strokeWidth={1.75} />
+              <span>{canResumeLinked ? t.resumeSessionAction : t.saveRecoveryFile}</span>
             </button>
           </div>
         </section>
@@ -114,7 +97,7 @@ export function WelcomeScreen({
           <AlertCircle aria-hidden="true" className="text-coral" strokeWidth={1.75} />
           <div className="min-w-0">
             <p className="font-medium">{t.invalidFileError}</p>
-            <p className="text-xs text-muted">{error}</p>
+            <p className="text-sm text-muted">{error}</p>
           </div>
         </div>
       )}
@@ -129,6 +112,26 @@ export function WelcomeScreen({
           <span>{t.createNewFile}</span>
         </button>
       </div>
+      {retainedWorkingCopy && (
+        <button
+          type="button"
+          onClick={() => {
+            if (busy) return;
+            if (!confirmDiscard) {
+              setConfirmDiscard(true);
+              return;
+            }
+            setConfirmDiscard(false);
+            onDiscardRetained();
+          }}
+          disabled={busy}
+          aria-describedby="gimerra-welcome-recovery-title"
+          className="erra-welcome-action erra-welcome-secondary erra-welcome-discard"
+        >
+          <Trash2 aria-hidden="true" strokeWidth={1.75} />
+          <span>{confirmDiscard ? t.confirmDiscardLocalCopy : t.discardLocalCopy}</span>
+        </button>
+      )}
       {!fsaSupported && <p id="welcome-file-access-help" className="erra-welcome-help">{t.fallbackStorageNote}</p>}
 
       <div className="erra-welcome-demo">

@@ -262,6 +262,11 @@
   outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
   outline-offset: var(--erra-control-focus-offset);
 }
+@media (forced-colors: active) {
+  .gimerra-library-select { border-color: ButtonText; color: ButtonText; }
+  .gimerra-library-select:has(> select:focus-visible) { outline-color: Highlight; }
+  .gimerra-library-select[data-disabled] { color: GrayText; border-color: GrayText; }
+}
 .gimerra-library-select[data-disabled] { opacity: 0.6; }
 .gimerra-library-select:not([data-disabled]):hover { background: var(--erra-color-subtle); }
 .gimerra-library-price {
@@ -375,6 +380,8 @@ select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
 .erra-welcome-actions, .erra-welcome-recovery-actions { display: grid; gap: 8px; }
 .erra-welcome-actions { margin-top: 20px; }
 .erra-welcome-recovery-actions { margin-top: 12px; }
+.erra-welcome-discard { margin-top: 8px; }
+.erra-welcome-recovery-actions .erra-welcome-action { padding-inline: 8px; }
 .erra-welcome-action {
   display: flex;
   width: 100%;
@@ -424,8 +431,8 @@ select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
   border-top: 1px solid var(--erra-color-border);
 }
 .erra-welcome-help, .erra-welcome-demo-error, .erra-welcome-privacy {
-  font-size: var(--erra-typography-meta-size);
-  line-height: 18px;
+  font-size: var(--erra-typography-body-size);
+  line-height: 21px;
   text-align: left;
 }
 .erra-welcome-help { margin-top: 8px; color: var(--erra-color-muted); }
@@ -476,4 +483,14 @@ select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
 }
 @media (pointer: coarse) {
   .erra-welcome-shell { --welcome-control-height: var(--erra-control-height-touch); }
+}
+
+/* The demo uses the same native preference disclosure as the actual app. */
+#gimerra-demo-settings {
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  #gimerra-demo-settings { max-height: calc(100dvh - 100px); }
 }

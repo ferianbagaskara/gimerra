@@ -1201,7 +1201,7 @@ export function useGimerraStore(themeActive = true) {
         addedAt: today,
         updatedAt: today,
       });
-      updateCurrentData((current) => ({
+      return updateCurrentData((current) => ({
         ...current,
         games: [entry, ...current.games],
       }));
