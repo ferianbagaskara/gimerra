@@ -23,6 +23,7 @@ This repository uses the shared Erra release policy without changing application
 ### After owner-approved merge/release
 
 - [ ] Verify the current main push's `verify` and `deploy` jobs complete successfully; the deploy job must publish that run's verified artifact, not a stale or manual-branch build.
+- [ ] Run `npm run test:portable-welcome` against the built artifact at root and project prefix; confirm no PWA assets/registrations and normal three-action welcome.
 - [ ] Open the real GitHub Pages URL; confirm Vite assets load, welcome screen opens, supported file/recovery gates are correct, and a small synthetic linked-file edit saves/readbacks. Do not claim a hosted deployment from a local build alone.
 - [ ] If a named release was explicitly approved, ensure any tag/release points to the verified main commit and exact chosen version/changelog. Keep release notes and user-facing compatibility instructions available.
 - [ ] If a failure occurs, stop editing test data, preserve original/downloaded recovery files, diagnose and correct in a reviewed PR. Prefer a tested forward fix or revert of the responsible source change; do not clear browser data, overwrite user JSON, downgrade schema blindly, or deploy an unverified artifact.

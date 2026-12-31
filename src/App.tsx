@@ -32,6 +32,7 @@ import { RecoveryBanner } from './components/RecoveryBanner';
 import { InsightsView } from './components/views/InsightsView';
 import { LibraryView } from './components/views/LibraryView';
 import { OverviewView } from './components/views/OverviewView';
+import { DataSafetyScreen } from './components/DataSafetyScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useGimerraStore } from './hooks/useGimerraStore';
 import { ALL_VALUE, useLibraryBrowsing, type LibraryDestination } from './hooks/useLibraryBrowsing';
@@ -108,6 +109,7 @@ function LiveApp({
     permissionLost,
     assetFailureNotice,
     retainedWorkingCopy,
+    requiresFileRescue,
     hidePrices,
     theme,
     themeExplicit,
@@ -121,9 +123,7 @@ function LiveApp({
     canEdit,
     canEditNow,
     revisionExhausted,
-    canResumeLinked,
     createFile,
-    resumeRetainedSession,
     downloadRetainedBackup,
     discardRetainedSession,
     reloadLocalWorkingCopy,
@@ -221,9 +221,12 @@ function LiveApp({
       setFileActionBusy(false);
     }
   };
-  const demoBlocked = inlineDraftActive || fileActionBusy || pendingAiActivity > 0 || !canEnterDemo();
+  const [rescueAcknowledged, setRescueAcknowledged] = useState(false);
+  const showFileRescue = !rescueAcknowledged && requiresFileRescue;
+  const showPreservedRescue = !rescueAcknowledged && !data && recoveryDocument !== null;
+  const demoBlocked = inlineDraftActive || fileActionBusy || pendingAiActivity > 0 || !canEnterDemo(rescueAcknowledged);
   const handleTryDemo = () => {
-    if (guardInlineDraft() || fileActionRef.current || pendingAiActivityRef.current > 0 || !canEnterDemo()) {
+    if (guardInlineDraft() || fileActionRef.current || pendingAiActivityRef.current > 0 || !canEnterDemo(rescueAcknowledged)) {
       showToast(t.demoBlocked, 'warning');
       return;
     }
@@ -240,12 +243,12 @@ function LiveApp({
 
   // Only explicit gate↔live transitions move focus; initial hydration and
   // ordinary edits leave the user's keyboard position alone.
-  const screen = previewActive ? 'preview' : isLoading ? 'loading' : (!data || isSwitchGateOpen) ? 'welcome' : 'live';
+  const screen = previewActive ? 'preview' : isLoading ? 'loading' : (!data || isSwitchGateOpen) ? (showFileRescue || showPreservedRescue ? 'rescue' : 'welcome') : 'live';
   const previousScreen = useRef(screen);
   useLayoutEffect(() => {
     const previous = previousScreen.current;
     previousScreen.current = screen;
-    if ((previous === 'welcome' && screen === 'live') || (previous === 'live' && screen === 'welcome')) {
+    if (previous !== screen && ['welcome', 'rescue', 'live'].includes(previous) && ['welcome', 'rescue', 'live'].includes(screen)) {
       document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
@@ -318,7 +321,7 @@ function LiveApp({
     showToast(t.backupDownloadedToast);
   };
 
-  const renderRecoveryBanner = () => (
+  const renderRecoveryBanner = (hidePreserved = false) => (
     <>
       {revisionExhausted && (
         <div role="alert" className="mb-4 rounded-2xl border border-hairline bg-surface p-4 text-sm text-ink">
@@ -377,7 +380,7 @@ function LiveApp({
       <RecoveryBanner
         lang={language}
         storageBlocked={storageBlocked}
-        recoveryDocument={recoveryDocument}
+        recoveryDocument={hidePreserved ? null : recoveryDocument}
         conflictState={conflictState}
         permissionLost={permissionLost}
         assetFailureNotice={assetFailureNotice}
@@ -472,7 +475,7 @@ function LiveApp({
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-hairline bg-elevated px-4 py-2 text-sm font-medium text-ink lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-hairline bg-elevated px-4 py-2 text-sm font-medium text-ink lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
       >
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${
@@ -538,28 +541,31 @@ function LiveApp({
 
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="erra-welcome-main focus:outline-none">
           <div className="erra-welcome-stack">
-            {renderRecoveryBanner()}
-            <WelcomeScreen
+            {renderRecoveryBanner(rescueAcknowledged)}
+            {showFileRescue && retainedWorkingCopy ? (
+              <DataSafetyScreen lang={language} copy={retainedWorkingCopy} durable={currentDraftDurable}
+                supported={fsaSupported} busy={fileActionBusy}
+                onDownload={() => { downloadRetainedBackup(); showToast(t.backupDownloadedToast); }}
+                onSave={() => void runFileAction(saveRecoveryToFile)}
+                onDiscard={() => void runFileAction(discardRetainedSession)}
+                onBack={() => setRescueAcknowledged(true)} />
+            ) : showPreservedRescue ? (
+              <section className="erra-welcome-card" aria-labelledby="gimerra-preserved-title" data-gimerra-preserved-safety>
+                <h1 id="gimerra-preserved-title" className="erra-welcome-title">{t.protectUnsavedTitle}</h1>
+                <p className="erra-welcome-subtitle">{t.preservedRescueHelp}</p>
+                <button type="button" disabled={fileActionBusy} onClick={() => setRescueAcknowledged(true)} className="erra-welcome-action erra-welcome-secondary erra-welcome-back">{t.backToFileChoices}</button>
+              </section>
+            ) : <WelcomeScreen
               lang={language}
               fsaSupported={fsaSupported}
               error={null}
-              retainedWorkingCopy={retainedWorkingCopy}
-              retainedCopyDurable={currentDraftDurable}
               busy={fileActionBusy}
               demoBlocked={demoBlocked}
               demoError={demoError}
               onTryDemo={handleTryDemo}
-              onOpenFile={() => void runFileAction(openFile)}
-              onCreateFile={() => void runFileAction(createFile)}
-              canResumeLinked={canResumeLinked}
-              onSaveRecovery={() => void runFileAction(saveRecoveryToFile)}
-              onResumeRetained={resumeRetainedSession}
-              onDownloadRetainedBackup={() => {
-                downloadRetainedBackup();
-                showToast(t.backupDownloadedToast);
-              }}
-              onDiscardRetained={() => void runFileAction(discardRetainedSession)}
-            />
+              onOpenFile={() => void runFileAction(async () => { await openFile(); setRescueAcknowledged(false); })}
+              onCreateFile={() => { if (requiresFileRescue || recoveryDocument) { setRescueAcknowledged(false); return; } void runFileAction(createFile); }}
+            />}
           </div>
         </main>
         {renderToast()}

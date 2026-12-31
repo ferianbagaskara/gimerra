@@ -425,7 +425,7 @@ select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
   font-weight: var(--erra-typography-weight-semibold);
 }
 .erra-welcome-recovery-primary:not(:disabled):hover { opacity: .9; }
-.erra-welcome-demo, .erra-welcome-privacy {
+.erra-welcome-privacy {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--erra-color-border);
@@ -494,3 +494,7 @@ select[data-gimerra-pointer-focus]:focus-visible { outline: none; }
 @media (min-width: 640px) {
   #gimerra-demo-settings { max-height: calc(100dvh - 100px); }
 }
+
+.erra-welcome-demo-help { margin-top: 8px; }
+
+.erra-welcome-back { margin-top: 16px; }

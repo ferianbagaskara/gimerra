@@ -23,6 +23,12 @@ export interface I18nStrings {
   browserCopyUnavailable: string;
   savingFileDetail: string;
   retainedCopyDetail: string;
+  backToFileChoices: string;
+  preservedRescueHelp: string;
+  protectUnsavedTitle: string;
+  protectUnsavedHelp: string;
+  rescueExportHelp: string;
+  rescueUnsupportedHelp: string;
   moreFilters: string;
   filtersAndSort: string;
   activeFilters: string;
@@ -336,6 +342,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     diskCopyDetail: "Your JSON file was saved and verified. Cloud-folder syncing is separate.",
     browserCopyUnavailable: "Recovery copy could not be saved safely. Check the recovery message or download a backup.",
     savingFileDetail: "Saving your changes…",
+    preservedRescueHelp: 'Download the original above. Going back keeps it here; creating a new library returns to this protection screen. Confirmed discard archives it, without changing your file.',
+    backToFileChoices: 'Keep copy & go back',
+    protectUnsavedTitle: 'Protect unsaved data',
+    protectUnsavedHelp: 'An earlier session has data that is not confirmed in a file. Save it before starting another library.',
+    rescueExportHelp: 'Download or go back keeps this copy here. Save to a new file verifies it, then open that file to edit.',
+    rescueUnsupportedHelp: 'Download your copy before leaving. Reopen it in desktop Chrome or Edge to edit. Discard only if you no longer need this browser copy.',
     retainedCopyDetail: "Recovery is local, not synced. Open your latest file; never overwrite newer data.",
     moreFilters: "More filters",
     filtersAndSort: "Filters & sort",
@@ -408,10 +420,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     discardLocalCopy: 'Discard recovery copy',
     confirmDiscardLocalCopy: 'Confirm discard',
     localFirstNote: 'Your data stays in your JSON file. No account or automatic sync.',
-    localFileTransferNote: 'To continue on another device, transfer the latest file or wait for cloud sync to finish. Browser storage is for recovery only.',
+    localFileTransferNote: 'To continue on another device, transfer the latest file or wait for cloud sync to finish.',
     fsaSupportedNote: 'After refresh, reopen your file to edit.',
     fallbackStorageNote:
-      'Editing needs a browser with direct file access, such as desktop Chrome or Edge. You can still try the read-only demo or download recovery JSON.',
+      'Editing needs a browser with direct file access, such as desktop Chrome or Edge. You can still try the read-only demo.',
     invalidFileError: 'Could not read that JSON file. Check that it matches the Gimerra v1 format.',
 
     vocabTitle: 'Vocabulary Manager',
@@ -607,7 +619,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     savedToDiskToast: 'Saved to file.',
     backupDownloadedToast: 'Download requested. Keep the JSON safe; this does not update your linked file.',
     aiSyncAppliedToast: 'Approved AI Sync fills applied.',
-    sessionRetainedToast: 'Recovery retained. Reconnect or save to a file before editing.',
+    sessionRetainedToast: 'File closed.',
     aiSyncStaleWarning:
       'The library or pending export changed. Use the current export or start a new one.',
     aiSyncLoading: 'Preparing export…',
@@ -650,6 +662,12 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     diskCopyDetail: "File JSON terkait Anda sudah tersimpan.",
     browserCopyUnavailable: "Salinan pemulihan tidak dapat disimpan dengan aman. Lihat pesan pemulihan atau unduh cadangan.",
     savingFileDetail: "Menyimpan perubahan Anda…",
+    preservedRescueHelp: 'Unduh data asli di atas. Kembali tetap menyimpannya; membuat koleksi baru membuka perlindungan ini lagi. Konfirmasi hapus mengarsipkannya tanpa mengubah file Anda.',
+    backToFileChoices: 'Pertahankan salinan & kembali',
+    protectUnsavedTitle: 'Lindungi data yang belum tersimpan',
+    protectUnsavedHelp: 'Sesi sebelumnya memiliki data yang belum dikonfirmasi tersimpan ke file. Simpan sebelum membuka pustaka lain.',
+    rescueExportHelp: 'Mengunduh atau kembali tetap menyimpan salinan ini. Simpan ke file baru memverifikasi datanya, lalu buka file itu untuk menyunting.',
+    rescueUnsupportedHelp: 'Unduh salinan sebelum keluar. Buka di Chrome atau Edge desktop untuk menyunting. Hapus hanya jika salinan browser ini tidak diperlukan lagi.',
     retainedCopyDetail: "Pemulihan lokal, tidak tersinkron. Buka file terbaru; jangan timpa data yang lebih baru.",
     moreFilters: "Filter lainnya",
     filtersAndSort: "Filter & urutkan",
@@ -722,10 +740,10 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     discardLocalCopy: 'Buang salinan pemulihan',
     confirmDiscardLocalCopy: 'Konfirmasi buang',
     localFirstNote: 'Data Anda tetap berada di file JSON. Tanpa akun atau sinkronisasi otomatis.',
-    localFileTransferNote: 'Untuk melanjutkan di perangkat lain, pindahkan file terbaru atau tunggu sinkronisasi cloud selesai. Penyimpanan browser hanya untuk pemulihan.',
+    localFileTransferNote: 'Untuk melanjutkan di perangkat lain, pindahkan file terbaru atau tunggu sinkronisasi cloud selesai.',
     fsaSupportedNote: 'Setelah memuat ulang, buka kembali file Anda untuk mengedit.',
     fallbackStorageNote:
-      'Untuk mengedit, gunakan browser dengan akses file langsung seperti Chrome atau Edge desktop. Demo hanya-baca dan unduh pemulihan tetap tersedia.',
+      'Untuk mengedit, gunakan browser dengan akses file langsung seperti Chrome atau Edge desktop. Demo hanya-baca tetap tersedia.',
     invalidFileError: 'Gagal membaca file JSON. Pastikan formatnya sesuai Gimerra v1.',
 
     vocabTitle: 'Kelola Kosakata',
@@ -921,7 +939,7 @@ export const TRANSLATIONS: Record<Language, I18nStrings> = {
     savedToDiskToast: 'Tersimpan ke file.',
     backupDownloadedToast: 'Unduhan diminta. Ini tidak memperbarui file terkait Anda.',
     aiSyncAppliedToast: 'Isian Sinkron AI yang disetujui diterapkan.',
-    sessionRetainedToast: 'Pemulihan disimpan. Hubungkan atau simpan ke file sebelum mengedit.',
+    sessionRetainedToast: 'File ditutup.',
     aiSyncStaleWarning:
       'Pustaka atau ekspor tertunda berubah. Gunakan ekspor saat ini atau mulai ekspor baru.',
     aiSyncLoading: 'Menyiapkan ekspor…',

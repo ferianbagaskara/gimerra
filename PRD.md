@@ -39,14 +39,13 @@ Its signature workflow is the **Bring-Your-Own-LLM (BYO-LLM) Sync Loop**: users 
   1. `Open existing file` (Coral CTA)
   2. `Create new file` (refuses non-empty target files)
   3. `Try demo` (read-only; no file or recovery writes)
-  - Retained recovery: download raw JSON, save to a new empty file, or confirm discard. Reconnect the actual file before editing.
-  - Retained content appears as **Recovery copy available**, with **Download recovery JSON**, **Save recovery to new file**, and explicit discard. Same-tab **Return to connected file** is limited to a still-writable saved file.
+  - These are the only normal welcome actions. Actual unsaved/legacy browser-only data uses a separate nonediting rescue screen. Exact Download keeps the guard; verified Save recovery to a new empty file returns to welcome for explicit Open. No normal Continue, Resume, recent-file or recovery action.
 - **Header (`82px` desktop / `76px` mobile):**
   - Left: Pill Controller SVG logo + `Gimerra` wordmark (no subtitle).
   - Center (`>= 1024px`): `50px` pill dock with `40px` tabs (`Overview`, `Library`, `Insights`) using `aria-current="page"`.
   - Right: Adaptive File status pill (`Saved to file`, `Recovery copy`, `Saving...`, `Unsaved changes`, `File conflict`), Eye privacy toggle (`aria-pressed`), Settings popover (`Appearance`, `Language`, display-only `Currency`, `Manage Vocabularies`), and Coral `+ Add Game` CTA.
 - **Mobile (`< 1024px`):** Centered floating bottom icon-over-label dock with safe-area clearance and zero overflow at `320px`.
-- **Clean Base URL & Refresh Resume:** No hash or query routing. On refresh, Gimerra validates retained recovery but always requires opening the actual file before editing. The last selected tab (`gimerra:activeTab`) is retained. Same-tab Close/Switch may return to a still-connected, saved file without a write; it never makes a detached draft editable.
+- **Clean Base URL & Explicit Reopen:** No hash or query routing. On refresh, Gimerra validates retained recovery but always requires opening the actual file before editing. The last selected tab (`gimerra:activeTab`) is retained. Close/Switch also requires explicit Open; no stored handle auto-opens a file. Portable Vite base `./` supports root or project-prefix hosting without PWA, service worker or offline app cache.
 
 ## 4. Core Views
 1. **Overview:** 4 KPI cards (`Playable Library`, `Completion Rate`, `Unplayed Backlog`, `Missing game details` with `Sync JSON →` shortcut), `Currently Playing`, `Up Next — Must Play` (`P1 — Must Play` unplayed picks), and compact `Replay Later` strip.

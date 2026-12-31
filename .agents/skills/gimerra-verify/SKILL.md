@@ -17,7 +17,7 @@ npm run verify:ci
 - [ ] Active tabs use `aria-current="page"`, toggles use `aria-pressed`, Library uses native `<th scope="row">` with explicit Edit actions, and dialogs trap/restore focus and dismiss on `Escape`.
 - [ ] Refresh requires file reconnection before editing, preserving recovery and last selected tab with clean base URL.
 - [ ] Legacy `gimme:*` and `gimerra:*` drafts migrate into `gimerra-working-copy` IndexedDB only after verified backup, leaving originals and sibling keys intact.
-- [ ] Two-tab stale-close never rolls back newer active IDB data; stale replacement/discard fails closed; single-tab delayed Resume produces zero conflict alerts or version bumps.
+- [ ] Two-tab stale-close never rolls back newer active IDB data; stale replacement/discard fails closed; single-tab explicit reopen produces zero conflict alerts or version bumps.
 - [ ] Delayed older disk-save completions never overwrite newer IDB revisions or report `Saved to file` prematurely.
 - [ ] Create New refuses non-empty targets through commit; malformed UTF-8 / oversized blobs / dangerous keys / invalid canonical v1 fields are rejected cleanly.
 - [ ] Direct-file save uses `keepExistingData: false`, fails closed on baseline read error, checks exact raw bytes before/during write, and verifies disk bytes after `close()`.
@@ -31,3 +31,5 @@ npm run verify:ci
 - [ ] `test:erra-welcome`: welcome-only 60rem actual font threshold, 560px safe-centered card, matching border/spacing/controls, short-screen recovery scroll, keyboard, EN/ID, unsupported browser and exact recovery bytes.
 
 - [ ] `npm run test:numeric-integrity` verifies exact valid/invalid price handling, no lossy import, terminal revision backup and safe reload (part of the full gate). Use optional `npm run test:cross-engine` for browser-engine compatibility; record capability and physical-device limits in `docs/RELIABILITY.md`.
+
+- [ ] `test:portable-welcome`: identical dist serves all assets at `/` and `/gimerra/`, no PWA/SW output/registration, three normal welcome actions, native clean reload and Close/Switch journal preservation, demo isolation.

@@ -361,7 +361,8 @@ async function runSuite() {
     // ------------------------------------------------------------------
     console.log('Running refresh & tab restoration checks...');
     await page.reload({ waitUntil: 'networkidle' });
-    await page.getByText('Recovery copy available', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Open existing file',exact:true}).waitFor();
+    assert(await page.locator('.erra-welcome-card button').count() === 3, 'Clean welcome has only three actions');
     assert(await page.getByRole('button', {name:'Add Game',exact:true}).count() === 0, 'Reload never resumes browser-only editing');
     await openFile(page);
     await page.getByRole('heading', { name: 'Library' }).waitFor();
@@ -557,7 +558,8 @@ async function runSuite() {
     // Verify Close / Switch retains working copy safely on Welcome
     await page.getByRole('button', { name: /Saved to file/i }).click();
     await page.getByRole('button', { name: 'Close / Switch file' }).click();
-    await page.getByText('Recovery copy available', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Open existing file',exact:true}).waitFor();
+    assert(await page.locator('.erra-welcome-card button').count() === 3, 'Clean welcome has only three actions');
     assert(true, 'Close / Switch retains recovery without browser-only editing');
 
     assert(errors.length === 0, `Zero console/page errors in main session (${errors.join('; ')})`);
@@ -791,7 +793,7 @@ async function runSuite() {
     // ------------------------------------------------------------------
     // 8. Two-Tab Stale-Close & Fail-Closed Stale Replacement / Discard
     // ------------------------------------------------------------------
-    console.log('Running two-tab stale-close & single-tab delayed Resume checks...');
+    console.log('Running two-tab stale-close & single-tab explicit reopen checks...');
     const readIdbState = async (p) =>
       p.evaluate(
         () =>
@@ -852,7 +854,7 @@ async function runSuite() {
     // Stale Tab B selects Close / Switch file -> Keep copy & switch
     await tabB.locator('header button[aria-label*="example-gimerra-data.json"]').click();
     await tabB.getByRole('button', { name: 'Close / Switch file' }).click();
-    await tabB.getByRole('button', { name: /Return to connected file/i }).waitFor();
+    await tabB.getByRole('button', { name: /Open existing file/i }).waitFor();
     await tabB.waitForTimeout(350);
     const idbAfterStaleB = await readIdbState(tabB);
     assert(
@@ -869,19 +871,13 @@ async function runSuite() {
       'Stale Tab B replacement fails closed and preserves Tab A 5-game active copy'
     );
 
-    // Stale Tab B attempting Discard local copy MUST fail closed with conflict
-    await tabB.getByRole('button', { name: /Discard recovery copy/i }).click();
-    await tabB.getByRole('button', { name: /Confirm discard/i }).click();
-    await tabB.waitForTimeout(250);
-    const idbAfterStaleDiscard = await readIdbState(tabB);
-    assert(
-      idbAfterStaleDiscard.active?.games === 5,
-      'Stale Tab B discard fails closed and preserves Tab A 5-game active copy'
-    );
+    // Normal welcome no longer exposes a destructive journal action.
+    assert(await tabB.getByRole('button', {name:/Discard recovery copy/i}).count() === 0, 'No normal-welcome discard action');
+    assert((await readIdbState(tabB)).active?.games === 5, 'Stale welcome preserves newer active data');
     await tabCtx.close();
 
     // ------------------------------------------------------------------
-    // 9. Single-Tab Delayed Resume (Zero False Conflict) & Non-Stale Replace
+    // 9. Single-Tab Explicit Reopen (Zero False Conflict) & Non-Stale Replace
     // ------------------------------------------------------------------
     const singleCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await installFileHarness(singleCtx);
@@ -895,9 +891,9 @@ async function runSuite() {
 
     await singlePage.locator('header button[aria-label*="example-gimerra-data.json"]').click();
     await singlePage.getByRole('button', { name: 'Close / Switch file' }).click();
-    await singlePage.getByRole('button', { name: /Return to connected file/i }).waitFor();
+    await singlePage.getByRole('button', { name: /Open existing file/i }).waitFor();
     await singlePage.waitForTimeout(450);
-    await singlePage.getByRole('button', { name: /Return to connected file/i }).click();
+    await singlePage.getByRole('button', { name: /Open existing file/i }).click();
     await singlePage.getByRole('heading', { name: 'Overview' }).waitFor();
     await singlePage.waitForTimeout(300);
 
@@ -906,10 +902,10 @@ async function runSuite() {
       .locator('header button[aria-label*="example-gimerra-data.json"]')
       .getAttribute('aria-label');
     const afterResume = await readIdbState(singlePage);
-    assert(singleAlerts === 0, 'Single-tab delayed Resume produces zero conflict alerts');
+    assert(singleAlerts === 0, 'Single-tab explicit reopen produces zero conflict alerts');
     assert(
       singleStatus?.startsWith('Saved to file'),
-      `Single-tab delayed Resume preserves Saved in browser status (got: ${singleStatus})`
+      `Single-tab explicit reopen preserves Saved in browser status (got: ${singleStatus})`
     );
     assert(
       afterResume.active?.version === beforeSwitch.active?.version &&

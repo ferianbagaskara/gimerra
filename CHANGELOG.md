@@ -12,6 +12,8 @@ Track notable changes here, using a Keep a Changelog-inspired structure. App ver
 - Release metadata consistency check in CI, reusable local performance diagnostic, actual-build upgrade check, and cross-device release/reliability checklist.
 
 ### Changed
+- Keep mobile status toasts at their available readable width instead of a narrow one-word column; verify long download and short close notices in both themes and enlarged browser fonts.
+- Standardize the normal welcome to Open existing file, Create new file and Try demo. Remove normal Continue/recovery actions; preserve actual unsaved/legacy data in a separate nonediting rescue view, with verified new-file export returning to explicit Open. Add identical-artifact root/project-prefix and no-PWA regression checks; keep current hosting unchanged.
 - Align demo Settings with the actual app while keeping preview preferences isolated. Improve important help/error text and recovery order, make Library category metadata quieter without hiding values, rename Unanalyzed to Missing details, and disclose optional external AI sharing. Neutral C/D enjoyment labels do not change canonical file enums. Keep Overview qualifiers and complete monetary values readable, and remove the obsolete full-form price helper while retaining labeled price validation.
 - Clarify first-file Open/Create guidance and share an empty first-game view across Overview and Library. Reuse native accessible disclosure/tab/skip primitives without changing schema or file behavior.
 - Group verification scripts under `scripts/checks`, `scripts/browser` and `scripts/bench` with unchanged existing npm commands; clarify README and data ownership.

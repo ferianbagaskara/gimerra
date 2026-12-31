@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { installFileHarness, openFile, waitSaved, diskData, savedTargetData, example } from './file-test-helpers.mjs';
+import { reopenSavedRecovery, installFileHarness, openFile, waitSaved, diskData, savedTargetData, example } from './file-test-helpers.mjs';
 
 const server = await preview({ base: '/gimerra/', preview: { host: '127.0.0.1', port: 0 } });
 const browser = await chromium.launch({ ...(process.env.GIMERRA_CHROME_PATH ? { executablePath: process.env.GIMERRA_CHROME_PATH } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -46,7 +46,7 @@ async function metrics(p) {
     const section = document.querySelector('main section');
     const heading = section.querySelector('h1'), subtitle = heading.nextElementSibling;
     const [open, create, demo] = section.querySelectorAll('button');
-    const demoBlock = demo.parentElement, demoText = demoBlock.querySelector('p');
+    const demoBlock = section.querySelector('.erra-welcome-demo-help'), demoText = demoBlock.querySelector('p');
     const privacyIcon = section.querySelector('svg.lucide-hard-drive'), privacyBlock = privacyIcon.parentElement;
     const header = document.querySelector('header'), main = document.querySelector('main');
     return {
@@ -85,7 +85,7 @@ async function validateFresh(p, theme, expectedDesktop) {
   assert.equal(m.subtitle.font,14); assert.equal(m.subtitle.line,21); assert.equal(m.subtitle.color,muted);
   near(m.subtitle.y-m.heading.bottom,8,'heading/subtitle gap'); near(m.open.y-m.subtitle.bottom,20,'subtitle/actions gap');
   near(m.create.y-m.open.bottom,8,'file actions gap');
-  near(m.demoBlock.y-m.create.bottom,20,'demo divider gap'); assert.equal(m.demoBlock.border[0],1); assert.equal(m.demoBlock.borderColor[0],structural); assert.equal(m.demoBlock.padding[0],16);
+  near(m.demo.y-m.create.bottom,8,'third action uses same shared gap'); assert.equal(m.demoBlock.border[0],0);
   near(m.demoText.y-m.demo.bottom,8,'demo explanatory gap'); assert.equal(m.demoText.font,14); assert.equal(m.demoText.line,21); assert.equal(m.demoText.color,muted);
   near(m.privacy.y-m.demoBlock.bottom,20,'privacy divider gap'); assert.equal(m.privacy.border[0],1); assert.equal(m.privacy.borderColor[0],structural); assert.equal(m.privacy.padding[0],16);
   assert.equal(m.privacyText.font,14); assert.equal(m.privacyText.line,21); assert.equal(m.privacyText.color,muted); assert.equal(m.privacyText.textAlign,'left'); near(m.privacySecond.y-m.privacyText.bottom,4,'shared privacy paragraph gap');
@@ -135,7 +135,7 @@ try {
     const accessHelp=p.locator('#welcome-file-access-help'); await accessHelp.waitFor();
     assert.equal(await p.getByText(/Editing needs a browser with direct file access/).count(),1);
     for(const name of ['Open existing file','Create new file']) assert.equal(await button(p,name).getAttribute('aria-describedby'),'welcome-file-access-help');
-    const helpRect=await accessHelp.boundingBox(), createRect=await button(p,'Create new file').boundingBox(); near(helpRect.y-createRect.y-createRect.height,8,'unsupported reason adjacent to disabled actions');
+    const helpRect=await accessHelp.boundingBox(), demoRect=await button(p,'Try demo').boundingBox(); near(helpRect.y-demoRect.y-demoRect.height,8,'unsupported reason follows action group');
     await button(p,'Try demo').click(); await p.getByText('Read-only demo',{exact:true}).waitFor();
     assert.equal(await button(p,'Add Game').count(),0); await button(p,'Exit demo').click(); await button(p,'Try demo').waitFor();
     await context.close(); done('unsupported browser remains read-only demo and recovery only');
@@ -148,12 +148,12 @@ try {
     await p.locator('.gimerra-library-select:visible').getByRole('combobox',{name:`Status: ${example.games[0].name}`,exact:true}).selectOption('Completed');
     await p.getByText(/Synthetic write failure/).first().waitFor(); await p.reload();
     const recovery=card(p).getByText('Recovery copy available',{exact:true}); await recovery.waitFor();
-    const panel=p.locator('[data-erra-welcome-recovery]'); await panel.waitFor();
+    const panel=p.locator('[data-gimerra-data-safety] .erra-welcome-recovery'); await panel.waitFor();
     assert.equal(await panel.getByText('Recovery copy available',{exact:true}).count(),1);
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'16px');
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).paddingTop),'16px');
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(30, 34, 43)');
-    assert(await button(p,'Try demo').isDisabled(), 'Unsafe retained recovery blocks demo');
+    assert.equal(await button(p,'Try demo').count(),0,'Unsafe retained recovery blocks normal welcome');
     assert.deepEqual(await diskData(p),original);
     const long=panel.getByText(longFile,{exact:false}).first(); assert(await long.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Long filename wraps without clipping');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight>innerHeight));
@@ -162,7 +162,7 @@ try {
     await p.evaluate(()=>window.__fileTest.holdClose=true);
     await button(panel,'Save recovery to new file').click(); await p.waitForFunction(()=>typeof window.__fileTest.releaseClose==='function');
     for(const name of ['Save recovery to new file','Download recovery JSON','Discard recovery copy']) assert(await button(p,name).isDisabled(), 'Busy recovery action must be disabled');
-    await p.evaluate(()=>window.__fileTest.releaseClose()); await waitSaved(p); assert.equal(await savedTargetData(p),rescue); assert.deepEqual(await diskData(p),original);
+    await p.evaluate(()=>window.__fileTest.releaseClose()); await reopenSavedRecovery(p); assert.equal(await savedTargetData(p),rescue); assert.deepEqual(await diskData(p),original);
     await context.close(); done('320x480 dirty recovery: long file name, stacked reachable actions, demo block and exact rescue save-as');
   }
   {

@@ -40,3 +40,11 @@ export const readJournal = page => page.evaluate(() => new Promise((resolve, rej
     tx.onabort = () => { db.close(); reject(tx.error); };
   };
 }));
+
+export async function reopenNativeRecovery(page) {
+  await page.getByRole('button',{name:'Open existing file',exact:true}).waitFor();
+  if (await page.getByRole('button',{name:/Saved to file/}).count()) throw new Error('Recovery must not auto-enter editing');
+  await page.evaluate(() => { window.showOpenFilePicker = async () => [await (await navigator.storage.getDirectory()).getFileHandle('recovery-gimerra.json')]; });
+  await page.getByRole('button',{name:'Open existing file',exact:true}).click();
+  await page.getByRole('button',{name:/Saved to file/}).waitFor();
+}

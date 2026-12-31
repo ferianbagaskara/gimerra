@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { example, waitSaved } from './file-test-helpers.mjs';
-import { installNativeFilePicker, putNativeFile, readNativeFile, readJournal as journal } from './native-file-test-helpers.mjs';
+import { reopenNativeRecovery, installNativeFilePicker, putNativeFile, readNativeFile, readJournal as journal } from './native-file-test-helpers.mjs';
 
 // Two isolated browser storage contexts, independent real OPFS handles, and an
 // explicit byte transfer represent a sequential device handoff. Copying newer
@@ -135,7 +135,8 @@ try {
   // only to demonstrate explicit Save Recovery to a DIFFERENT native file.
   await a.evaluate(() => sessionStorage.setItem('__test_no_file_picker__', '1'));
   await a.reload(); await a.getByText('Recovery copy available', { exact: true }).waitFor();
-  for (const name of ['Open existing file', 'Create new file', 'Save recovery to new file']) assert(await button(a, name).isDisabled(), `${name} disabled without writable picker`);
+  for (const name of ['Open existing file', 'Create new file', 'Try demo']) assert.equal(await button(a,name).count(),0,'Rescue is separate from normal welcome');
+  assert(await button(a,'Save recovery to new file').isDisabled());
   assert.equal(await button(a, 'Add Game').count(), 0);
   assert.equal(await status(a).count(), 0);
   const unsupportedRecovery = await download(a, button(a, 'Download recovery JSON').first());
@@ -143,7 +144,7 @@ try {
   assert.equal(await readNativeFile(a), bSaved);
   await a.evaluate(() => sessionStorage.removeItem('__test_no_file_picker__'));
   await a.reload(); await a.getByText('Recovery copy available', { exact: true }).waitFor();
-  await button(a, 'Save recovery to new file').click(); await waitSaved(a);
+  await button(a, 'Save recovery to new file').click(); await reopenNativeRecovery(a);
   assert.equal(await readNativeFile(a, 'recovery-gimerra.json'), rescueA);
   assert.equal(await readNativeFile(a), bSaved, 'Recovery save-as never overwrites newer source');
   console.log('PASS unsupported-browser recovery-only mode and supported explicit save-as preserve exact original and rescue bytes');

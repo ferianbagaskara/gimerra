@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { installFileHarness, openFile, waitSaved, diskData, savedTargetData } from './file-test-helpers.mjs';
+import { reopenSavedRecovery, installFileHarness, openFile, waitSaved, diskData, savedTargetData } from './file-test-helpers.mjs';
 
 const server = await preview({preview:{host:'127.0.0.1',port:0}});
 const url=server.resolvedUrls.local[0];
@@ -59,7 +59,7 @@ try {
  await p.getByRole('button',{name:'Download recovery JSON',exact:true}).first().click();
  const downloaded=await pending;const raw=await readFile(await downloaded.path(),'utf8');
  assert(JSON.parse(raw).games.some(g=>g.name===`Recovery ${fault}`));
- await button(p,'Save recovery to new file').click();await waitSaved(p);
+ await button(p,'Save recovery to new file').click();await reopenSavedRecovery(p);
  const saved=await savedTargetData(p);assert.equal(saved,raw,'Recovery save-as preserves exact downloadable bytes');
  assert(JSON.parse(saved).games.some(g=>g.name===`Recovery ${fault}`));
  await context.close();checks++;console.log(`File-only group ${checks} passed`);
@@ -85,6 +85,9 @@ try {
  assert.equal(await p.evaluate(()=>window.__fileTest.writes),0);
  if(change==='contents')assert.deepEqual(await diskData(p),{external:'newer'});
  else assert.deepEqual(await diskData(p),original);
+ assert.equal((await active(p)).meta.hasUnsavedDiskChanges,true,'Activation remains unverified after failure');
+ await p.reload();await p.locator('[data-gimerra-data-safety]').waitFor();
+ assert.equal(await button(p,'Add Game').count(),0,'Failed activation stays protected after refresh');
  await context.close();checks++;console.log(`File-only group ${checks} passed`);
  }
  // Another tab replacing the recovery journal while bytes are staged must stop before close.
@@ -152,6 +155,26 @@ try {
  assert.deepEqual(await diskData(p),original,'Recovery discard/reopen performs no file writes');
  assert.equal(await p.evaluate(()=>window.__fileTest.writes),0);
  await context.close();checks++;console.log(`File-only group ${checks} passed`);
+ }
+ // Acknowledging an invalid original is never permission to replace its backup.
+ {
+ const {context,page:p}=await makePage();
+ const doc={rawText:'{broken original 東京',fileName:'original.json',reason:'corrupted_json',message:'Invalid original',capturedAt:'2026-12-31'};
+ await p.evaluate(doc=>new Promise(resolve=>{const req=indexedDB.open('gimerra-working-copy');req.onsuccess=()=>{const db=req.result,tx=db.transaction('records','readwrite');tx.objectStore('records').put({id:'recovery',doc});tx.oncomplete=()=>{db.close();resolve()}};}),doc);
+ await p.reload();await p.locator('[data-gimerra-preserved-safety]').waitFor();await button(p,'Keep copy & go back').click();await button(p,'Try demo').click();await button(p,'Exit demo').waitFor();await button(p,'Exit demo').click();
+ const legacy=await diskData(p);delete legacy.datasetId;delete legacy.revision;legacy.games[0].playPriority='S — Must Play';
+ const raw=JSON.stringify(legacy);await p.evaluate(raw=>localStorage.setItem('__gimerra_test_file__',raw),raw);await button(p,'Open existing file').click();await p.getByText(/Migration stopped because backing up/).waitFor();
+ const stored=await p.evaluate(()=>new Promise(resolve=>{const req=indexedDB.open('gimerra-working-copy');req.onsuccess=()=>{const db=req.result,tx=db.transaction('records'),get=tx.objectStore('records').get('recovery');tx.oncomplete=()=>{db.close();resolve(get.result)}}}));
+ assert.equal(stored.doc.rawText,doc.rawText);assert.equal(await p.evaluate(()=>localStorage.getItem('__gimerra_test_file__')),raw);assert.equal(await button(p,'Add Game').count(),0);assert.equal(await active(p),undefined);
+ const pending=p.waitForEvent('download');await button(p,'Download raw JSON').click();assert.equal(await readFile(await(await pending).path(),'utf8'),doc.rawText);
+ await context.close();checks++;console.log(`File-only preserved-original migration ${checks} passed`);
+ }
+ // Incomplete/unknown old checkpoint metadata must never hide actual recovery.
+ for(const patch of [{hasDiskTarget:true}, {hasDiskTarget:'yes',hasUnsavedDiskChanges:false}, {hasDiskTarget:true,hasUnsavedDiskChanges:false,lastDiskContentHash:null}]){
+ const {context,page:p}=await makePage();await openFile(p);const before=await active(p);
+ await p.evaluate(patch=>new Promise(resolve=>{const req=indexedDB.open('gimerra-working-copy');req.onsuccess=()=>{const db=req.result,tx=db.transaction('records','readwrite'),store=tx.objectStore('records'),get=store.get('active');get.onsuccess=()=>{const record=get.result;record.meta={fileName:record.meta.fileName,...patch};store.put(record)};tx.oncomplete=()=>{db.close();resolve()}};}),patch);
+ const unknown=await active(p);await p.reload();await p.locator('[data-gimerra-data-safety]').waitFor();assert.equal((await active(p)).rawText,before.rawText);assert.deepEqual(await active(p),unknown,'Metadata recognition performs no rewriting');
+ await context.close();checks++;console.log(`File-only unknown checkpoint ${checks} passed`);
  }
  assert.deepEqual(errors,[]);console.log(`File-only browser checks passed (${checks} scenario groups).`);
 } finally {await browser.close();await new Promise(resolve=>server.httpServer.close(resolve));}
